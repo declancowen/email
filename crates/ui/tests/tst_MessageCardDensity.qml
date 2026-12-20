@@ -3,8 +3,8 @@ import QtTest
 import Hyperbox.Ui
 import "support"
 
-// Compact collapsed messages use one row with their own preview column. Comfortable and the
-// expanded header retain their layout; changing density never remounts a kept message body.
+// Compact messages never show avatars: collapsed rows have preview columns, and open headers
+// align sender/recipients with the body. Comfortable keeps its avatar and its original geometry.
 Item {
     id: test
     width: 780
@@ -13,6 +13,7 @@ Item {
     property int bodiesCreated: 0
     property int contextRequests: 0
     property bool keyboardContext: false
+    property int detailRequests: 0
     readonly property string preview: "The revised schedule is attached. Please check the arrival times before we confirm the final reservation for the entire group."
 
     TestEvent { id: events }
@@ -31,6 +32,7 @@ Item {
         collapsed: true
         onExpandClicked: collapsed = false
         onCollapseClicked: collapsed = true
+        onDetailsClicked: test.detailRequests++
         onContextRequested: (anchor, x, y, keyboard) => {
             test.contextRequests++
             test.keyboardContext = keyboard
@@ -114,6 +116,14 @@ Item {
             check(Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1, "the expanded header keeps its original positions")
         }
     }
+    function checkCompactHeader() {
+        check(!shown(named(card, "messageAvatar"), card), "an expanded Compact message has no avatar")
+        const sender = text(card, card.from), recipients = text(card, card.email)
+        check(sender && recipients, "Compact keeps the sender and recipient line")
+        check(Math.abs(point(card, sender).x - card.inset) <= 1
+              && Math.abs(point(card, recipients).x - card.inset) <= 1,
+              "the sender and recipients align with the message body")
+    }
 
     StepDriver {
         id: driver
@@ -132,11 +142,15 @@ Item {
                   events.mouseClick(card, card.width / 2, card.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
                   comfortable.collapsed = false
               } },
-            { what: "a click opens the unchanged expanded header", until: () => !card.collapsed && card.openness === 1 && comfortable.openness === 1,
+            { what: "a click opens the avatar-free Compact header", until: () => !card.collapsed && card.openness === 1 && comfortable.openness === 1,
               then: () => {
-                  checkSameHeader()
+                  checkCompactHeader()
                   check(!shown(named(card, "compactMessageSummary"), card), "the compact preview yields to the open header")
                   check(test.bodiesCreated === 1, "opening constructs the body once")
+                  const dropdown = find(card, item => item.clicked !== undefined && item.Accessible.description === qsTr("Show details"))
+                  check(dropdown && shown(dropdown, card), "the recipient dropdown remains available")
+                  events.mouseClick(dropdown, dropdown.width / 2, dropdown.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
+                  check(test.detailRequests === 1, "the recipient dropdown still requests message details")
                   card.keepBody = true
                   comfortable.collapsed = true
                   disclosure(card).forceActiveFocus(Qt.TabFocusReason)
@@ -176,7 +190,7 @@ Item {
               } },
             { what: "compact also expands with motion", until: () => card.openness === 1 && card.headerOpenness === 1 && card.height === card.finalHeight,
               then: () => {
-                  check(shown(named(card, "messageAvatar"), card), "the avatar returns in the open header")
+                  checkCompactHeader()
                   check(!shown(named(card, "compactMessageSummary"), card), "the compact summary finishes its handover")
                   card.collapsed = true
               } },

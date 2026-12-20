@@ -729,13 +729,12 @@ T.Control {
             }
             spacing: 10
             Item {
+                visible: !root.compactDensity
                 implicitWidth: 32
                 implicitHeight: 32
                 Avatar {
                     objectName: "messageAvatar"
                     anchors.fill: parent
-                    visible: !root.compactDensity || root.headerOpenness > 0
-                    opacity: root.compactDensity ? Motion.incoming(root.headerOpenness, root.handOver) : 1
                     photoSource: root.photoSource
                     name: root.from
                     size: 32
