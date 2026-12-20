@@ -35,11 +35,13 @@ Item {
         property string views: "{}"
     }
     readonly property var views: JSON.parse(stored.views || "{}")
-    readonly property var view: views[key] ?? { group: "none", only: [] }
-    readonly property string group: view.group === "account" && oneAccount ? "none" : view.group
+    // Every list groups by date unless its view says otherwise (cowen's list).
+    readonly property string defaultGroup: "date"
+    readonly property var view: views[key] ?? { group: defaultGroup, only: [] }
+    readonly property string group: view.group === "account" && oneAccount ? defaultGroup : view.group
     readonly property var only: view.only ?? []
     readonly property bool filtering: only.length > 0
-    readonly property bool modified: group !== "none" || filtering
+    readonly property bool modified: group !== defaultGroup || filtering
     readonly property bool opened: popover.opened
     readonly property alias popover: popover
 
@@ -64,8 +66,8 @@ Item {
 
     function save(change) {
         const all = Object.assign({}, views)
-        const next = Object.assign({ group: "none", only: [] }, view, change)
-        if (next.group === "none" && next.only.length === 0) delete all[key]
+        const next = Object.assign({ group: defaultGroup, only: [] }, view, change)
+        if (next.group === defaultGroup && next.only.length === 0) delete all[key]
         else all[key] = next
         stored.views = JSON.stringify(all)
     }
@@ -83,7 +85,7 @@ Item {
     function reset() {
         pane.filterMotion = true
         settle.restart()
-        save({ group: "none", only: [] })
+        save({ group: defaultGroup, only: [] })
     }
     function toggle(keyboard = false) {
         if (popover.opened) return popover.close()
@@ -110,7 +112,7 @@ Item {
         const moved = v.currentItem
         if (atTop || isNaN(offset) || !moved) return v.positionViewAtBeginning()
         // Never under the stuck group header: the row stays below it.
-        const header = group !== "none" ? 28 : 0
+        const header = group !== "none" ? pane.groupHeight : 0
         v.contentY = Math.max(v.originY - v.topMargin,
             Math.min(moved.y - Math.max(offset, header), v.originY + v.contentHeight + v.bottomMargin - v.height))
     }

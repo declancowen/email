@@ -1798,7 +1798,7 @@ AppFrame {
         swipeActions: true
         // A swipe runs the same action as its key: Archive (E), Delete (#), Mark read or unread (U).
         onRowSwipeAction: (thread, action) => actions.request(thread, "action", null, 0, 0, false,
-            ({ archive: "archiveKey", delete: "delete", read: "readKey" })[action], false, false, "row_swipe")
+            ({ archive: "archiveKey", delete: "delete", read: "readKey", star: "starKey" })[action], false, false, "row_swipe")
         plainRows: root.draftsView || root.outboxView
         replyDraftThreads: draftRows.replyThreads
         sendRows: root.sendRows

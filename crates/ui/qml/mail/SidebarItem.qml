@@ -24,7 +24,7 @@ T.Button {
     property int depth: 0
     // An account's color: its mark takes the icon's place.
     property int tone: 0
-    // A label (a folder): its name picks the icon and the tint (LabelIcon) in the icon's place.
+    // A label (a folder): its name picks the icon and its color (LabelIcon) in the icon's place.
     property string label: ""
     // An account problem in place of the count: signIn | offline | cert | failed | syncing.
     // Sign-in and certificate problems are danger, offline is warning (.hb-side__health).
@@ -79,7 +79,7 @@ T.Button {
             LabelIcon {
                 visible: control.label !== ""
                 anchors.centerIn: parent
-                name: control.label
+                label: control.label
             }
             AccountMark {
                 visible: control.tone > 0

@@ -206,7 +206,7 @@ QtObject {
     readonly property int radiusFull: 9999
     readonly property int controlSm: 26
     readonly property int controlMd: 32
-    readonly property int rowCompact: 34
+    readonly property int rowCompact: 40
     readonly property int rowComfortable: 56
     readonly property int railWidth: 76
     readonly property int sidebarWidth: 240

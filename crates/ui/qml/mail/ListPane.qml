@@ -65,6 +65,8 @@ T.Control {
     readonly property color ground: island ? Theme.island : Theme.surface
     property string backIcon: "chevron-left"
     property string backKbd: "Esc"
+    // A date group's heading: 24 px above the name, 8 px under it.
+    readonly property int groupHeight: 52
     // The macOS window buttons' room above the title, while the list is the window's first pane.
     property real topRoom: 0
     signal backClicked()
@@ -606,7 +608,7 @@ T.Control {
                     // header pushes it up as it comes).
                     readonly property bool stuck: !server && !rows.atYBeginning && y <= rows.contentY + 0.5 && y > rows.contentY - height
                     width: rows.width
-                    height: !server || section === "server" ? 28 : 0
+                    height: !server || section === "server" ? root.groupHeight : 0
                     // In the list's top margin, the view puts its copy of the current header above
                     // the first header, as if that one pushed it up, and its last pixels (a
                     // descender, the stuck line) showed as a streak over the list's top. Opacity,
@@ -625,31 +627,19 @@ T.Control {
                         color: Theme.fgMuted
                         text: sectionHead.section === "server" ? qsTr("On the server") : ""
                     }
-                    // .hb-group: 28 px, padding 10px 16px 0; the name (12/16, 600) and its count.
+                    // The cowen group heading: the name (14 px, 600, fg) in line with the rows' text.
                     Rectangle {
                         visible: !sectionHead.server
                         anchors.fill: parent
                         color: root.ground
-                        RowLayout {
-                            anchors { left: parent.left; right: parent.right; top: parent.top }
-                            anchors { leftMargin: 16; rightMargin: 16; topMargin: 10 }
-                            spacing: 8
-                            Label {
-                                Layout.fillWidth: true
-                                Layout.maximumWidth: Math.ceil(implicitWidth)
-                                style: Theme.text.labelSm
-                                font.weight: 600
-                                color: Theme.fgMuted
-                                elide: Text.ElideRight
-                                text: sectionHead.info.name
-                            }
-                            Label {
-                                style: Theme.text.caption
-                                color: Theme.fgSubtle
-                                font.features: { "tnum": 1 }
-                                text: sectionHead.info.count.toLocaleString(Format.locale, "f", 0)
-                            }
-                            Item { Layout.fillWidth: true }
+                        Label {
+                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                            anchors { leftMargin: 22; rightMargin: 16; bottomMargin: 8 }
+                            style: Theme.text.row
+                            font.weight: 600
+                            color: Theme.fg
+                            elide: Text.ElideRight
+                            text: sectionHead.info.name
                         }
                         // While stuck: a 1 px line under it, in at once, out over duration-fast.
                         Separator {
@@ -882,6 +872,8 @@ T.Control {
                 automated: model.automated ?? false
                 attachment: model.attachment ?? false
                 starred: model.starred ?? false
+                actions: !root.plainRows && (model.threadId ?? -1) >= 0
+                onActionClicked: action => root.rowSwipeAction(model.threadId, action)
                 id: threadRow
                 property bool pooled: false
                 ListView.onPooled: {

@@ -45,8 +45,10 @@ T.ItemDelegate {
             Layout.fillHeight: true
         }
 
-        // The avatar and its skeleton occupy this cell in both densities.
+        // The avatar and its skeleton: Comfortable only (the cowen compact row has none).
         Loader {
+            active: row.comfortable
+            visible: active
             Layout.preferredWidth: row.avatarSize
             Layout.minimumWidth: row.avatarSize
             Layout.maximumWidth: row.avatarSize

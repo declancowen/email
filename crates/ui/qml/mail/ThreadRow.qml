@@ -68,8 +68,13 @@ ThreadRowLayout {
     property bool lifted: false
     // Draws a state without input, for the gallery and the state matrix: hover | active.
     property string forceState: ""
+    // Star, Archive, Delete and Read in the time's place under the pointer (the cowen row).
+    property bool actions: false
+    readonly property bool actionsShown: actions && !multiselect && (hovered || forceState === "hover")
 
     signal checkClicked()
+    // star | archive | delete | read
+    signal actionClicked(string action)
     // T.ItemDelegate's `clicked` has no modifiers: the press notes them first.
     property int clickModifiers: Qt.NoModifier
     // The last press was in the checkbox area, outside the box: its click checks, not opens.
@@ -202,15 +207,6 @@ ThreadRowLayout {
             elide: Text.ElideRight
             text: row.from
         },
-        Label {
-            visible: row.count > 1
-            Layout.leftMargin: 6
-            style: row.textStyles.caption
-            color: row.secondaryTextColor
-            opacity: row.textOpacity
-            font.features: { "tnum": 1 }
-            text: row.count
-        },
         Item { Layout.fillWidth: true }
     ]
 
@@ -220,7 +216,8 @@ ThreadRowLayout {
     // up (Label), the snippet's minimum rounds down.
     readonly property int snippetMinimum: Math.floor(6 * rowMetrics.ch)
     readonly property int statusWidth: statusSlot.active ? Math.ceil(statusSlot.implicitWidth) + 6 : 0
-    readonly property bool snippetFits: row.snippet !== "" && statusWidth + Math.ceil(subjectLabel.implicitWidth) + 6 + snippetMinimum <= subjectCellWidth
+    readonly property int countWidth: row.count > 1 ? Math.ceil(countPill.implicitWidth) + 8 : 0
+    readonly property bool snippetFits: row.snippet !== "" && statusWidth + Math.ceil(subjectLabel.implicitWidth) + countWidth + 8 + snippetMinimum <= subjectCellWidth
 
     // The status the slot shows: during a crossfade, the one before until it has faded out.
     property string shownStatus: ""
@@ -264,17 +261,37 @@ ThreadRowLayout {
             elide: Text.ElideRight
             text: row.subject
         },
+        // The cowen count: a pill after the subject, when the thread has more than one message.
+        Rectangle {
+            id: countPill
+            visible: row.count > 1
+            Layout.leftMargin: 8
+            implicitWidth: countLabel.implicitWidth + 12
+            implicitHeight: 18
+            radius: 9
+            color: Theme.surfacePressed
+            opacity: row.textOpacity
+            Label {
+                id: countLabel
+                anchors.centerIn: parent
+                style: row.textStyles.caption
+                font.weight: 500
+                color: Theme.fgSubtle
+                font.features: { "tnum": 1 }
+                text: row.count
+            }
+        },
         Label {
             visible: row.snippetFits
             Layout.fillWidth: true
             Layout.preferredWidth: 0 // flex-basis 0: the snippet takes what the subject leaves
             Layout.minimumWidth: row.snippetMinimum
-            Layout.leftMargin: 6
+            Layout.leftMargin: 8
             style: row.textStyles.row
             color: row.secondaryTextColor
             opacity: row.textOpacity
             elide: Text.ElideRight
-            text: row.snippet
+            text: "- " + row.snippet
         },
         Item {
             visible: !row.snippetFits
@@ -331,7 +348,14 @@ ThreadRowLayout {
             size: 12
             color: Theme.warning
         },
+        // Loaded only under the pointer, so a normal list row stays light (docs/adr/0004).
+        Loader {
+            active: row.actionsShown
+            visible: active
+            sourceComponent: rowActions
+        },
         MailTimestamp {
+            visible: !row.actionsShown
             exactTime: row.status === "failed" || row.status === "waiting" ? "" : row.exactTime
             // .hb-thread__time: min-width 38px, right-aligned; the list's widest in the Icon/Avatar styles.
             Layout.minimumWidth: row.accountStyle === "icon" || row.accountStyle === "avatar" ? Math.max(row.timeWidth, row.timeColumnWidth) : row.timeWidth
@@ -362,6 +386,42 @@ ThreadRowLayout {
             Behavior on opacity { NumberAnimation { duration: Theme.duration.fast * Theme.motionScale } }
             Component.onCompleted: opacity = 1
             onClicked: row.checkClicked()
+        }
+    }
+
+    Component {
+        id: rowActions
+        Row {
+            spacing: 2
+            IconButton {
+                size: "sm"
+                icon.name: row.starred ? "star-fill" : "star"
+                active: row.starred
+                text: row.starred ? qsTr("Unstar") : qsTr("Star")
+                kbd: Keymap.hint("mail.star")
+                onClicked: row.actionClicked("star")
+            }
+            IconButton {
+                size: "sm"
+                icon.name: "archive"
+                text: qsTr("Archive")
+                kbd: Keymap.hint("mail.archive")
+                onClicked: row.actionClicked("archive")
+            }
+            IconButton {
+                size: "sm"
+                icon.name: "trash"
+                text: qsTr("Delete")
+                kbd: Keymap.hint("mail.delete")
+                onClicked: row.actionClicked("delete")
+            }
+            IconButton {
+                size: "sm"
+                icon.name: row.unread ? "mail-open" : "mark-unread"
+                text: row.unread ? qsTr("Mark read") : qsTr("Mark unread")
+                kbd: Keymap.hint("mail.toggleRead")
+                onClicked: row.actionClicked("read")
+            }
         }
     }
 
