@@ -1824,11 +1824,6 @@ AppFrame {
         search.placeholderText: root.folder ? qsTr("Search %1").arg(root.folder)
             : root.scopeAccount && !root.singleAccount ? qsTr("Search %1").arg(root.scopeAccount.name)
             : qsTr("Search mail")
-        // The account eyebrow over the title in one account (S3, S4).
-        scopeName: root.scopeAccount && !root.singleAccount ? root.scopeAccount.name : ""
-        // The eyebrow opens as the docked panel closes.
-        scopeReveal: root.docked ? 1 - dockMotion.progress : 1
-        scopeTone: root.scopeAccount?.tone ?? 0
         photoResolver: SenderPhoto {
             gravatar: root.gravatar
             companyLogos: root.companyLogos
