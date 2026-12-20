@@ -81,10 +81,8 @@ Item {
                 main.height = test.height
             } },
             ...test.still("inbox", () => {}, () => {
-                const bookings = test.findNamed(main.contentItem, "bookingListRow")
                 const accounts = test.findNamed(main.contentItem, "sidebarAddAccount")
-                return bookings?.visible && accounts?.visible
-                    && bookings.mapToItem(main.contentItem, 0, 0).y < accounts.mapToItem(main.contentItem, 0, 0).y
+                return accounts?.visible
             }),
             { what: "a narrower window keeps the unopened inbox", then: () => { main.width = Theme.widthMedium - 40 } },
             { what: "compact mail stays on the list", until: () => test.shell.compact, then: () => {

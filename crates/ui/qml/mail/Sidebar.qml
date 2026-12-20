@@ -64,7 +64,6 @@ T.Pane {
     signal accountToggled(int index, bool open)
     // The account choice (Accounts): -1 for all accounts, else an index in `accounts`.
     signal scopeRequested(int index)
-    property Component bookingSection
     property bool tabsAvailable: false
     signal newWorkspaceTabRequested(string kind)
     signal newTabRequested(real account, string key, string folder, string title, string icon)
@@ -421,12 +420,6 @@ T.Pane {
                             sourceComponent: FolderRows { accountData: accountGroup.modelData; grouped: true }
                         }
                     }
-                }
-
-                Loader {
-                    visible: sourceComponent !== null
-                    Layout.fillWidth: true
-                    sourceComponent: root.bookingSection
                 }
 
                 // The accounts: all of them (the Unified Inbox) or one, its count or its problem.

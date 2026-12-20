@@ -1446,14 +1446,6 @@ AppFrame {
         else goAccount(index)
     }
 
-    Component {
-        id: mailBookingSection
-        BookingPanel {
-            visible: BookingKit.loaded
-            onSetupRequested: root.bookingRequested("setup")
-            onBookingsRequested: root.bookingRequested("bookings")
-        }
-    }
     WorkspaceDockMotion {
         id: dockMotion
         width: root.sidebarShownWidth
@@ -1500,7 +1492,6 @@ AppFrame {
                 selectedFolder: root.folder
                 unified: root.newTotal
                 outbox: root.sidebarOutbox
-                bookingSection: mailBookingSection
                 tabsAvailable: root.workspaceTabsAvailable
                 onNewWorkspaceTabRequested: kind => root.newWorkspaceTabRequested(kind)
                 onNewTabRequested: (account, key, folder, title, icon) => root.openMailboxInNewTab(account, key, folder, title, icon)
@@ -1621,7 +1612,6 @@ AppFrame {
                 selectedFolder: root.folder
                 unified: root.newTotal
                 outbox: root.sidebarOutbox
-                bookingSection: mailBookingSection
                 tabsAvailable: root.workspaceTabsAvailable
                 onNewWorkspaceTabRequested: kind => root.newWorkspaceTabRequested(kind)
                 onNewTabRequested: (account, key, folder, title, icon) => root.openMailboxInNewTab(account, key, folder, title, icon)
