@@ -47,6 +47,9 @@ T.Pane {
 
     // The macOS window buttons' room at the panel's top (the panel is at the window's left edge).
     property real buttonsRoom: 0
+    // The list's search field shows here, in `searchSlot`.
+    property bool hostsSearch: false
+    readonly property Item searchSlot: searchPlace
     // The app on screen: Calendar, else Mail; Settings is open.
     property bool calendar: false
     property bool settingsCurrent: false
@@ -69,7 +72,7 @@ T.Pane {
     function focusCurrent(reason = Qt.TabFocusReason) {
         const stop = entries(scroll.contentItem).find(item => item.tabStop)
         if (stop) stop.forceActiveFocus(reason)
-        else compose.forceActiveFocus(reason)
+        else header.action.forceActiveFocus(reason)
     }
     function focusDestination(reason = Qt.TabFocusReason) { focusCurrent(reason) }
 
@@ -232,115 +235,47 @@ T.Pane {
     // 0 to 1, and the title hidden while its copy flies. Its parts, for the flight's places.
     property real headerReveal: 1
     property bool titleHidden: false
-    readonly property Item titleMark: panelMark
-    readonly property Item titleLabel: panelTitle
+    readonly property Item titleMark: header.titleMark
+    readonly property Item titleLabel: header.titleLabel
 
     contentItem: ColumnLayout {
         opacity: root.island ? 1 : Theme.navOpacity
         spacing: 0
 
-        // The cowen header (48 px, 12 px in, under the window buttons' room): the account (its
-        // mark, its name and address; a click lists the accounts), then Collapse and Compose.
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.leftMargin: 8
-            Layout.rightMargin: 12
-            Layout.topMargin: root.buttonsRoom * root.headerReveal
-            Layout.preferredHeight: 48 * root.headerReveal
-            clip: root.headerReveal < 1
-            spacing: 2
-            T.AbstractButton {
-                id: accountButton
-                objectName: "sidebarAccount"
-                Layout.fillWidth: true
-                Layout.minimumWidth: 0
-                Layout.rightMargin: 6
-                implicitHeight: 40
-                leftPadding: 4
-                rightPadding: 4
-                hoverEnabled: true
-                enabled: root.contextEnabled && !root.single
-                opacity: root.titleHidden ? 0 : 1
-                Accessible.name: qsTr("Account: %1").arg(panelTitle.text)
-                onClicked: accountMenu.popup(accountButton, 0, accountButton.height + 4)
-                background: Rectangle {
-                    radius: Theme.radiusMd
-                    color: accountButton.down ? Theme.navPressed : accountButton.hovered ? Theme.navHover : "transparent"
-                    FocusRing { visible: accountButton.visualFocus; radius: Theme.radiusMd }
-                }
-                contentItem: RowLayout {
-                    spacing: 12
-                    AccountMark {
-                        id: panelMark
-                        visible: root.account !== null
-                        tone: root.account?.tone ?? 1
-                        glyph: (root.account?.letter ?? "") !== ""
-                        iconPath: root.account?.iconPath ?? ""
-                        letter: root.account?.letter ?? ""
-                        avatar: root.account?.avatar ?? ""
-                    }
-                    Rectangle {
-                        visible: root.account === null
-                        implicitWidth: 28
-                        implicitHeight: 28
-                        radius: 14
-                        color: Theme.surfaceRaised
-                        border.color: Theme.line
-                        Icon { anchors.centerIn: parent; name: "layers"; size: 14; color: Theme.fg }
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        spacing: 0
-                        Label {
-                            id: panelTitle
-                            objectName: "panelTitle"
-                            Layout.fillWidth: true
-                            style: Theme.text.labelSm
-                            font.weight: 600
-                            color: Theme.fg
-                            elide: Text.ElideRight
-                            text: root.account ? root.account.name : qsTr("All accounts")
-                        }
-                        Label {
-                            Layout.fillWidth: true
-                            style: Theme.text.caption
-                            font.pixelSize: 11
-                            color: root.account?.health ? Theme.danger : Theme.fgSubtle
-                            elide: Text.ElideRight
-                            text: root.account ? (root.account.health ? root.account.healthText : root.account.address ?? "")
-                                : root.accounts.map(a => a.name).join(", ")
-                        }
-                    }
-                }
-            }
-            IconButton {
-                objectName: "sidebarCollapse"
-                visible: !root.fill
-                size: "sm"
-                onNav: true
-                icon.name: "chevrons-left"
-                text: qsTr("Collapse sidebar")
-                kbd: Keymap.hint("workspace.toggleSidebar")
-                onClicked: root.collapseRequested()
-            }
-            IconButton {
-                id: compose
-                objectName: "sidebarCompose"
-                size: "sm"
-                onNav: true
-                outlined: true
-                enabled: root.contextEnabled
-                icon.name: "pencil"
-                text: qsTr("Compose")
-                kbd: Keymap.hint("mail.compose")
-                onClicked: root.composeClicked()
-            }
+        SidebarHeader {
+            id: header
+            accounts: root.accounts
+            account: root.account
+            collapsible: !root.fill
+            contextEnabled: root.contextEnabled
+            buttonsRoom: root.buttonsRoom
+            reveal: root.headerReveal
+            titleHidden: root.titleHidden
+            actionIcon: "pencil"
+            actionText: qsTr("Compose")
+            actionKbd: Keymap.hint("mail.compose")
+            collapseKbd: Keymap.hint("workspace.toggleSidebar")
+            onScopeRequested: index => root.scopeRequested(index)
+            onAddAccountRequested: root.addAccountRequested()
+            onCollapseRequested: root.collapseRequested()
+            onActionClicked: root.composeClicked()
         }
 
-        // Search, under Compose: a nav row that opens the list's search field.
+        // Search, under Compose: the list's search field itself while `hostsSearch` (the docked
+        // sidebar; ListPane `searchHost`), else a row that opens it in the list.
+        Item {
+            id: searchPlace
+            visible: root.hostsSearch
+            Layout.fillWidth: true
+            Layout.leftMargin: 8
+            Layout.rightMargin: 8
+            Layout.topMargin: 4
+            Layout.bottomMargin: 8
+            implicitHeight: Theme.controlMd
+        }
         SidebarItem {
             objectName: "sidebarSearch"
+            visible: !root.hostsSearch
             Layout.fillWidth: true
             Layout.leftMargin: 8
             Layout.rightMargin: 8
@@ -353,35 +288,6 @@ T.Pane {
             tip: qsTr("Search mail")
             tipKbd: Keymap.hint("workspace.search")
             onClicked: root.searchRequested()
-        }
-
-        Menu {
-            id: accountMenu
-            objectName: "sidebarAccountMenu"
-            MenuItem {
-                text: qsTr("All accounts")
-                icon.name: "layers"
-                onTriggered: root.scopeRequested(-1)
-            }
-            Instantiator {
-                model: root.accounts
-                delegate: MenuItem {
-                    required property var modelData
-                    required property int index
-                    text: modelData.name
-                    account: modelData.tone
-                    meta: modelData.address ?? ""
-                    onTriggered: root.scopeRequested(index)
-                }
-                onObjectAdded: (index, object) => accountMenu.insertItem(index + 1, object)
-                onObjectRemoved: (index, object) => accountMenu.removeItem(object)
-            }
-            MenuSeparator {}
-            MenuItem {
-                text: qsTr("Add account")
-                icon.name: "plus"
-                onTriggered: root.addAccountRequested()
-            }
         }
 
         // .hb-sidebar__scroll: padding 0 8px 8px, with a 24 px fade at its bottom edge.
@@ -527,33 +433,21 @@ T.Pane {
                         onClicked: root.mailboxActivated(root.account ? root.selectedAccount : -1, "scheduled", "")
                     }
                 }
-
-                // The other apps and the app's own pages, where the rail had them.
-                Entry {
-                    objectName: "sidebarCalendar"
-                    icon.name: "calendar"
-                    text: qsTr("Calendar")
-                    current: root.calendar
-                    tip: ""
-                    kbd: Keymap.hint("app.goCalendar")
-                    onClicked: root.calendarRequested()
-                }
-                Entry {
-                    objectName: "sidebarSettings"
-                    icon.name: "settings"
-                    text: qsTr("Settings")
-                    current: root.settingsCurrent
-                    kbd: Keymap.hint("app.settings")
-                    onClicked: root.settingsRequested()
-                }
-                Entry {
-                    id: moreEntry
-                    objectName: "sidebarMore"
-                    icon.name: "more"
-                    text: root.moreNote !== "" ? qsTr("More · %1").arg(root.moreNote) : qsTr("More")
-                    onClicked: root.moreRequested(moreEntry)
-                }
             }
+        }
+
+        AppSwitchRows {
+            Layout.fillWidth: true
+            Layout.leftMargin: 8
+            Layout.rightMargin: 8
+            Layout.bottomMargin: 8
+            calendar: root.calendar
+            settingsCurrent: root.settingsCurrent
+            moreNote: root.moreNote
+            onIsland: root.island
+            onCalendarRequested: root.calendarRequested()
+            onSettingsRequested: root.settingsRequested()
+            onMoreRequested: button => root.moreRequested(button)
         }
     }
 }

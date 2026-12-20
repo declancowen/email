@@ -52,6 +52,8 @@ AppFrame {
     readonly property alias removeDialog: pages.removeDialog
 
     signal closed()
+    // The macOS window buttons' room at the top of the section list.
+    property real buttonsRoom: 0
     signal themeEditRequested(var entry, bool copy)
     // The signature window for one address (artboard Signatures).
     signal signatureWindowRequested(real account, int tone, string address, string name)
@@ -108,6 +110,7 @@ AppFrame {
     SettingsNav {
         id: nav
         visible: !root.narrow
+        buttonsRoom: root.buttonsRoom
         sections: pages.sections
         icons: pages.icons
         attention: BookingKit.paused ? { [qsTr("Booking")]: qsTr("Booking is paused") }

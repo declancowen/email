@@ -5,8 +5,8 @@ import Hyperbox
 import Hyperbox.Ui
 import "../../../ui/tests/support"
 
-// The shell in the demo (example.com accounts): the inbox, a reply in its own bubble, the
-// palette. The stills are <theme>-<name>.png in the out file's folder:
+// The shell in the demo (example.com accounts): the inbox, a thread, a reply in its own bubble,
+// the side and centre peeks, the palette, the calendar and the settings. The stills are <theme>-<name>.png in the out file's folder:
 //   hb capture crates/app/tests/capture/CowenShell.qml /tmp/shell/x.png 1440 900 light
 Item {
     id: test
@@ -63,9 +63,16 @@ Item {
                 main.height = test.height
             } },
             ...test.still("inbox", () => {}),
+            ...test.still("thread", () => test.shell.threadOpen = true),
             ...test.still("reply", () => test.shell.compose.reply(false), () => test.shell.compose.replying),
             { what: "close the reply", then: () => { main.requestActivate(); events.keyClick(Qt.Key_Escape, Qt.NoModifier, -1) } },
+            ...test.still("side", () => { test.shell.readerMode = "side"; test.shell.threadOpen = true }),
+            ...test.still("center", () => { test.shell.readerMode = "center"; test.shell.threadOpen = true }),
+            { what: "close the peek", then: () => { test.shell.closeThread(); test.shell.readerMode = "full" } },
             ...test.still("palette", () => test.shell.openCommandPalette()),
+            { what: "close the palette", then: () => events.keyClick(Qt.Key_Escape, Qt.NoModifier, -1) },
+            ...test.still("calendar", () => main.requestWorkspace(true), () => main.displayingCalendar && !main.calendarPending),
+            ...test.still("settings", () => main.showSettings(Qt.OtherFocusReason), () => main.settingsOpen),
             { what: "done", then: () => Qt.exit(0) },
         ]
     }

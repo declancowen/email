@@ -141,6 +141,9 @@ T.Control {
     readonly property alias listView: rows
     property alias search: search
     property bool searchVisible: true
+    // Where the search field shows: the docked sidebar's slot (cowen: search under Compose), else
+    // its place in the list's head. One field, so the query, the popover and the keys stay.
+    property Item searchHost: null
     property string footerStart
     // An icon before footerStart (`wifi-off` offline), and a tooltip on it.
     property string footerIcon
@@ -223,13 +226,25 @@ T.Control {
     Accessible.role: Accessible.Pane
     Accessible.name: title
 
+    // The line at its right edge, between the list and a reader beside it.
+    property bool edgeLine: true
     // Islands: the frame's card is the ground, and the line divides the list from the reader.
     background: Rectangle {
         color: root.island ? "transparent" : root.ground
         Separator {
+            visible: root.edgeLine
             vertical: true
             anchors { top: parent.top; bottom: parent.bottom; right: parent.right }
         }
+    }
+
+    SearchField {
+        id: search
+        parent: root.searchHost ?? searchHome
+        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
+        visible: root.searchVisible || root.searchHost !== null
+        onNav: root.searchHost !== null
+        kbd: Keymap.hint("workspace.search")
     }
 
     // A direct child of the control (T.Control, not T.Pane, keeps it out of the content layout),
@@ -419,11 +434,12 @@ T.Control {
                 }
             }
 
-            SearchField {
-                id: search
-                kbd: Keymap.hint("workspace.search")
-                visible: root.searchVisible
+            // The search field's place in the list, while `searchHost` (the sidebar) does not hold it.
+            Item {
+                id: searchHome
+                visible: root.searchVisible && root.searchHost === null
                 Layout.fillWidth: true
+                implicitHeight: search.implicitHeight
             }
             // .hb-listpane__chips: the active "Show only" filters; a click removes one.
             Flow {

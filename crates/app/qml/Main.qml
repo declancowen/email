@@ -142,6 +142,8 @@ Window {
         // How lists with more than one account show each thread's account: bar | dot | icon.
         // An upgrade with no stored value takes the bar (AccountMark README).
         property string accountStyle: "bar"
+        // How a thread opens from the list: full | center | side | split (AppShell `readerMode`).
+        property string readerMode: "full"
         // The snippet line in the list (View options, Previews).
         property bool previews: true
         property bool dimReadThreads: true
@@ -806,10 +808,9 @@ Window {
         // The app rail (sidebar.md direction B): one rail for mail, calendar and settings, so it
         // never moves; the page beside it shows the app for the account chosen in it.
         readonly property Item page: window.displayingCalendar ? calendar.item : shell.item
-        // Mail has no rail: its sidebar holds the accounts, Calendar, Settings and More. The
-        // calendar and the settings keep it as their way back to the mail.
-        readonly property bool railShown: window.mailReady && !!shell.item
-            && (window.settingsOpen || window.displayingCalendar && (chrome.buttonsInset > 0 || (page?.railShown ?? true)))
+        // No rail (cowen): the Mail and Calendar sidebars hold the accounts, the other app,
+        // Settings and More; Settings has its own way back.
+        readonly property bool railShown: false
         readonly property real pageLeft: railShown ? Theme.railWidth : 0
         AppRail {
             id: windowRail
@@ -864,7 +865,8 @@ Window {
                 updates: updateFlow
                 windowHandlesClose: true
                 appRail: windowRail
-                buttonsRoom: stage.railShown ? 0 : chrome.buttonsInset
+                buttonsRoom: chrome.buttonsInset
+                moreNote: windowRail.moreNote
                 frameWidth: stage.width - themeEditor.dockWidth
                 workspaceActive: !window.displayingCalendar && !window.settingsOpen && !window.adding
                 calendarPending: window.calendarPending
@@ -876,6 +878,7 @@ Window {
                 density: appearanceSettings.density
                 previews: appearanceSettings.previews
                 accountStyle: appearanceSettings.accountStyle
+                readerMode: appearanceSettings.readerMode
                 onDensityRequested: v => appearanceSettings.density = v
                 onPreviewsRequested: on => appearanceSettings.previews = on
                 dimReadThreads: appearanceSettings.dimReadThreads
@@ -930,6 +933,10 @@ Window {
             Binding { target: calendar.item; property: "frameWidth"; value: stage.width - themeEditor.dockWidth; when: !!calendar.item }
             // One account choice for both apps: the calendar shows the account chosen in the rail.
             Binding { target: calendar.item; property: "accountScope"; value: shell.item?.scope ?? -1; when: !!calendar.item && !!shell.item }
+            Binding { target: calendar.item; property: "mailAccounts"; value: shell.item?.sidebarAccounts ?? []; when: !!calendar.item && !!shell.item }
+            Binding { target: calendar.item; property: "mailScopeIndex"; value: shell.item?.scopeIndex ?? -1; when: !!calendar.item && !!shell.item }
+            Binding { target: calendar.item; property: "buttonsRoom"; value: chrome.buttonsInset; when: !!calendar.item }
+            Binding { target: calendar.item; property: "moreNote"; value: windowRail.moreNote; when: !!calendar.item }
             Connections {
                 target: calendar.item
                 function onMailRequested(reason) { window.requestWorkspace(false, reason) }
@@ -938,6 +945,7 @@ Window {
                 function onAddAccountRequested() { window.adding = true }
                 function onMoreRequested(anchor) { shell.item?.openGlobalMore(anchor, calendar.item) }
                 function onSidebarExpansionRequested(expanded) { if (shell.item) shell.item.sidebarExpanded = expanded }
+                function onMailScopeRequested(index) { shell.item?.chooseAccount(index) }
                 function onAccountScopeRequested(account) {
                     const index = shell.item?.nav.accounts.findIndex(a => a.id === account) ?? -1
                     shell.item?.chooseAccount(account < 0 ? -1 : index)
@@ -991,6 +999,7 @@ Window {
                 window.routeSettingsAccount()
             }
             sourceComponent: SettingsView {
+                buttonsRoom: chrome.buttonsInset
                 system: SystemSetup
                 appearance: appearanceSettings
                 updates: updateFlow

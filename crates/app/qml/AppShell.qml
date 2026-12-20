@@ -60,6 +60,8 @@ AppFrame {
     property Item appRail: null
     // The macOS window buttons' room at the top of the window's first pane.
     property real buttonsRoom: 0
+    // The update note on the sidebar's More ("update available").
+    property string moreNote
     // The rail shows beside the shell, except on a narrow window's list and thread pages (S10).
     readonly property bool railShown: !compact || page === 0
     // The rail's sidebar button: "Collapse sidebar" while the panel shows.
@@ -253,7 +255,10 @@ AppFrame {
     // at once.
     onCurrentThreadChanged: {
         // The reader shows no thread: the visit ends, also when the same thread opens next.
-        if (currentThread < 0) reading.observed = -1
+        if (currentThread < 0) {
+            reading.observed = -1
+            threadOpen = false
+        }
         else if (chosenThread !== currentThread) chosenThread = -1
         actions.dismiss()
         reader.open(currentThread)
@@ -524,7 +529,7 @@ AppFrame {
     readonly property Item readerArea: compact && page === 1 ? list : compact && page === 0 ? navColumn
         : addedPane.visible ? addedPane : summaryPane.visible ? summaryPane : pane
     // The reader's place shows: always beside the list, or as the compact reader page.
-    readonly property bool readerSlot: !compact || page === 2
+    readonly property bool readerSlot: (!compact || page === 2) && (!single || threadOpen)
     readonly property bool addedWanted: showAdded || showPick || showWaiting
     ActionBar {
         id: actionBar
@@ -974,13 +979,35 @@ AppFrame {
     readonly property real readerMinimumWidth: compact ? 0 : tight ? Theme.readerWidthTight : Theme.readerWidthMin
     readonly property real windowMinimumWidth: Theme.widthCompact
 
+    // How a thread opens from the list (Settings › Appearance › Reading view; cowen's reading
+    // view): full (in the list's place), center (a modal over it), side (beside it) or split
+    // (always beside it, Hyperbox's two panes). A compact window always pages.
+    property string readerMode: "full"
+    readonly property bool single: !compact && readerMode !== "split"
+    // A thread is open in a single-column mode: a click or Enter on a row opens it, Back, Esc or
+    // the backdrop closes it.
+    property bool threadOpen: false
+    readonly property bool peekShown: single && threadOpen
+    readonly property bool centerPeek: peekShown && readerMode === "center"
+    function closeThread() {
+        if (!threadOpen) return
+        threadOpen = false
+        list.listView.forceActiveFocus(Qt.ShortcutFocusReason)
+    }
+    onSingleChanged: threadOpen = false
+    Shortcut {
+        sequence: "Escape"
+        enabled: root.peekShown && root.mailContentActive && !root.globalMenusOpen && !compose.inlineEditing
+        onActivated: root.closeThread()
+    }
+
     // The compact nav stack: 0 Mailboxes (the sidebar), 1 the list, 2 the thread. Wider classes
     // show every page; the page is kept, so a change of class keeps the place.
     property int page: 1
     onPageChanged: if (page > 0) lastMailPage = page
     readonly property Item pageItem: [navColumn, list, readerArea][page]
     // The reader is on screen: it may mark the thread read.
-    readonly property bool readerOnScreen: mailContentActive && readingVisible && (!compact || page === 2)
+    readonly property bool readerOnScreen: mailContentActive && readingVisible && (!compact || page === 2) && (!single || threadOpen)
     onDockedChanged: if (docked && overlay.visible) overlay.close()
     onCompactChanged: {
         stackMotion.stop()
@@ -1088,6 +1115,7 @@ AppFrame {
         pendingThread = -1
         if (compact || previous !== thread) navigation.leaving(previous)
         if (compact) showPage(2)
+        if (single) threadOpen = true
     }
     // The thread on the reader page left the list (archive, delete, move): back to the list,
     // where the cursor is on the next thread.
@@ -1391,7 +1419,9 @@ AppFrame {
                 // The header gives up its space as the account name flies to the list.
                 headerReveal: root.docked && root.scopeFlightNeeded ? dockMotion.progress : 1
                 titleHidden: scopeFlight.visible
+                hostsSearch: root.docked && root.sidebarExpanded
                 buttonsRoom: root.buttonsRoom
+                moreNote: root.moreNote
                 onScopeRequested: index => root.chooseAccount(index)
                 onCollapseRequested: root.toggleSidebar(Qt.MouseFocusReason)
                 onSearchRequested: root.focusSearch(Qt.MouseFocusReason)
@@ -1569,6 +1599,7 @@ AppFrame {
                 unified: root.newTotal
                 outbox: root.sidebarOutbox
                 buttonsRoom: root.buttonsRoom
+                moreNote: root.moreNote
                 onScopeRequested: index => { overlay.finishChoice(); root.chooseAccount(index) }
                 onCollapseRequested: root.toggleSidebar(Qt.MouseFocusReason)
                 onSearchRequested: { overlay.finishChoice(); root.focusSearch(Qt.MouseFocusReason) }
@@ -1734,13 +1765,17 @@ AppFrame {
         Layout.leftMargin: root.islandGap
         // Compact: the list page, full width, with the way back to Mailboxes (artboard Narrow).
         // Medium under 1024 px: it may go to list-width-tight.
-        visible: !root.compact || root.page === 1
+        // Single column: the list fills the card; a full-page thread takes its place.
+        visible: (!root.compact || root.page === 1) && !(root.peekShown && root.readerMode === "full")
+        Layout.fillWidth: root.single
+        edgeLine: !root.single || (root.peekShown && root.readerMode === "side")
         Layout.minimumWidth: root.compact ? 0 : root.tight ? Theme.listWidthTight : Theme.listWidthMin
-        Layout.maximumWidth: root.compact ? Number.POSITIVE_INFINITY : list.chosenWidth
+        Layout.maximumWidth: root.compact || root.single ? Number.POSITIVE_INFINITY : list.chosenWidth
         // With the sidebar hidden, the list's first button shows it again (the rail is gone).
         readonly property bool first: root.compact || !(root.docked && root.sidebarExpanded)
+        searchHost: first ? null : sidebar.searchSlot
         back: root.compact ? qsTr("Mailboxes") : first ? qsTr("Show sidebar") : ""
-        backIcon: root.compact ? "chevron-left" : "sidebar"
+        backIcon: root.compact ? "chevron-left" : "chevrons-right"
         backKbd: root.compact ? "Esc" : Keymap.hint("workspace.toggleSidebar")
         topRoom: first ? root.buttonsRoom : 0
         // A compact window's list page fills the window: the window buttons sit over its title.
@@ -1791,7 +1826,7 @@ AppFrame {
             function onContentHeightChanged() { list.nearEnd() }
             function onHeightChanged() { list.nearEnd() }
         }
-        resizable: !root.compact
+        resizable: !root.compact && !root.single
         title: inbox.searching ? qsTr("Search") : root.mailboxTitle
         meta: inbox.searching ? (inbox.threadCount === 1 ? qsTr("1 result") : qsTr("%1 results").arg(inbox.threadCount)) : ""
         model: root.draftsView ? draftRows : root.outboxView ? outboxRows : inbox
@@ -2194,7 +2229,7 @@ AppFrame {
         Layout.minimumWidth: root.readerMinimumWidth
         Layout.preferredWidth: root.readerMinimumWidth
         readerPad: root.tight ? 24 : 40
-        toolbar.back: root.compact
+        toolbar.back: root.compact || root.peekShown
         message: root.outboxMessage
         account: root.accounts.find(a => a.id === message?.account) ?? null
         waiting: outboxRows.signIn.includes(message?.account ?? -1)
@@ -2209,7 +2244,7 @@ AppFrame {
         onSignInClicked: root.openAccountSettings(message.account)
         Connections {
             target: outboxReader.toolbar
-            function onBackClicked() { navigation.back() }
+            function onBackClicked() { root.peekShown ? root.closeThread() : navigation.back() }
         }
     }
     KeyAction {
@@ -2230,9 +2265,16 @@ AppFrame {
         Layout.topMargin: root.islandGap
         Layout.bottomMargin: root.islandGap
         Layout.rightMargin: root.islandGap
+        Layout.leftMargin: root.peekShown && root.readerMode === "full" ? root.islandGap : 0
         visible: root.readerSlot && !root.addedWanted && !root.showSummary && !root.outboxView
-        Layout.minimumWidth: root.readerMinimumWidth
-        Layout.preferredWidth: root.readerMinimumWidth
+        // A centre peek shows the pane in its modal; it comes back to the row when it closes.
+        parent: root.centerPeek ? peekFrame : root.paneRow
+        anchors.fill: root.centerPeek ? parent : undefined
+        // Side: 56 % of the card beside the list (cowen's side peek).
+        readonly property bool sidePeek: root.peekShown && root.readerMode === "side"
+        Layout.fillWidth: !sidePeek
+        Layout.minimumWidth: sidePeek ? 0 : root.readerMinimumWidth
+        Layout.preferredWidth: sidePeek ? Math.round(root.width * 0.56) : root.readerMinimumWidth
         readerPad: root.tight ? 24 : 40
         // The open thread's newest message, once its cards show (not the last thread's).
         anchor: root.threadShown === root.currentThread ? stack.newestCard : null
@@ -2241,7 +2283,7 @@ AppFrame {
         topItem: y => stack.itemAt(y)
         // The compact reader page lays out again when it shows.
         onVisibleChanged: place()
-        toolbar.back: root.compact
+        toolbar.back: root.compact || root.peekShown
         // Reserve the toolbar row from selection so the cold preview starts at its final inset.
         toolbarVisible: root.currentThread >= 0
         toolbar.enabled: root.thread !== null
@@ -2252,7 +2294,7 @@ AppFrame {
 
         Connections {
             target: pane.toolbar
-            function onBackClicked() { navigation.back() }
+            function onBackClicked() { root.peekShown ? root.closeThread() : navigation.back() }
             function onArchiveClicked() { root.archive("toolbar") }
             function onDeleteClicked() { root.trash("toolbar") }
             function onMoreClicked() {
@@ -2466,6 +2508,34 @@ AppFrame {
                 onReplyAllClicked: compose.reply(true)
                 onForwardClicked: compose.forward()
             }
+        }
+    }
+
+    // The centre peek (cowen): the thread in a modal over the list, on a backdrop that closes it.
+    Item {
+        id: peekLayer
+        parent: root
+        anchors.fill: parent
+        z: 3
+        visible: root.centerPeek
+        Rectangle {
+            anchors.fill: parent
+            color: Qt.alpha("black", 0.45)
+            TapHandler { onTapped: root.closeThread() }
+        }
+        Rectangle {
+            id: peekFrame
+            anchors.fill: parent
+            anchors.leftMargin: Math.round(parent.width * (parent.width >= 1280 ? 0.2 : 0.14))
+            anchors.rightMargin: anchors.leftMargin
+            anchors.topMargin: 32
+            anchors.bottomMargin: 32
+            radius: Theme.radiusLg
+            color: Theme.island
+            border.color: Theme.line
+            clip: true
+            // Clicks on the frame stay in it.
+            TapHandler {}
         }
     }
 }

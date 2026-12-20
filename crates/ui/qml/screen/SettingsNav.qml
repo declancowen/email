@@ -19,6 +19,8 @@ T.Pane {
     // Section name to its icon name.
     property var icons: ({})
     property string current
+    // The macOS window buttons' room above "Back to mail" (the window has no rail).
+    property real buttonsRoom: 0
     // A section that needs the person: its name to what it needs ("Booking is paused"). It shows
     // a warning mark, with the text in its tooltip and accessible description.
     property var attention: ({})
@@ -78,7 +80,7 @@ T.Pane {
         // label on the section labels' edge.
         Button {
             Layout.leftMargin: 2
-            Layout.topMargin: 12
+            Layout.topMargin: 12 + root.buttonsRoom
             variant: "ghost"
             onNav: true
             size: "sm"

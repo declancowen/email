@@ -18,6 +18,12 @@ FocusScope {
     // One account choice for both apps (sidebar.md rule 2): the rail's account, -1 for all.
     property real accountScope: -1
     signal accountScopeRequested(real account)
+    // The mail sidebar's accounts and choice, for the shared sidebar header (Main.qml).
+    property var mailAccounts: []
+    property int mailScopeIndex: -1
+    property real buttonsRoom: 0
+    property string moreNote
+    signal mailScopeRequested(int index)
     // The app rail in Main.qml, and the window's width beside it.
     property Item appRail: null
     property real frameWidth: width
@@ -1013,6 +1019,16 @@ FocusScope {
         onCalendarColorChosen: (key, choice) => root.weekModel.setCalendarColor(key, choice)
         bookingView: root.bookingView
         onBookingRequested: view => root.openBooking(view)
+        mailAccounts: root.mailAccounts
+        mailAccount: root.mailScopeIndex >= 0 ? root.mailAccounts[root.mailScopeIndex] ?? null : root.mailAccounts.length === 1 ? root.mailAccounts[0] : null
+        buttonsRoom: root.buttonsRoom
+        moreNote: root.moreNote
+        onAccountRequested: index => root.mailScopeRequested(index)
+        onAddAccountRequested: root.addAccountRequested()
+        onMailRequested: reason => root.mailRequested(reason)
+        onSettingsRequested: reason => root.settingsRequested(reason)
+        onMoreRequested: anchor => root.moreRequested(anchor)
+        onToggleRequested: reason => root.toggleNavigation(reason)
     }
     Item {
         id: content

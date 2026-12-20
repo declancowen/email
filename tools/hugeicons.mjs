@@ -39,7 +39,7 @@ const MAP = {
   sparkle: "Sparkles",
   // The cowen shell: views, labels and their tones, the list and reader headers.
   tag: "Tag01", "mail-open": "MailOpen01", "mail-edit": "MailEdit01", "arrow-up": "ArrowUp02",
-  "arrow-down": "ArrowDown02", "chevrons-left": "ArrowLeftDouble", grid: "LayoutGrid",
+  "arrow-down": "ArrowDown02", "chevrons-left": "ArrowLeftDouble", "chevrons-right": "ArrowRightDouble", grid: "LayoutGrid",
   menu: "Menu01", prohibit: "Unavailable", "calendar-check": "CalendarCheckIn01",
   terminal: "ComputerTerminal01", receipt: "Invoice01", "first-aid": "FirstAidKit",
   package: "Package", bed: "Bed", filter: "FilterHorizontal",

@@ -24,17 +24,21 @@ Rectangle {
     readonly property int islandGap: islands ? 8 : 0
     property Item island: null
     property Item cardStart: null
+    // The row the panes sit in: a pane that leaves it for a while (a centre peek) comes back here.
+    readonly property Item paneRow: row
 
     color: islands ? Theme.navGround : Theme.canvas
 
     Rectangle {
         id: card
+        // From the first pane on show to the last one still in the row.
         readonly property Item first: frame.cardStart?.visible ? frame.cardStart : frame.island
-        visible: frame.islands && card.first !== null && (frame.island?.visible ?? false)
+        readonly property Item last: frame.island?.visible && frame.island.parent === row ? frame.island : frame.cardStart
+        visible: frame.islands && (card.first?.visible ?? false) && (card.last?.visible ?? false)
         x: card.first?.x ?? 0
-        y: frame.island?.y ?? 0
-        width: (frame.island?.x ?? 0) + (frame.island?.width ?? 0) - x
-        height: frame.island?.height ?? 0
+        y: card.first?.y ?? 0
+        width: (card.last?.x ?? 0) + (card.last?.width ?? 0) - x
+        height: card.first?.height ?? 0
         radius: Theme.radiusLg
         color: Theme.island
     }

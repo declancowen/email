@@ -815,6 +815,23 @@ Item {
             title: qsTr("Mail list")
             SettingCard {
                 SettingRow {
+                    title: qsTr("Reading view")
+                    description: qsTr("How a thread opens from the list.")
+                    Segmented {
+                        objectName: "readerModeControl"
+                        Layout.preferredWidth: Theme.px(320)
+                        label: qsTr("Reading view")
+                        options: [
+                            { value: "full", label: qsTr("Full page") },
+                            { value: "center", label: qsTr("Centre") },
+                            { value: "side", label: qsTr("Side") },
+                            { value: "split", label: qsTr("Split") }
+                        ]
+                        value: root.appearance.readerMode ?? "full"
+                        onActivated: v => root.appearance.readerMode = v
+                    }
+                }
+                SettingRow {
                     title: qsTr("Density")
                     description: qsTr("Comfortable adds a subject line.")
                     Segmented {

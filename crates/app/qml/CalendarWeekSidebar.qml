@@ -42,7 +42,7 @@ Rectangle {
     signal moreRequested(Item anchor)
     signal toggleRequested(int reason)
     signal calendarRequested(int reason)
-    function focusDestination(reason = Qt.TabFocusReason) { create.forceActiveFocus(reason) }
+    function focusDestination(reason = Qt.TabFocusReason) { header.action.forceActiveFocus(reason) }
     signal accountExpanded(string key)
     signal monthRequested(date value)
     property bool sharedSelection: false
@@ -74,6 +74,14 @@ Rectangle {
     }
     signal mailRequested(int reason)
     signal settingsRequested(int reason)
+    // The mail accounts for the header (the mail sidebar's), the one on show (null: all), the
+    // macOS window buttons' room above it.
+    property var mailAccounts: []
+    property var mailAccount: null
+    property real buttonsRoom: 0
+    property string moreNote
+    signal accountRequested(int index)
+    signal addAccountRequested()
     signal dateRequested(date date)
     signal scopeRequested(string key)
     // The selected off row was clicked again: its Connect.
@@ -114,7 +122,7 @@ Rectangle {
         radius: Theme.radiusMd
         color: Theme.island
     }
-    Rectangle { visible: !side.island && !side.phoneRoot; anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: 1; color: Theme.line }
+    Rectangle { visible: !Theme.islands && !side.phoneRoot; anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: 1; color: Theme.line }
     function moveMonth(step) {
         selectMonth(new Date(monthShown.getFullYear(), monthShown.getMonth() + step, 1, 12))
         keyboardDate = monthShown
@@ -158,8 +166,9 @@ Rectangle {
         if (!sharedSelection) openGroups = keys
         groupsRequested(keys)
     }
-    readonly property bool island: Theme.islands
-    readonly property int islandGap: island ? 6 : 0
+    // On the window's ground, as the mail sidebar (cowen): never an island of its own.
+    readonly property bool island: false
+    readonly property int islandGap: 0
     // On the island the rows take the island's surface fills, else the chrome's.
     readonly property color fillHover: island ? Theme.surfaceHover : Theme.navHover
     readonly property color fillSelected: island ? Theme.surfaceSelected : Theme.navSelected
@@ -252,51 +261,24 @@ Rectangle {
     ColumnLayout {
         anchors { fill: parent; topMargin: side.islandGap; bottomMargin: side.islandGap; rightMargin: side.islandGap }
         spacing: 0
-        // "All accounts" and how many calendars, or the account and its address.
-        ColumnLayout {
-            Layout.fillWidth: true
-            Layout.leftMargin: 18; Layout.rightMargin: 18
-            Layout.topMargin: 14
-            spacing: 0
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-                AccountMark { visible: side.panelAccount !== null && !side.single; tone: side.panelAccount?.tone ?? 1 }
-                Label {
-                    Layout.fillWidth: true
-                    style: Theme.text.subtitle
-                    elide: Text.ElideRight
-                    text: side.panelAccount ? side.panelAccount.name : qsTr("All accounts")
-                }
-            }
-            Label {
-                objectName: "calendarCount"
-                visible: side.panelAccount !== null || side.hasCalendar
-                Layout.fillWidth: true
-                style: Theme.text.caption
-                color: Theme.fgSubtle
-                elide: Text.ElideRight
-                readonly property int count: (side.panelAccount ? [side.panelAccount] : side.accounts).reduce((n, a) => n + a.calendars.length, 0)
-                text: side.panelAccount?.address ?? (count === 1 ? qsTr("1 calendar") : qsTr("%1 calendars").arg(count))
-            }
-        }
-        Button {
-            id: create
-            objectName: "calendarSidebarCreate"
-            Layout.fillWidth: true
-            Layout.preferredHeight: 32
-            Layout.leftMargin: 8; Layout.rightMargin: 8
-            Layout.topMargin: 10
-            Layout.bottomMargin: 2
-            enabled: side.canCreate
-            variant: "primary"; leading: true
-            icon.name: "plus"; text: qsTr("New event")
-            // Off with no calendar to write to: the tooltip says why.
-            tooltip: side.canCreate || side.accounts.length ? qsTr("New event")
+        // The account header the mail sidebar has: one account choice for both apps.
+        SidebarHeader {
+            id: header
+            accounts: side.mailAccounts
+            account: side.mailAccount
+            collapsible: !side.phoneRoot
+            buttonsRoom: side.buttonsRoom
+            actionIcon: "plus"
+            actionText: side.canCreate ? qsTr("New event")
                 : side.offAccounts.length ? qsTr("Connect a calendar first")
                 : qsTr("Add an account that has a calendar first")
-            kbd: Keymap.hint("calendar.newEvent")
-            onClicked: side.newEventRequested()
+            actionEnabled: side.canCreate
+            actionKbd: Keymap.hint("calendar.newEvent")
+            collapseKbd: Keymap.hint("workspace.toggleSidebar")
+            onScopeRequested: index => side.accountRequested(index)
+            onAddAccountRequested: side.addAccountRequested()
+            onCollapseRequested: side.toggleRequested(Qt.MouseFocusReason)
+            onActionClicked: side.newEventRequested()
         }
         ColumnLayout {
             Layout.fillWidth: true; Layout.fillHeight: true
@@ -444,6 +426,16 @@ Rectangle {
                 onIsland: side.island
                 onSetupRequested: side.bookingRequested("setup")
                 onBookingsRequested: side.bookingRequested("bookings")
+            }
+            AppSwitchRows {
+                Layout.fillWidth: true
+                Layout.bottomMargin: 8
+                calendar: true
+                moreNote: side.moreNote
+                onIsland: side.island
+                onMailRequested: side.mailRequested(Qt.MouseFocusReason)
+                onSettingsRequested: side.settingsRequested(Qt.MouseFocusReason)
+                onMoreRequested: button => side.moreRequested(button)
             }
         }
     }
