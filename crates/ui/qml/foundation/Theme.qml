@@ -216,7 +216,8 @@ QtObject {
     readonly property int listWidthMin: 372
     readonly property int listWidthMax: 600
     readonly property int readerWidthMin: 600
-    readonly property int readerColumnMax: 820
+    readonly property int messageCardGap: 10
+    readonly property int readerColumnMax: 1024
     readonly property int widthCompact: 360
     readonly property int widthMedium: 916
     readonly property int listWidthTight: 320

@@ -163,6 +163,8 @@ Item {
                 actions.menuThread = req.id
                 actions.fromBar = req.above
                 actions.menuVia = req.via
+                if (!req.above && actions.shell.workspaceTabsAvailable)
+                    items.unshift(actions.action("newTab", qsTr("Open in new tab"), "external"))
                 actions.show(items, req.point, req.keyboard, req.above)
             } else {
                 const match = items.find(a => a.id === req.command || (actions.eitherOf[req.command] ?? []).includes(a.id))
@@ -179,7 +181,9 @@ Item {
         pageTarget = page
         messageThread = shell.currentThread
         targets = []
-        show(pageItems(page).concat(messageItems(m)), anchor.mapToItem(actions, x, y), keyboard)
+        const items = pageItems(page).concat(messageItems(m))
+        if (shell.workspaceTabsAvailable) items.unshift(action("newTab", qsTr("Open in new tab"), "external"))
+        show(items, anchor.mapToItem(actions, x, y), keyboard)
     }
     function show(items, point, keyboard, above = false) {
         while (menu.count) menu.removeItem(menu.itemAt(menu.count - 1))
@@ -214,6 +218,10 @@ Item {
     function run(id, via = "context_menu") {
         const m = messageTarget, rows = targets, c = rows[0]
         if (m && messageThread !== shell.currentThread) return
+        if (id === "newTab") {
+            shell.openThreadInNewTab(m ? messageThread : menuThread)
+            return
+        }
         // An action uses the thread; a menu that closes with no choice does not.
         if (m || rows.some(row => row.id === shell.currentThread)) shell.readerUsed()
         if (features[id]) Analytics.count(features[id], via)

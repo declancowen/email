@@ -13,6 +13,7 @@ pub mod ffi {
         include!("window_chrome.h");
         fn hyperbox_app_follow_title_bar(engine: Pin<&mut QQmlApplicationEngine>);
         fn hyperbox_app_apply_title_bar();
+        fn hyperbox_app_place_title_bar_buttons(center: f64);
         fn hyperbox_app_title_bar_double_click() -> i32;
         include!("dock.h");
         fn hyperbox_app_set_dock_badge(label: &QString);

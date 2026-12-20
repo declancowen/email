@@ -7,7 +7,7 @@ import Hyperbox.Ui
 
 // The messages of the open thread as cards: plain text in QML, HTML mail in its own page
 // (docs/adr/0007) with its remote images (or, with `blockRemoteImages`, blocked until the user
-// allows them), and attachments that open and save. Put it in a ReaderPane; it keeps the pane's 6 px gap between cards.
+// allows them), and attachments that open and save. Put it in a ReaderPane; the message cards and replies share the same gap.
 ColumnLayout {
     id: root
 
@@ -570,7 +570,7 @@ ColumnLayout {
     // Per thread: messages whose images load this time ("Show images").
     property var loadOnce: ({})
 
-    spacing: 6 // .hb-reader__scroll gap
+    spacing: Theme.messageCardGap
 
     Settings {
         location: AppInfo.settingsFile
@@ -1402,7 +1402,7 @@ ColumnLayout {
                         ColumnLayout {
                             id: rows
                             anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 8; rightMargin: 8; topMargin: 8 + block.pad }
-                            spacing: 6
+                            spacing: root.spacing
                             readonly property bool foldRows: true
                             // While a step's block grows, a row comes in as it gets fully inside
                             // the block, so the clip never cuts through a row's words; and the

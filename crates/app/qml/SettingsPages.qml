@@ -824,10 +824,9 @@ Item {
                         options: [
                             { value: "full", label: qsTr("Full page") },
                             { value: "center", label: qsTr("Centre") },
-                            { value: "side", label: qsTr("Side") },
-                            { value: "split", label: qsTr("Split") }
+                            { value: "side", label: qsTr("Side") }
                         ]
-                        value: root.appearance.readerMode ?? "full"
+                        value: root.appearance.readerMode === "split" ? "side" : root.appearance.readerMode ?? "full"
                         onActivated: v => root.appearance.readerMode = v
                     }
                 }

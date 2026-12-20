@@ -10,21 +10,29 @@ T.Control {
     id: root
 
     property string title
+    property string titleIcon
+    property bool selectionEnabled: false
+    property bool allSelected: false
+    property int selectedCount: 0
+    readonly property int headerInset: 12
+    readonly property int rowContentInset: headerInset + 10
+    property var selectionActions: []
+    property bool commandSearch: false
+    signal selectAllRequested()
+    signal selectionActionRequested(string action)
+    signal commandSearchRequested()
     // One account's mailbox: its mark and name above the title (.hb-listpane__scope).
     property string scopeName
     property int scopeTone: 0
-    // How much of the account eyebrow's row shows, 0 to 1. The docked panel's header names the
-    // account while it is open; as the panel closes, the name flies here (AppShell) and this row
-    // opens under it, frame by frame, so the list below makes room as it lands.
+    // How much of the account eyebrow's row shows, 0 to 1: it opens as the docked panel closes
+    // (AppShell), frame by frame, so the list below makes room.
     property real scopeReveal: 1
-    // The eyebrow hides while its copy flies; its parts, for the flight's places.
-    property bool scopeHidden: false
-    readonly property Item scopeMark: eyebrowMark
-    readonly property Item scopeLabel: eyebrowLabel
     property real contextThread: -1
     // Multi-select (ActionBar README): some rows are checked. Rows show their checkbox, the
     // current row is the keyboard cursor (an outline), and a click opens a row without a check.
     property bool selecting: false
+    property bool showCurrentThread: true
+    property bool keyboardCursor: false
     // Threads a bulk action takes out: they fade together over duration-exit, then fold over
     // duration-base while the rows below close the gap; then they can leave the model.
     property var leavingThreads: []
@@ -269,8 +277,8 @@ T.Control {
             Layout.fillHeight: false
             Layout.topMargin: 14 + root.topRoom
             Layout.bottomMargin: 10
-            Layout.leftMargin: 12
-            Layout.rightMargin: 12
+            Layout.leftMargin: root.headerInset
+            Layout.rightMargin: root.headerInset
             spacing: 10
 
             // The eyebrow and the title, as one block: the eyebrow sits 4 px above the title.
@@ -290,7 +298,6 @@ T.Control {
                     RowLayout {
                         id: eyebrow
                         anchors { left: parent.left; right: parent.right; top: parent.top }
-                        opacity: root.scopeHidden ? 0 : 1
                         spacing: 6
                         AccountMark { id: eyebrowMark; tone: Math.max(1, root.scopeTone) }
                         Label {
@@ -310,8 +317,19 @@ T.Control {
                     id: titleRow
                     Layout.fillWidth: true
                     Layout.fillHeight: false
-                    Layout.minimumHeight: 20
+                    Layout.minimumHeight: Theme.controlMd
+                    Layout.preferredHeight: Theme.controlMd
                     spacing: 12
+                    Checkbox {
+                        objectName: "selectAllThreads"
+                        visible: root.selectionEnabled
+                        Layout.leftMargin: root.rowContentInset - root.headerInset
+                        checkable: false
+                        checked: root.allSelected
+                        mixed: root.selecting && !checked
+                        text: checked ? qsTr("Clear all selected threads") : qsTr("Select all threads")
+                        onClicked: root.selectAllRequested()
+                    }
                     // .hb-listpane__back: margin -4px 0 -4px -6px.
                     IconButton {
                         visible: root.back !== ""
@@ -324,21 +342,33 @@ T.Control {
                         kbd: root.backKbd
                         onClicked: root.backClicked()
                     }
+                    Icon {
+                        visible: !root.selecting && root.titleIcon !== ""
+                        name: root.titleIcon
+                        size: 16
+                        color: Theme.fgMuted
+                    }
+                    Separator {
+                        visible: root.selecting
+                        vertical: true
+                        Layout.preferredHeight: 20
+                    }
                     // In a narrow row the count gives up its width first: the title keeps at least
                     // 64 px, never one letter (a 360 px window with the window buttons has room for 72).
                     Label {
                         Layout.fillWidth: true
                         Layout.minimumWidth: Math.min(Math.ceil(implicitWidth), 64)
                         Layout.maximumWidth: Math.ceil(implicitWidth)
-                        style: Theme.text.heading
+                        style: root.selecting ? Theme.text.row : Theme.text.heading
+                        color: root.selecting ? Theme.fgMuted : Theme.fg
                         elide: Text.ElideRight
-                        text: root.title
-                        Accessible.role: Accessible.Heading
+                        text: root.selecting ? qsTr("%n selected", "", root.selectedCount) : root.title
+                        Accessible.role: root.selecting ? Accessible.StaticText : Accessible.Heading
                     }
                     // .hb-listpane__count: 12/16, fg-subtle, tabular figures, after the title.
                     Label {
                         readonly property string shown: root.meta !== "" ? root.meta : root.count
-                        visible: shown !== ""
+                        visible: !root.selecting && shown !== ""
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         Layout.maximumWidth: Math.ceil(implicitWidth)
@@ -348,7 +378,35 @@ T.Control {
                         font.features: { "tnum": 1 }
                         text: shown
                     }
+                    RowLayout {
+                        visible: root.selecting && root.width >= 460
+                        spacing: 8
+                        Repeater {
+                            model: root.selectionActions
+                            delegate: IconButton {
+                                required property var modelData
+                                size: "md"
+                                icon.name: modelData.key === "mark"
+                                    ? (modelData.icon === "mark-unread" ? "mail" : "mail-open")
+                                    : modelData.icon
+                                text: modelData.tip ?? modelData.label
+                                enabled: !modelData.blocked
+                                tooltip: modelData.blocked ?? ""
+                                kbd: modelData.kbd
+                                onClicked: root.selectionActionRequested(modelData.key)
+                            }
+                        }
+                    }
                     Item { Layout.fillWidth: true }
+                    IconButton {
+                        objectName: "mailListCommandSearch"
+                        visible: root.commandSearch
+                        size: "sm"
+                        icon.name: "search"
+                        text: qsTr("Search and commands")
+                        kbd: Keymap.hint("app.commandPalette")
+                        onClicked: root.commandSearchRequested()
+                    }
                     IconButton {
                         id: refreshButton
                         objectName: "refreshMailButton"
@@ -491,7 +549,7 @@ T.Control {
             spacing: 0
         }
 
-        Separator {}
+        Separator { opacity: !root.selecting && !rows.atYBeginning ? 1 : 0 }
 
         // .hb-listpane__rows: padding-top 6px, gap 1px.
         ListView {
@@ -650,7 +708,7 @@ T.Control {
                         color: root.ground
                         Label {
                             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                            anchors { leftMargin: 22; rightMargin: 16; bottomMargin: 8 }
+                            anchors { leftMargin: root.rowContentInset; rightMargin: 16; bottomMargin: 8 }
                             style: Theme.text.row
                             font.weight: 600
                             color: Theme.fg
@@ -855,6 +913,7 @@ T.Control {
                 required property var model
                 required property int index
                 width: ListView.view.width
+                leftPadding: root.rowContentInset
                 // A short rest, so a pointer that passes over the rows prepares none of them.
                 Timer {
                     interval: 80
@@ -923,9 +982,9 @@ T.Control {
                 }
                 multiselect: root.selecting
                 checked: root.selecting && (model.checked ?? false)
-                focused: (root.selecting && ListView.isCurrentItem)
+                focused: (ListView.isCurrentItem && (root.selecting || (root.keyboardCursor && rows.activeFocus)))
                     || (root.contextThread >= 0 && model.threadId === root.contextThread)
-                highlighted: ListView.isCurrentItem && !root.selecting
+                highlighted: root.showCurrentThread && ListView.isCurrentItem && !root.selecting
                 // A drag over the checkboxes ends with no click: the drag set the rows.
                 onCheckClicked: if (!checkDrag.dragged) root.toggleRequested(index)
                 // The list's motion is the rows' own, never a ListView transition or delayRemove:
@@ -1015,6 +1074,7 @@ T.Control {
                 // A click selects the row and moves the keyboard focus to the list (out of search).
                 // Ctrl click toggles one row; Shift click checks a range from the anchor.
                 onClicked: {
+                    root.keyboardCursor = false
                     // A click on the list while a row is aside closes it, and does nothing else.
                     if (rowSwipe.busy) {
                         rowSwipe.close()

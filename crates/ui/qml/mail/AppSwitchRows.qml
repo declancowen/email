@@ -13,6 +13,8 @@ ColumnLayout {
     property bool settingsCurrent: false
     property string moreNote
     property bool onIsland: false
+    property bool tabsAvailable: false
+    signal newWorkspaceTabRequested(string kind)
 
     signal mailRequested()
     signal calendarRequested()
@@ -21,7 +23,30 @@ ColumnLayout {
 
     spacing: 0
 
-    SidebarItem {
+    component WorkspaceRow: SidebarItem {
+        id: row
+        required property string workspace
+        TapHandler {
+            enabled: root.tabsAvailable
+            acceptedButtons: Qt.RightButton
+            onTapped: point => {
+                workspaceMenu.kind = row.workspace
+                workspaceMenu.popup(row, point.position.x, point.position.y)
+            }
+        }
+    }
+    Menu {
+        id: workspaceMenu
+        property string kind
+        MenuItem {
+            text: qsTr("Open in new tab")
+            icon.name: "external"
+            onTriggered: root.newWorkspaceTabRequested(workspaceMenu.kind)
+        }
+    }
+
+    WorkspaceRow {
+        workspace: root.calendar ? "mail" : "calendar"
         objectName: root.calendar ? "sidebarMail" : "sidebarCalendar"
         Layout.fillWidth: true
         onIsland: root.onIsland
@@ -30,7 +55,8 @@ ColumnLayout {
         kbd: Keymap.hint(root.calendar ? "app.goMail" : "app.goCalendar")
         onClicked: root.calendar ? root.mailRequested() : root.calendarRequested()
     }
-    SidebarItem {
+    WorkspaceRow {
+        workspace: "settings"
         objectName: "sidebarSettings"
         Layout.fillWidth: true
         onIsland: root.onIsland

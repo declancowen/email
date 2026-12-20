@@ -41,7 +41,7 @@ T.Button {
     padding: 0
     hoverEnabled: true
     display: T.AbstractButton.IconOnly
-    readonly property int iconSize: size === "sm" ? 14 : 16
+    property int iconSize: size === "sm" ? 14 : 16
     icon.width: iconSize
     icon.height: iconSize
     // Set here so the contract holds and is testable; Qt fills these only while a screen reader runs.

@@ -32,10 +32,11 @@ ColumnLayout {
         const lead = (start.getDay() - firstDay + 7) % 7
         return new Date(start.getFullYear(), start.getMonth(), index - lead + 1, 12)
     }
-    function focusDay(value) {
-        const offset = (front.month.getDay() - firstDay + 7) % 7
-        front.days.itemAt(offset + value.getDate() - 1)?.forceActiveFocus(Qt.TabFocusReason)
+    function focusDay(value, reason = Qt.TabFocusReason) {
+        front.days.itemAt(dayNumber(value) - front.firstNumber)?.forceActiveFocus(reason)
     }
+    readonly property int dayHeight: 27
+    readonly property int dateSize: 20
     property Item front: first
     Component.onCompleted: {
         first.month = month
@@ -88,7 +89,7 @@ ColumnLayout {
             Label {
                 required property int index
                 Layout.fillWidth: true; Layout.preferredWidth: 1
-                Layout.preferredHeight: 27
+                Layout.preferredHeight: mini.dayHeight
                 horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                 text: Format.locale.dayName((index + mini.firstDay) % 7, Locale.NarrowFormat)
                 style: Theme.text.micro; color: Theme.fgMuted
@@ -160,8 +161,11 @@ ColumnLayout {
             const within = marks ? marks[i][0] : false
             const count = marks ? marks[i][1] ?? 0 : 0
             const button = buttons.itemAt(i), dot = dotItems.itemAt(i)
-            if (button && button.within !== within) button.within = within
-            if (button && button.count !== count) button.count = count
+            if (button) {
+                button.within = within
+                button.rangeStart = within && (i % 7 === 0 || !marks[i - 1][0])
+                button.rangeEnd = within && (i % 7 === 6 || !marks[i + 1][0])
+            }
             if (dot && dot.count !== count) dot.count = count
         }
         width: pages.width
@@ -189,9 +193,10 @@ ColumnLayout {
                     readonly property real day: page.firstNumber + index
                     // Set by the page (`mark`).
                     property bool within: false
-                    property int count: 0
+                    property bool rangeStart: false
+                    property bool rangeEnd: false
                     Accessible.selected: within
-                    Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.preferredHeight: 27
+                    Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.preferredHeight: mini.dayHeight
                     padding: 0; hoverEnabled: true
                     Accessible.name: Format.locale.toString(dateValue, Locale.LongFormat)
                     focusPolicy: Qt.ClickFocus
@@ -205,21 +210,36 @@ ColumnLayout {
                     onClicked: mini.dateClicked(dateValue)
                     contentItem: Item {
                         Rectangle {
+                            visible: dateButton.within
                             anchors.fill: parent
-                            radius: dateButton.index % 7 === 0 || dateButton.index % 7 === 6 ? Theme.radiusXs : 0
-                            color: dateButton.hovered ? Theme.navHover : dateButton.within ? Theme.navSelected : "transparent"
+                            topLeftRadius: dateButton.rangeStart ? Theme.radiusXs : 0
+                            bottomLeftRadius: topLeftRadius
+                            topRightRadius: dateButton.rangeEnd ? Theme.radiusXs : 0
+                            bottomRightRadius: topRightRadius
+                            color: Theme.navSelected
                         }
                         Rectangle {
-                            visible: dateButton.current
-                            anchors.centerIn: parent; width: 20; height: 20; radius: 10
-                            color: Theme.calToday
+                            visible: dateButton.current || dateButton.hovered
+                            anchors.centerIn: parent
+                            width: mini.dateSize
+                            height: width
+                            radius: width / 2
+                            color: dateButton.current ? Theme.calToday : Theme.navHover
                         }
                         Label {
                             anchors.centerIn: parent; style: Theme.text.caption
                             text: dateButton.dateValue.getDate()
                             color: dateButton.current ? Theme.calOnToday : dateButton.currentMonth ? Theme.fg : Theme.fgSubtle
                         }
-                        FocusRing { visible: dateButton.visualFocus; radius: Theme.radiusXs }
+                        Rectangle {
+                            visible: dateButton.visualFocus
+                            anchors.centerIn: parent
+                            width: mini.dateSize + 4
+                            height: width
+                            radius: width / 2
+                            color: "transparent"
+                            border.color: Theme.accentSolid
+                        }
                     }
                 }
             }
@@ -237,7 +257,7 @@ ColumnLayout {
                     required property int index
                     // Set by the page (`mark`).
                     property int count: 0
-                    Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.preferredHeight: 27
+                    Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.preferredHeight: mini.dayHeight
                     // Up to three dots, made once: a new count shows or hides them. A count as the
                     // Repeater's model made them again each time the range moved (every landing).
                     readonly property int dots: Math.min(3, Math.ceil(count / 3))

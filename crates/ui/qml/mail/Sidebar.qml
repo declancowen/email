@@ -3,9 +3,10 @@ import QtQuick.Layouts
 import QtQuick.Templates as T
 import Hyperbox.Ui
 
-// The mail panel beside the app rail (artboards on the
-// Sidebar page): a header that names the account choice, Compose, then the mailboxes and folders
-// of that choice. All accounts: the Unified Inbox, Starred, Sent, Drafts, the Outbox while it has
+// The mail panel (artboards on the Sidebar page; cowen's sidebar): the search field while a search
+// is open, the views and labels of the account choice, the accounts, and the other apps at its
+// foot. Search and Compose are on the tab strip's line above it (Main.qml), or in its own
+// top row in a narrow window. All accounts: the Unified Inbox, Starred, Sent, Drafts, the Outbox while it has
 // mail, Scheduled while mail waits for its time (Send later), and each account's folders in a
 // group. One account: its mailboxes, then its folders.
 //     Sidebar {
@@ -35,6 +36,7 @@ T.Pane {
     readonly property bool single: accounts.length === 1
     // The narrow window's first page (S10): the panel fills the space beside the rail.
     property bool fill: false
+    property int leadingInset: 4
     property bool contextEnabled: true
     // The panel sits on the window's ground (cowen): never an island of its own.
     readonly property bool island: false
@@ -43,12 +45,13 @@ T.Pane {
     // The account the panel shows, or null for all accounts.
     readonly property var account: single ? accounts[0] : accounts.find(a => a.id === selectedAccount) ?? null
     // Kept for the shell's menu check: the folders are in the panel now, with no menu.
-    readonly property bool folderMenuOpen: false
+    readonly property bool folderMenuOpen: tabMenu.visible
 
-    // The macOS window buttons' room at the panel's top (the panel is at the window's left edge).
+    // The macOS window buttons' room at the panel's top, in a narrow window (no tab strip).
     property real buttonsRoom: 0
-    // The list's search field shows here, in `searchSlot`.
+    // The list's search field shows here, in `searchSlot`, while a search is open.
     property bool hostsSearch: false
+    property bool searchOpen: false
     readonly property Item searchSlot: searchPlace
     // The app on screen: Calendar, else Mail; Settings is open.
     property bool calendar: false
@@ -59,20 +62,21 @@ T.Pane {
     signal composeClicked()
     signal mailboxActivated(real account, string key, string folder)
     signal accountToggled(int index, bool open)
-    // The account choice (the cowen header): -1 for all accounts, else an index in `accounts`.
+    // The account choice (Accounts): -1 for all accounts, else an index in `accounts`.
     signal scopeRequested(int index)
-    signal collapseRequested()
+    property Component bookingSection
+    property bool tabsAvailable: false
+    signal newWorkspaceTabRequested(string kind)
+    signal newTabRequested(real account, string key, string folder, string title, string icon)
     signal searchRequested()
     signal calendarRequested()
     signal settingsRequested()
     signal addAccountRequested()
     signal moreRequested(Item button)
 
-    // The mailbox list's one Tab stop takes the focus (F6), else Compose.
+    // The mailbox list's one Tab stop takes the focus (F6).
     function focusCurrent(reason = Qt.TabFocusReason) {
-        const stop = entries(scroll.contentItem).find(item => item.tabStop)
-        if (stop) stop.forceActiveFocus(reason)
-        else header.action.forceActiveFocus(reason)
+        entries(scroll.contentItem).find(item => item.tabStop)?.forceActiveFocus(reason)
     }
     function focusDestination(reason = Qt.TabFocusReason) { focusCurrent(reason) }
 
@@ -124,6 +128,16 @@ T.Pane {
 
     // The mailbox list is one Tab stop (roving): the current row. The arrows move inside it.
     component Entry: SidebarItem {
+        id: entry
+        property var tabDestination: null
+        TapHandler {
+            enabled: root.tabsAvailable && entry.tabDestination !== null
+            acceptedButtons: Qt.RightButton
+            onTapped: point => {
+                tabMenu.entry = entry
+                tabMenu.popup(entry, point.position.x, point.position.y)
+            }
+        }
         readonly property bool tabStop: current
         Layout.fillWidth: true
         onIsland: root.island
@@ -138,10 +152,24 @@ T.Pane {
         }
     }
 
+    Menu {
+        id: tabMenu
+        property Item entry
+        MenuItem {
+            text: qsTr("Open in new tab")
+            icon.name: "external"
+            onTriggered: {
+                const entry = tabMenu.entry
+                const target = entry?.tabDestination
+                if (target)
+                    root.newTabRequested(target.account, target.key, target.folder, entry.text,
+                        entry.label ? Format.labelTheme(entry.label).icon : entry.icon.name)
+            }
+        }
+    }
+
     // The cowen mailbox icons: Drafts is a mail being written.
     function iconOf(row) { return row.key === "drafts" ? "mail-edit" : row.icon }
-    // The cowen sidebar's sections: the mailboxes you read, the labels, the other mail.
-    readonly property var viewKeys: ["inbox", "starred"]
 
     // A section (the cowen sidebar): a caret and its title (12 px, 500, fg-subtle), its rows under
     // it; a click folds it.
@@ -185,23 +213,20 @@ T.Pane {
         }
     }
 
-    // One account's mailboxes (S3): those of `keys`, or every mailbox not in `except`.
+    // One account's mailboxes (S3).
     component AccountRows: ColumnLayout {
         id: group
         required property var accountData
-        property var keys: null
-        property var except: []
         Layout.fillWidth: true
         spacing: 2
 
         Repeater {
-            model: (group.accountData?.rows ?? []).filter(row => row.folder === ""
-                && (group.keys ? group.keys.includes(row.key) : !group.except.includes(row.key)))
+            model: (group.accountData?.rows ?? []).filter(row => row.folder === "")
             delegate: Entry {
                 required property var modelData
                 icon.name: root.iconOf(modelData)
                 text: modelData.label
-                count: modelData.key === "inbox" && !group.accountData.health ? group.accountData.new ?? 0 : 0
+                tabDestination: ({ account: group.accountData.id, key: modelData.key, folder: "" })
                 current: root.isSelected(group.accountData.id, modelData.key, "")
                 onClicked: root.mailboxActivated(group.accountData.id, modelData.key, "")
             }
@@ -221,6 +246,7 @@ T.Pane {
             delegate: Entry {
                 required property var modelData
                 label: modelData.folder
+                tabDestination: ({ account: folderRows.accountData.id, key: "", folder: modelData.folder })
                 text: modelData.label
                 depth: Math.min(modelData.depth, 2)
                 leftPadding: folderRows.grouped ? 22 + 20 * depth : [8, 24, 40][depth]
@@ -231,63 +257,49 @@ T.Pane {
         }
     }
 
-    // The account name's flight to the list (AppShell): how much of the header keeps its space,
-    // 0 to 1, and the title hidden while its copy flies. Its parts, for the flight's places.
-    property real headerReveal: 1
-    property bool titleHidden: false
-    readonly property Item titleMark: header.titleMark
-    readonly property Item titleLabel: header.titleLabel
-
     contentItem: ColumnLayout {
         opacity: root.island ? 1 : Theme.navOpacity
         spacing: 0
 
-        SidebarHeader {
-            id: header
-            accounts: root.accounts
-            account: root.account
-            collapsible: !root.fill
-            contextEnabled: root.contextEnabled
-            buttonsRoom: root.buttonsRoom
-            reveal: root.headerReveal
-            titleHidden: root.titleHidden
-            actionIcon: "pencil"
-            actionText: qsTr("Compose")
-            actionKbd: Keymap.hint("mail.compose")
-            collapseKbd: Keymap.hint("workspace.toggleSidebar")
-            onScopeRequested: index => root.scopeRequested(index)
-            onAddAccountRequested: root.addAccountRequested()
-            onCollapseRequested: root.collapseRequested()
-            onActionClicked: root.composeClicked()
+        // A narrow window has no tab strip: Search and Compose head the page.
+        RowLayout {
+            visible: root.fill
+            Layout.fillWidth: true
+            Layout.topMargin: root.buttonsRoom
+            Layout.preferredHeight: 48
+            Layout.rightMargin: 12
+            spacing: 4
+            Item { Layout.fillWidth: true }
+            IconButton {
+                size: "sm"
+                onNav: true
+                icon.name: "search"
+                text: qsTr("Search mail")
+                kbd: Keymap.hint("workspace.search")
+                onClicked: root.searchRequested()
+            }
+            IconButton {
+                size: "sm"
+                onNav: true
+                outlined: true
+                enabled: root.contextEnabled
+                icon.name: "pencil"
+                text: qsTr("Compose")
+                kbd: Keymap.hint("mail.compose")
+                onClicked: root.composeClicked()
+            }
         }
 
-        // Search, under Compose: the list's search field itself while `hostsSearch` (the docked
-        // sidebar; ListPane `searchHost`), else a row that opens it in the list.
+        // The list's search field (ListPane `searchHost`), while a search is open.
         Item {
             id: searchPlace
-            visible: root.hostsSearch
+            visible: root.hostsSearch && root.searchOpen
             Layout.fillWidth: true
             Layout.leftMargin: 8
             Layout.rightMargin: 8
-            Layout.topMargin: 4
-            Layout.bottomMargin: 8
+            Layout.topMargin: 8
+            Layout.bottomMargin: 4
             implicitHeight: Theme.controlMd
-        }
-        SidebarItem {
-            objectName: "sidebarSearch"
-            visible: !root.hostsSearch
-            Layout.fillWidth: true
-            Layout.leftMargin: 8
-            Layout.rightMargin: 8
-            Layout.topMargin: 4
-            Layout.bottomMargin: 8
-            enabled: root.contextEnabled
-            onIsland: root.island
-            icon.name: "search"
-            text: qsTr("Search")
-            tip: qsTr("Search mail")
-            tipKbd: Keymap.hint("workspace.search")
-            onClicked: root.searchRequested()
         }
 
         // .hb-sidebar__scroll: padding 0 8px 8px, with a 24 px fade at its bottom edge.
@@ -319,31 +331,54 @@ T.Pane {
 
             ColumnLayout {
                 id: column
-                anchors { top: parent.top; left: parent.left; right: parent.right; topMargin: 4; leftMargin: 8; rightMargin: 8 }
+                anchors { top: parent.top; left: parent.left; right: parent.right; topMargin: root.leadingInset; leftMargin: 8; rightMargin: 8 }
                 spacing: 0
 
-                Section {
-                    title: qsTr("Views")
-                    // All accounts: the Unified Inbox and Starred, across the accounts.
+                // The views (cowen): always open, with no head. All accounts: the Unified Inbox,
+                // Starred, Drafts and Sent across the accounts; one account: its mailboxes.
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: 12
+                    spacing: 2
                     Repeater {
                         model: root.account ? [] : [
-                            { key: "inbox", label: qsTr("Unified Inbox"), icon: "inbox", count: root.unified },
-                            { key: "starred", label: qsTr("Starred"), icon: "star", count: 0 }
+                            { key: "inbox", label: qsTr("Unified Inbox"), icon: "inbox" },
+                            { key: "starred", label: qsTr("Starred"), icon: "star" },
+                            { key: "drafts", label: qsTr("Drafts"), icon: "mail-edit" },
+                            { key: "sent", label: qsTr("Sent"), icon: "send" }
                         ]
                         delegate: Entry {
                             required property var modelData
                             icon.name: modelData.icon
                             text: modelData.label
-                            count: modelData.count
+                            tabDestination: ({ account: -1, key: modelData.key, folder: "" })
                             current: root.isSelected(-1, modelData.key, "")
                             onClicked: root.mailboxActivated(-1, modelData.key, "")
                         }
                     }
-                    // One account: its Inbox and Starred.
                     AccountRows {
                         visible: root.account !== null
                         accountData: root.account
-                        keys: root.viewKeys
+                    }
+                    // The Outbox while it has mail, Scheduled while mail waits for its time.
+                    Entry {
+                        visible: root.outbox.count > 0
+                        icon.name: "clock"
+                        text: qsTr("Outbox")
+                        count: root.outbox.count
+                        countDanger: root.outbox.failed
+                        tabDestination: ({ account: root.account?.id ?? -1, key: "outbox", folder: "" })
+                        current: root.selectedKey === "outbox"
+                        onClicked: root.mailboxActivated(root.account ? root.selectedAccount : -1, "outbox", "")
+                    }
+                    Entry {
+                        visible: (root.outbox.scheduled ?? 0) > 0
+                        icon.name: "calendar"
+                        text: qsTr("Scheduled")
+                        count: root.outbox.scheduled ?? 0
+                        tabDestination: ({ account: root.account?.id ?? -1, key: "scheduled", folder: "" })
+                        current: root.selectedKey === "scheduled"
+                        onClicked: root.mailboxActivated(root.account ? root.selectedAccount : -1, "scheduled", "")
                     }
                 }
 
@@ -379,9 +414,6 @@ T.Pane {
                             letter: modelData.letter ?? ""
                             avatar: modelData.avatar ?? ""
                             open: modelData.open ?? false
-                            // The Inbox is not under the head, so no mail counts twice.
-                            // A folder that is not counted has -1.
-                            count: folders.reduce((n, row) => n + Math.max(0, row.count), 0)
                             onToggled: (open, all) => {
                                 if (!all) return root.accountToggled(index, open)
                                 for (let i = 0; i < root.accounts.length; i++) root.accountToggled(i, open)
@@ -391,46 +423,49 @@ T.Pane {
                     }
                 }
 
+                Loader {
+                    visible: sourceComponent !== null
+                    Layout.fillWidth: true
+                    sourceComponent: root.bookingSection
+                }
+
+                // The accounts: all of them (the Unified Inbox) or one, its count or its problem.
+                // A count model: the shell builds `accounts` again on each new mail.
                 Section {
-                    title: qsTr("Mail")
-                    // All accounts: Sent and Drafts across the accounts.
+                    title: qsTr("Accounts")
+                    Entry {
+                        visible: !root.single
+                        objectName: "sidebarAllAccounts"
+                        tabDestination: ({ account: -1, key: "inbox", folder: "" })
+                        icon.name: "layers"
+                        text: qsTr("All accounts")
+                        count: root.unified
+                        scope: root.account === null
+                        onClicked: root.scopeRequested(-1)
+                    }
                     Repeater {
-                        model: root.account ? [] : [
-                            { key: "drafts", label: qsTr("Drafts"), icon: "mail-edit", count: 0 },
-                            { key: "sent", label: qsTr("Sent"), icon: "send", count: 0 }
-                        ]
+                        model: root.accounts.length
                         delegate: Entry {
-                            required property var modelData
-                            icon.name: modelData.icon
-                            text: modelData.label
-                            count: modelData.count
-                            current: root.isSelected(-1, modelData.key, "")
-                            onClicked: root.mailboxActivated(-1, modelData.key, "")
+                            required property int index
+                            readonly property var accountData: root.accounts[index] ?? ({})
+                            tone: Math.max(1, accountData.tone ?? 1)
+                            letter: accountData.letter ?? ""
+                            iconPath: accountData.iconPath ?? ""
+                            avatar: accountData.avatar ?? ""
+                            text: accountData.name ?? ""
+                            count: accountData.health ? 0 : accountData.new ?? 0
+                            health: accountData.health ?? ""
+                            healthText: accountData.healthText ?? ""
+                            scope: root.account?.id === accountData.id
+                            tabDestination: ({ account: accountData.id, key: "inbox", folder: "" })
+                            onClicked: root.scopeRequested(index)
                         }
                     }
-                    // One account: Drafts, Sent, Archive, Spam, Trash.
-                    AccountRows {
-                        visible: root.account !== null
-                        accountData: root.account
-                        except: root.viewKeys
-                    }
-                    // The Outbox while it has mail, Scheduled while mail waits for its time.
                     Entry {
-                        visible: root.outbox.count > 0
-                        icon.name: "clock"
-                        text: qsTr("Outbox")
-                        count: root.outbox.count
-                        countDanger: root.outbox.failed
-                        current: root.selectedKey === "outbox"
-                        onClicked: root.mailboxActivated(root.account ? root.selectedAccount : -1, "outbox", "")
-                    }
-                    Entry {
-                        visible: (root.outbox.scheduled ?? 0) > 0
-                        icon.name: "calendar"
-                        text: qsTr("Scheduled")
-                        count: root.outbox.scheduled ?? 0
-                        current: root.selectedKey === "scheduled"
-                        onClicked: root.mailboxActivated(root.account ? root.selectedAccount : -1, "scheduled", "")
+                        objectName: "sidebarAddAccount"
+                        icon.name: "plus"
+                        text: qsTr("Add account")
+                        onClicked: root.addAccountRequested()
                     }
                 }
             }
@@ -442,6 +477,8 @@ T.Pane {
             Layout.rightMargin: 8
             Layout.bottomMargin: 8
             calendar: root.calendar
+            tabsAvailable: root.tabsAvailable
+            onNewWorkspaceTabRequested: kind => root.newWorkspaceTabRequested(kind)
             settingsCurrent: root.settingsCurrent
             moreNote: root.moreNote
             onIsland: root.island

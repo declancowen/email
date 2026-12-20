@@ -119,6 +119,7 @@ fn main() {
                     "qml/InvitationAgenda.qml",
                     "qml/ReaderLoadStatus.qml",
                     "qml/SettingsView.qml",
+                    "qml/TabStrip.qml",
                     "qml/SettingsPages.qml",
                     "qml/SettingsSections.qml",
                     "qml/SnippetSettings.qml",

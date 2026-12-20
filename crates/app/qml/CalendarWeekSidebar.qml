@@ -15,6 +15,12 @@ Rectangle {
     // each, after the groups; artboard CalendarTurnOn "partial").
     required property var accounts
     property var offAccounts: []
+    property var mailAccounts: []
+    property bool tabsAvailable: false
+    signal newWorkspaceTabRequested(string kind)
+    property real mailScope: -1
+    signal mailAccountRequested(real account)
+    signal addAccountRequested()
     // The off account that connects now (its row shows a spinner).
     property string connectingKey: ""
     // An account's connection notice ({ state }): "noCalendar" makes its row say so.
@@ -40,9 +46,10 @@ Rectangle {
     property string bookingView: ""
     signal backRequested()
     signal moreRequested(Item anchor)
-    signal toggleRequested(int reason)
     signal calendarRequested(int reason)
-    function focusDestination(reason = Qt.TabFocusReason) { header.action.forceActiveFocus(reason) }
+    function focusDestination(reason = Qt.TabFocusReason) { focusDay(focusDate, reason) }
+    // New event's words, or why it is off (the page's).
+    property string newEventText
     signal accountExpanded(string key)
     signal monthRequested(date value)
     property bool sharedSelection: false
@@ -66,22 +73,17 @@ Rectangle {
     function dayNumber(date) { return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000 }
     readonly property real rangeDay: dayNumber(rangeStart)
     readonly property real selectedDay: dayNumber(focusDate)
-    function focusDay(value) {
+    function focusDay(value, reason = Qt.TabFocusReason) {
         keyboardDate = value
         if (value.getMonth() !== monthShown.getMonth() || value.getFullYear() !== monthShown.getFullYear())
             selectMonth(new Date(value.getFullYear(), value.getMonth(), 1, 12))
-        miniMonth.focusDay(value)
+        miniMonth.focusDay(value, reason)
     }
     signal mailRequested(int reason)
     signal settingsRequested(int reason)
-    // The mail accounts for the header (the mail sidebar's), the one on show (null: all), the
-    // macOS window buttons' room above it.
-    property var mailAccounts: []
-    property var mailAccount: null
+    // The macOS window buttons' room above the narrow window's top row.
     property real buttonsRoom: 0
     property string moreNote
-    signal accountRequested(int index)
-    signal addAccountRequested()
     signal dateRequested(date date)
     signal scopeRequested(string key)
     // The selected off row was clicked again: its Connect.
@@ -261,24 +263,24 @@ Rectangle {
     ColumnLayout {
         anchors { fill: parent; topMargin: side.islandGap; bottomMargin: side.islandGap; rightMargin: side.islandGap }
         spacing: 0
-        // The account header the mail sidebar has: one account choice for both apps.
-        SidebarHeader {
-            id: header
-            accounts: side.mailAccounts
-            account: side.mailAccount
-            collapsible: !side.phoneRoot
-            buttonsRoom: side.buttonsRoom
-            actionIcon: "plus"
-            actionText: side.canCreate ? qsTr("New event")
-                : side.offAccounts.length ? qsTr("Connect a calendar first")
-                : qsTr("Add an account that has a calendar first")
-            actionEnabled: side.canCreate
-            actionKbd: Keymap.hint("calendar.newEvent")
-            collapseKbd: Keymap.hint("workspace.toggleSidebar")
-            onScopeRequested: index => side.accountRequested(index)
-            onAddAccountRequested: side.addAccountRequested()
-            onCollapseRequested: side.toggleRequested(Qt.MouseFocusReason)
-            onActionClicked: side.newEventRequested()
+        // A narrow window has no tab strip: New event heads the page.
+        RowLayout {
+            visible: side.phoneRoot
+            Layout.fillWidth: true
+            Layout.topMargin: side.buttonsRoom
+            Layout.preferredHeight: 48
+            Layout.rightMargin: 12
+            Item { Layout.fillWidth: true }
+            IconButton {
+                size: "sm"
+                onNav: true
+                outlined: true
+                enabled: side.canCreate
+                icon.name: "plus"
+                text: side.newEventText
+                kbd: Keymap.hint("calendar.newEvent")
+                onClicked: side.newEventRequested()
+            }
         }
         ColumnLayout {
             Layout.fillWidth: true; Layout.fillHeight: true
@@ -411,26 +413,63 @@ Rectangle {
                             }
                         }
                     }
+                    BookingPanel {
+                        visible: side.hasCalendar
+                        Layout.fillWidth: true
+                        current: side.bookingView === "bookings"
+                        onIsland: side.island
+                        onSetupRequested: side.bookingRequested("setup")
+                        onBookingsRequested: side.bookingRequested("bookings")
+                    }
+                    Label {
+                        Layout.topMargin: 16
+                        Layout.leftMargin: 9
+                        Layout.bottomMargin: 5
+                        text: qsTr("Accounts")
+                        style: Theme.text.labelSm
+                        color: Theme.fgSubtle
+                        Accessible.role: Accessible.Heading
+                    }
+                    SidebarItem {
+                        visible: side.mailAccounts.length > 1
+                        Layout.fillWidth: true
+                        onIsland: side.island
+                        icon.name: "layers"
+                        text: qsTr("All accounts")
+                        scope: side.mailScope < 0
+                        onClicked: side.mailAccountRequested(-1)
+                    }
+                    Repeater {
+                        model: side.mailAccounts
+                        delegate: SidebarItem {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            onIsland: side.island
+                            text: modelData.name
+                            tone: modelData.tone
+                            iconPath: modelData.iconPath ?? ""
+                            letter: modelData.letter ?? ""
+                            avatar: modelData.avatar ?? ""
+                            scope: side.mailAccounts.length === 1 || side.mailScope === modelData.id
+                            onClicked: side.mailAccountRequested(modelData.id)
+                        }
+                    }
+                    SidebarItem {
+                        Layout.fillWidth: true
+                        onIsland: side.island
+                        icon.name: "plus"
+                        text: qsTr("Add account")
+                        onClicked: side.addAccountRequested()
+                    }
                 }
                 WheelScroller { flickable: parent }
-            }
-            // At the panel's foot (.pn__book: margin-top auto). It comes back under the list, so
-            // nothing above it moves; it fades in.
-            BookingPanel {
-                visible: side.hasCalendar
-                opacity: visible ? 1 : 0
-                Behavior on opacity { OpacityAnimator { duration: Theme.fade(Theme.duration.fast) } }
-                Layout.fillWidth: true
-                Layout.bottomMargin: 8
-                current: side.bookingView === "bookings"
-                onIsland: side.island
-                onSetupRequested: side.bookingRequested("setup")
-                onBookingsRequested: side.bookingRequested("bookings")
             }
             AppSwitchRows {
                 Layout.fillWidth: true
                 Layout.bottomMargin: 8
                 calendar: true
+                tabsAvailable: side.tabsAvailable
+                onNewWorkspaceTabRequested: kind => side.newWorkspaceTabRequested(kind)
                 moreNote: side.moreNote
                 onIsland: side.island
                 onMailRequested: side.mailRequested(Qt.MouseFocusReason)

@@ -28,7 +28,18 @@ T.Pane {
     property string shown: current
     readonly property alias pill: pill
 
+    property bool tabsAvailable: false
+    signal newSectionTabRequested(string name)
     signal sectionActivated(string name)
+    Menu {
+        id: sectionMenu
+        property string section
+        MenuItem {
+            text: qsTr("Open in new tab")
+            icon.name: "external"
+            onTriggered: root.newSectionTabRequested(sectionMenu.section)
+        }
+    }
     signal backClicked()
 
     // Gives the keyboard focus to the current section.
@@ -170,6 +181,14 @@ T.Pane {
                         Accessible.selected: current
 
                         onClicked: root.sectionActivated(modelData)
+                        TapHandler {
+                            enabled: root.tabsAvailable
+                            acceptedButtons: Qt.RightButton
+                            onTapped: point => {
+                                sectionMenu.section = item.modelData
+                                sectionMenu.popup(item, point.position.x, point.position.y)
+                            }
+                        }
                         Keys.onPressed: event => {
                             if (event.key === Qt.Key_Up) root.moveFocus(index - 1)
                             else if (event.key === Qt.Key_Down) root.moveFocus(index + 1)

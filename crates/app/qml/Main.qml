@@ -12,13 +12,16 @@ Window {
         : Qt.Window | Qt.ExpandedClientAreaHint | Qt.NoTitleBarBackgroundHint
             | (chrome.appButtons ? Qt.WindowTitleHint | Qt.WindowSystemMenuHint | Qt.WindowMinimizeButtonHint
                 | Qt.WindowMaximizeButtonHint | Qt.WindowCloseButtonHint : 0)
+    color: Theme.islands ? Theme.navGround : Theme.canvas
     width: 1280
     height: 800
     // Shown when the desktop's appearance is applied, so the first frame is already in the System
     // theme; at the latest after `showAnyway` when the desktop does not answer.
     visible: false
-    // The scope on screen (sidebar.md): "Inbox · Work · Hyperbox".
-    title: displayingCalendar && !settingsOpen ? (calendar.item?.windowTitle ?? qsTr("Unified Calendar · Hyperbox")) : shell.item && !settingsOpen ? shell.item.windowTitle : qsTr("Hyperbox")
+    // The macOS shell uses this area for its own controls and tabs.
+    title: Platform.nativeMenuBar && chrome.active ? ""
+        : displayingCalendar && !settingsOpen ? calendar.item?.windowTitle ?? qsTr("Unified Calendar · Hyperbox")
+        : shell.item && !settingsOpen ? shell.item.windowTitle : qsTr("Hyperbox")
 
     minimumWidth: shell.item ? shell.item.windowMinimumWidth : 640
 
@@ -142,7 +145,7 @@ Window {
         // How lists with more than one account show each thread's account: bar | dot | icon.
         // An upgrade with no stored value takes the bar (AccountMark README).
         property string accountStyle: "bar"
-        // How a thread opens from the list: full | center | side | split (AppShell `readerMode`).
+        // How a thread opens from the list: full | center | side (AppShell `readerMode`).
         property string readerMode: "full"
         // The snippet line in the list (View options, Previews).
         property bool previews: true
@@ -801,60 +804,140 @@ Window {
         id: stage
         anchors.fill: parent
 
+        Rectangle {
+            anchors.fill: parent
+            color: window.color
+        }
+
         // M18: the calendar and the settings fade over the mail on the render thread.
         WorkspaceTransition { id: workspaceFade; shown: window.displayingCalendar; animate: !window.settingsOpen; target: calendar }
         WorkspaceTransition { id: settingsFade; shown: window.settingsOpen; target: settingsView }
 
-        // The app rail (sidebar.md direction B): one rail for mail, calendar and settings, so it
-        // never moves; the page beside it shows the app for the account chosen in it.
-        readonly property Item page: window.displayingCalendar ? calendar.item : shell.item
-        // No rail (cowen): the Mail and Calendar sidebars hold the accounts, the other app,
-        // Settings and More; Settings has its own way back.
-        readonly property bool railShown: false
-        readonly property real pageLeft: railShown ? Theme.railWidth : 0
-        AppRail {
-            id: windowRail
-            z: 1
-            buttonsRoom: chrome.buttonsInset
-            visible: stage.railShown
-            anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-            calendar: window.calendarOpen && !window.settingsOpen
-            settingsCurrent: window.settingsOpen
-            mailCount: shell.item?.newTotal ?? 0
-            accounts: shell.item?.singleAccount ? [] : shell.item?.sidebarAccounts ?? []
-            scopeIndex: shell.item?.scopeIndex ?? -1
-            panelShown: stage.page?.panelShown ?? true
-            showToggle: !window.settingsOpen
-            moreNote: !updateFlow.dot ? "" : updateFlow.menuAction === "update" ? qsTr("update available") : qsTr("update ready")
-            contextEnabled: !window.adding && !window.calendarPending
-            profile: AppInfo.profile
-            onMailRequested: reason => {
-                if (window.settingsOpen) window.closeSettings()
-                window.requestWorkspace(false, reason)
+        readonly property bool tabsShown: window.mailReady && !window.setupShown
+            && width - themeEditor.dockWidth >= Theme.widthMedium
+        readonly property int headerHeight: 36
+        readonly property real headerCenter: (pageTop + (shown?.islandGap ?? 0)) / 2
+        readonly property real pageTop: tabsShown ? headerHeight : 0
+        readonly property real buttonsRoom: tabsShown ? 0 : chrome.buttonsInset
+        readonly property Item shown: window.settingsOpen ? settingsView.item
+            : window.displayingCalendar ? calendar.item : shell.item
+        function openWorkspaceTab(kind) {
+            if (kind === "mail") tabStrip.openInBackground(kind, shell.item?.tabLocation, shell.item?.tabTitle || qsTr("Inbox"), "inbox")
+            else if (kind === "calendar") tabStrip.openInBackground(kind, null, qsTr("Calendar"), "calendar")
+            else tabStrip.openInBackground(kind, null, qsTr("Settings"), "settings")
+        }
+        readonly property string moreNote: !updateFlow.dot ? ""
+            : updateFlow.menuAction === "update" ? qsTr("update available") : qsTr("update ready")
+
+        // The sidebar owns its controls. The tabs start over the floating card and
+        // follow its edge as the docked sidebar opens, closes, or resizes.
+        Row {
+            id: sidebarTools
+            visible: stage.tabsShown
+            z: 2
+            anchors {
+                left: parent.left
+                leftMargin: chrome.buttonsInset > 0 ? Theme.railWidth : 8
+                top: parent.top
+                topMargin: stage.headerCenter - height / 2
             }
-            onCalendarRequested: reason => {
-                if (window.settingsOpen) window.closeSettings()
-                if (window.displayingCalendar && !window.settingsOpen) calendar.item.chooseCalendar(reason)
-                else window.requestWorkspace(true, reason)
+            readonly property real toolsWidth: sidebarToggle.width
+                + (sidebarSearch.visible ? sidebarSearch.width + sidebarCreate.width + 12 : 0)
+            width: Math.max(toolsWidth, (stage.shown?.navWidth ?? 0) - x - 8)
+            spacing: 4
+
+            IconButton {
+                id: sidebarToggle
+                objectName: "sidebarToggle"
+                size: "sm"
+                onNav: true
+                icon.name: "sidebar"
+                text: stage.shown?.panelShown ? qsTr("Hide sidebar") : qsTr("Show sidebar")
+                kbd: Keymap.hint("workspace.toggleSidebar")
+                enabled: !!stage.shown && !window.adding
+                onClicked: {
+                    if (window.settingsOpen) shell.item.sidebarExpanded = !shell.item.sidebarExpanded
+                    else stage.shown?.toggleSidebar(Qt.MouseFocusReason)
+                }
             }
-            onScopeRequested: (index, reason) => {
-                window.workspaceFocusReason = reason
-                shell.item?.chooseAccount(index)
+            Item {
+                visible: sidebarSearch.visible && width > 0
+                width: Math.max(0, sidebarTools.width - sidebarTools.toolsWidth)
+                height: 1
             }
-            onMoreRequested: button => shell.item?.openGlobalMore(button, window.displayingCalendar ? calendar.item : null)
-            onSettingsRequested: reason => {
-                window.showSettings(reason)
-                window.settingsFromRail = window.settingsOpen
+            IconButton {
+                id: sidebarSearch
+                objectName: "sidebarSearch"
+                visible: !window.settingsOpen
+                enabled: !!stage.shown && !window.calendarPending
+                size: "sm"
+                onNav: true
+                icon.name: "search"
+                text: qsTr("Search")
+                kbd: Keymap.hint("workspace.search")
+                onClicked: {
+                    if (window.displayingCalendar && !calendar.item.searchShown) commandCenter.open("toolbar")
+                    else stage.shown?.openSearch()
+                }
             }
-            onToggleRequested: reason => {
-                if (window.displayingCalendar) calendar.item.toggleNavigation(reason)
-                else shell.item?.toggleSidebar(reason)
+            IconButton {
+                id: sidebarCreate
+                objectName: "sidebarAction"
+                visible: !window.settingsOpen
+                size: "sm"
+                onNav: true
+                outlined: true
+                enabled: (stage.shown?.createEnabled ?? false) && !window.adding && !window.calendarPending
+                icon.name: stage.shown?.createIcon ?? "plus"
+                text: stage.shown?.createText || qsTr("New")
+                kbd: stage.shown?.createKbd ?? ""
+                onClicked: stage.shown?.create()
+            }
+        }
+
+        TabStrip {
+            id: tabStrip
+            objectName: "workspaceTabs"
+            z: 2
+            visible: stage.tabsShown
+            anchors {
+                left: parent.left
+                leftMargin: Math.max(sidebarTools.x + sidebarTools.width + 8,
+                    (stage.shown?.navWidth ?? 0) + (stage.shown?.islandGap ?? 0))
+                right: parent.right
+                rightMargin: themeEditor.dockWidth + (windowButtons.visible ? windowButtons.buttonWidth * 3 : 0) + 8
+                top: parent.top
+                topMargin: stage.headerCenter - height / 2
+            }
+            kind: window.settingsOpen ? "settings" : window.calendarOpen ? "calendar" : "mail"
+            title: kind === "settings" ? (settingsView.item?.pages.section || qsTr("Settings"))
+                : kind === "calendar" ? calendar.item?.tabTitle ?? qsTr("Calendar")
+                : shell.item?.tabTitle ?? qsTr("Inbox")
+            icon: kind === "settings" ? "settings" : kind === "calendar" ? "calendar" : shell.item?.tabIcon ?? "inbox"
+            location: kind === "settings" ? {section: settingsView.item?.pages.section ?? ""}
+                : kind === "calendar" ? calendar.item?.tabLocation ?? null : shell.item?.tabLocation ?? null
+            onPlaceRequested: (kind, target) => {
+                if (kind === "settings") {
+                    if (target?.section) window.openSettingsSection(target.section)
+                    else window.showSettings(Qt.MouseFocusReason)
+                    return
+                }
+                if (kind === "calendar") {
+                    if (target?.booking) return window.openBookingAt(target.booking)
+                    if (window.settingsOpen) window.closeSettings()
+                    calendar.item?.closeBooking()
+                    if (target?.date) return window.openCalendarAt(target.key, target.date)
+                    return window.requestWorkspace(true, Qt.MouseFocusReason)
+                }
+                const restore = () => shell.item?.restoreTabLocation(target)
+                if (window.settingsOpen || window.calendarOpen) window.onMail(restore)
+                else restore()
             }
         }
 
         Loader {
             id: shell
-            anchors { fill: parent; leftMargin: stage.pageLeft; rightMargin: themeEditor.dockWidth }
+            anchors { fill: parent; rightMargin: themeEditor.dockWidth; topMargin: stage.pageTop }
             active: !window.shuttingDown && window.mailReady
             visible: (!window.settingsOpen || settingsFade.progress < 1) && (!window.displayingCalendar || workspaceFade.progress < 1)
             enabled: !window.settingsOpen && !window.displayingCalendar && !window.adding
@@ -864,9 +947,11 @@ Window {
                 onSignatureWindowRequested: (account, tone, address, name) => window.editSignature(account, tone, address, name)
                 updates: updateFlow
                 windowHandlesClose: true
-                appRail: windowRail
-                buttonsRoom: chrome.buttonsInset
-                moreNote: windowRail.moreNote
+                workspaceTabsAvailable: stage.tabsShown
+                onNewMailTabRequested: (target, title, icon) => tabStrip.openInBackground("mail", target, title, icon)
+                onNewWorkspaceTabRequested: kind => stage.openWorkspaceTab(kind)
+                buttonsRoom: stage.buttonsRoom
+                moreNote: stage.moreNote
                 frameWidth: stage.width - themeEditor.dockWidth
                 workspaceActive: !window.displayingCalendar && !window.settingsOpen && !window.adding
                 calendarPending: window.calendarPending
@@ -878,7 +963,7 @@ Window {
                 density: appearanceSettings.density
                 previews: appearanceSettings.previews
                 accountStyle: appearanceSettings.accountStyle
-                readerMode: appearanceSettings.readerMode
+                readerMode: appearanceSettings.readerMode === "split" ? "side" : appearanceSettings.readerMode
                 onDensityRequested: v => appearanceSettings.density = v
                 onPreviewsRequested: on => appearanceSettings.previews = on
                 dimReadThreads: appearanceSettings.dimReadThreads
@@ -916,7 +1001,7 @@ Window {
         Loader {
             id: calendar
             objectName: "calendarLoader"
-            anchors { fill: parent; leftMargin: stage.pageLeft; rightMargin: themeEditor.dockWidth }
+            anchors { fill: parent; rightMargin: themeEditor.dockWidth; topMargin: stage.pageTop }
             active: window.calendarVisited && !window.shuttingDown && window.mailReady
             asynchronous: true
             visible: active && (!window.settingsOpen || settingsFade.progress < 1) && (window.displayingCalendar || workspaceFade.progress > 0)
@@ -929,23 +1014,26 @@ Window {
             Binding { target: calendar.item; property: "workspaceActive"; value: calendar.enabled; when: !!calendar.item }
             Binding { target: calendar.item; property: "workspaceMenuOpen"; value: shell.item?.globalMenusOpen ?? false; when: !!calendar.item }
             Binding { target: calendar.item; property: "gravatar"; value: privacySettings.gravatar; when: !!calendar.item }
-            Binding { target: calendar.item; property: "appRail"; value: windowRail; when: !!calendar.item }
             Binding { target: calendar.item; property: "frameWidth"; value: stage.width - themeEditor.dockWidth; when: !!calendar.item }
-            // One account choice for both apps: the calendar shows the account chosen in the rail.
+            // Mail and Calendar share the selected account.
             Binding { target: calendar.item; property: "accountScope"; value: shell.item?.scope ?? -1; when: !!calendar.item && !!shell.item }
-            Binding { target: calendar.item; property: "mailAccounts"; value: shell.item?.sidebarAccounts ?? []; when: !!calendar.item && !!shell.item }
-            Binding { target: calendar.item; property: "mailScopeIndex"; value: shell.item?.scopeIndex ?? -1; when: !!calendar.item && !!shell.item }
-            Binding { target: calendar.item; property: "buttonsRoom"; value: chrome.buttonsInset; when: !!calendar.item }
-            Binding { target: calendar.item; property: "moreNote"; value: windowRail.moreNote; when: !!calendar.item }
+            Binding { target: calendar.item; property: "mailAccounts"; value: shell.item?.sidebarAccounts ?? []; when: !!calendar.item }
+            Binding { target: calendar.item; property: "sidebarToggle"; value: sidebarToggle; when: !!calendar.item }
+            Binding { target: calendar.item; property: "tabsAvailable"; value: stage.tabsShown; when: !!calendar.item }
+            Binding { target: calendar.item; property: "buttonsRoom"; value: stage.buttonsRoom; when: !!calendar.item }
+            Binding { target: calendar.item; property: "moreNote"; value: stage.moreNote; when: !!calendar.item }
             Connections {
                 target: calendar.item
                 function onMailRequested(reason) { window.requestWorkspace(false, reason) }
+                function onNewWorkspaceTabRequested(kind) { stage.openWorkspaceTab(kind) }
+                function onNewEventTabRequested(key, date, title) {
+                    tabStrip.openInBackground("calendar", {key, date}, title, "calendar")
+                }
                 function onSettingsRequested(reason) { window.showSettings(reason) }
                 function onBookingSettingsRequested(view) { window.openBookingAt(view) }
                 function onAddAccountRequested() { window.adding = true }
                 function onMoreRequested(anchor) { shell.item?.openGlobalMore(anchor, calendar.item) }
                 function onSidebarExpansionRequested(expanded) { if (shell.item) shell.item.sidebarExpanded = expanded }
-                function onMailScopeRequested(index) { shell.item?.chooseAccount(index) }
                 function onAccountScopeRequested(account) {
                     const index = shell.item?.nav.accounts.findIndex(a => a.id === account) ?? -1
                     shell.item?.chooseAccount(account < 0 ? -1 : index)
@@ -987,7 +1075,7 @@ Window {
 
         Loader {
             id: settingsView
-            anchors { fill: parent; leftMargin: stage.pageLeft }
+            anchors { fill: parent; rightMargin: themeEditor.dockWidth; topMargin: stage.pageTop }
             // Settings is made on its first open and kept: every page is in it, and making them
             // all again took about 300 ms on each open (a debug build). Hidden, it costs no frame.
             property bool made: false
@@ -999,7 +1087,10 @@ Window {
                 window.routeSettingsAccount()
             }
             sourceComponent: SettingsView {
-                buttonsRoom: chrome.buttonsInset
+                buttonsRoom: stage.buttonsRoom
+                navCollapsed: !(shell.item?.sidebarExpanded ?? true)
+                tabsAvailable: stage.tabsShown
+                onNewSectionTabRequested: section => tabStrip.openInBackground("settings", {section}, section, "settings")
                 system: SystemSetup
                 appearance: appearanceSettings
                 updates: updateFlow
@@ -1092,6 +1183,7 @@ Window {
         z: -1
         content: window.contentItem
         active: Platform.contentUnderTitleBar && appearanceSettings.hideTitleBar
+        titleBarButtonsCenter: stage.tabsShown ? stage.headerCenter : -1
     }
 
     // Windows: the window buttons, drawn by the app at the window's top-right corner over the
@@ -1107,16 +1199,18 @@ Window {
         readonly property Item page: window.setupShown ? setup.item
             : window.settingsOpen ? settingsView.item
             : window.displayingCalendar ? calendar.item : shell.item
-        inset: page?.islands ? 6 : 0
+        inset: stage.tabsShown ? 0 : page?.islands ? 6 : 0
         cornerRadius: inset > 0 ? Theme.radiusMd : 0
         // In line with the actions of the header below: the calendar toolbar (56 px), a compact
         // list's title row, else the reader toolbar's and the pages' 48 px row.
-        center: window.settingsOpen || window.setupShown ? inset + rowHeight / 2
+        center: stage.tabsShown && !window.setupShown ? stage.headerCenter
+            : window.settingsOpen || window.setupShown ? inset + rowHeight / 2
             : window.displayingCalendar ? inset + 28
             : (shell.item?.cornerActionsCenter ?? -1) >= 0 ? shell.item.cornerActionsCenter
             : inset + rowHeight / 2
     }
-    Binding { target: WindowFrame; property: "buttonsRoom"; value: windowButtons.visible ? windowButtons.buttonWidth * 3 : 0 }
+    // The tab strip keeps the buttons' room while it shows; else the header at the corner does.
+    Binding { target: WindowFrame; property: "buttonsRoom"; value: windowButtons.visible && !stage.tabsShown ? windowButtons.buttonWidth * 3 : 0 }
 
     // The one entry for every explicit quit: Ctrl Q, the app menu's Quit (macOS), the tray's
     // or the menu bar item's Quit, the Dock menu's Quit and a quit from the system (Tray's
@@ -1185,8 +1279,6 @@ Window {
         onActivated: window.toggleSettings()
     }
     // Return keyboard focus to the workspace that opened Settings.
-    // Settings opened from the rail give the focus back to the rail's Settings button.
-    property bool settingsFromRail: false
 
     property bool themeEditing: false
     // The signature editor (artboard Signatures), a modal sheet: made on first use and kept.
@@ -1239,15 +1331,13 @@ Window {
     }
     function closeSettings() {
         settingsOpen = false
-        const fromRail = settingsFromRail
-        settingsFromRail = false
         Qt.callLater(() => {
             if (settingsOpen) return
-            if (fromRail && windowRail.visible) windowRail.focusSettings(workspaceFocusReason)
-            else (displayingCalendar ? calendar.item : shell.item)?.restoreAfterSettings(workspaceFocusReason)
+            const workspace = displayingCalendar ? calendar.item : shell.item
+            workspace?.restoreAfterSettings(workspaceFocusReason)
         })
     }
-    // Mail or Calendar from anywhere, as the rail opens them.
+    // Mail or Calendar from anywhere, from the workspace navigation.
     function showWorkspace(wantCalendar) {
         if (settingsOpen) closeSettings()
         requestWorkspace(wantCalendar, Qt.TabFocusReason)

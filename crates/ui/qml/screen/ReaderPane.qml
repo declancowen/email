@@ -63,8 +63,10 @@ ColumnLayout {
     property bool toolbarVisible: true
     // --reader-pad: 40 px; narrow windows use 24 px.
     property int readerPad: 40
-    // The thread column stops at 820 px and centers in a wide reader (README "Reader in a wide
-    // window"); the toolbar uses the same inset, so its buttons line up with the column.
+    property int readerTopPad: 4
+    readonly property alias contentSpacing: page.spacing
+    // The thread column stops at reader-column-max and centers in a wide reader (README "Reader in a
+    // wide window"). The toolbar runs the reader's full width (cowen), at the reader padding.
     readonly property int columnPad: Math.max(readerPad, Math.floor((width - Theme.readerColumnMax) / 2))
     // The thread header's subject line (ThreadHeader.title): once it has scrolled under the
     // toolbar, the toolbar shows the subject.
@@ -273,7 +275,6 @@ ColumnLayout {
         id: toolbar
         Layout.fillWidth: true
         visible: root.toolbarVisible
-        readerPad: root.columnPad
         subjectShown: root.subjectPassed
     }
 
@@ -336,7 +337,7 @@ ColumnLayout {
                 root.boundsFix += scroll.contentY - y
                 Qt.callLater(root.endBoundsFix)
             }
-            topPadding: 4
+            topPadding: root.readerTopPad
             leftPadding: root.columnPad
             rightPadding: leftPadding
             bottomPadding: 24

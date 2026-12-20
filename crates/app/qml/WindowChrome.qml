@@ -20,6 +20,19 @@ Item {
     // desktop draws the title bar, where the app draws the buttons, and in full screen, where
     // macOS hides them.
     readonly property real buttonsInset: active && !appButtons ? SafeArea.margins.top : 0
+    property real titleBarButtonsCenter: -1
+    function placeTitleBarButtons() {
+        Platform.placeTitleBarButtons?.(active && !appButtons ? titleBarButtonsCenter : -1)
+    }
+    onButtonsInsetChanged: Qt.callLater(placeTitleBarButtons)
+    onTitleBarButtonsCenterChanged: Qt.callLater(placeTitleBarButtons)
+    Connections {
+        target: root.Window.window
+        function onActiveChanged() { Qt.callLater(root.placeTitleBarButtons) }
+        function onVisibilityChanged() { Qt.callLater(root.placeTitleBarButtons) }
+        function onWidthChanged() { Qt.callLater(root.placeTitleBarButtons) }
+        function onHeightChanged() { Qt.callLater(root.placeTitleBarButtons) }
+    }
 
     // True when a control (a button, a field) is under the window point (x, y): its press stays
     // its own. Runs once per press, never per frame.
@@ -44,7 +57,10 @@ Item {
 
     anchors.fill: parent
     // The native title text follows the window's new flags, once Main has set them.
-    onActiveChanged: Qt.callLater(() => Platform.titleBarChanged())
+    onActiveChanged: Qt.callLater(() => {
+        Platform.titleBarChanged()
+        root.placeTitleBarButtons()
+    })
 
     // The top edge, down to the end of the headers' first row.
     Item {

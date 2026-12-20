@@ -136,6 +136,10 @@ pub trait Platform: Sync {
     /// The main window's content moved under the title bar or out of it (its flags changed).
     fn title_bar_changed(&self) {}
 
+    /// The native title bar buttons' centre relative to the top of the client area in logical
+    /// pixels. A negative value restores the system's placement.
+    fn place_title_bar_buttons(&self, _center: f64) {}
+
     /// The menu word for a new message. macOS menus say "New Message", as Mail's File menu does.
     fn compose_word(&self) -> &'static str {
         "Compose"

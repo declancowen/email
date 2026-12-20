@@ -80,7 +80,7 @@ AppFrame {
     // the hidden mail: a Shortcut does not follow its item's visibility, so Settings takes them.
     function opened() {
         root.system?.refresh()
-        if (!narrow) nav.focusCurrent()
+        if (panelShown) nav.focusCurrent()
     }
     onVisibleChanged: if (visible) opened()
     Component.onCompleted: if (visible) opened()
@@ -107,18 +107,43 @@ AppFrame {
         }
     }
 
-    SettingsNav {
-        id: nav
-        visible: !root.narrow
-        buttonsRoom: root.buttonsRoom
-        sections: pages.sections
-        icons: pages.icons
-        attention: BookingKit.paused ? { [qsTr("Booking")]: qsTr("Booking is paused") }
-            : BookingKit.brokenConnection ? { [qsTr("Booking")]: qsTr("A calendar needs you to sign in again") } : ({})
-        current: pages.section
-        // No mark for a new version: the rail's More dot is the one mark.
-        onSectionActivated: name => pages.openSection(name)
-        onBackClicked: root.closed()
+    // The section list hides and shows with the Mail and Calendar sidebars (the tab strip's toggle,
+    // Main.qml), sliding as they do.
+    property bool navCollapsed: false
+    property bool tabsAvailable: false
+    signal newSectionTabRequested(string section)
+    readonly property bool panelShown: !narrow && !navCollapsed
+    readonly property real navWidth: narrow ? 0 : navMotion.visualWidth
+    WorkspaceDockMotion {
+        id: navMotion
+        expanded: root.panelShown
+        animate: root.visible
+    }
+    Item {
+        visible: !root.narrow && navMotion.visualWidth > 0
+        clip: true
+        Layout.fillHeight: true
+        Layout.preferredWidth: navMotion.visualWidth
+        Layout.minimumWidth: navMotion.visualWidth
+        Layout.maximumWidth: navMotion.visualWidth
+        SettingsNav {
+            id: nav
+            width: Theme.sidebarWidth
+            height: parent.height
+            x: navMotion.panelShift
+            enabled: root.panelShown
+            buttonsRoom: root.buttonsRoom
+            tabsAvailable: root.tabsAvailable
+            onNewSectionTabRequested: section => root.newSectionTabRequested(section)
+            sections: pages.sections
+            icons: pages.icons
+            attention: BookingKit.paused ? { [qsTr("Booking")]: qsTr("Booking is paused") }
+                : BookingKit.brokenConnection ? { [qsTr("Booking")]: qsTr("A calendar needs you to sign in again") } : ({})
+            current: pages.section
+            // No mark for a new version: the rail's More dot is the one mark.
+            onSectionActivated: name => pages.openSection(name)
+            onBackClicked: root.closed()
+        }
     }
 
     SettingsPages {
@@ -128,7 +153,7 @@ AppFrame {
         Layout.topMargin: root.islandGap
         Layout.bottomMargin: root.islandGap
         Layout.rightMargin: root.islandGap
-        Layout.leftMargin: root.narrow ? root.islandGap : 0
+        Layout.leftMargin: root.islandGap
         island: root.islands
         narrow: root.narrow
         onClosed: root.closed()

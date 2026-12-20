@@ -22,8 +22,11 @@ T.Button {
     // 0: 10 px from the left; 1: 30 px (a mailbox under its account, or the account row next to
     // its chevron); 2: 50 px (a sub-folder).
     property int depth: 0
-    // An account's color: its mark takes the icon's place.
+    // An account's color: its mark takes the icon's place, with its letter, icon or photo.
     property int tone: 0
+    property string letter
+    property string iconPath
+    property string avatar
     // A label (a folder): its name picks the icon and its color (LabelIcon) in the icon's place.
     property string label: ""
     // An account problem in place of the count: signIn | offline | cert | failed | syncing.
@@ -85,6 +88,10 @@ T.Button {
                 visible: control.tone > 0
                 anchors.centerIn: parent
                 tone: Math.max(1, control.tone)
+                glyph: control.letter !== ""
+                letter: control.letter
+                iconPath: control.iconPath
+                avatar: control.avatar
             }
         }
         Label {

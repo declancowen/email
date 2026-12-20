@@ -423,7 +423,7 @@ T.Control {
     implicitHeight: Math.round(headerInset + header.implicitHeight + spaceBelowHeader + replySpace)
 
     // The reply's bubble: `replyGap` under the card (the reader's gap between cards), then the box.
-    readonly property int replyGap: 16
+    readonly property int replyGap: Theme.messageCardGap
     readonly property real replyTarget: hasReply ? replyGap + replyColumn.implicitHeight : 0
     // The height when the running motions end, for a reader that scrolls in the same motion.
     readonly property real finalHeight: Math.round(headerInset + header.implicitHeight + naturalSpace + replyTarget)
@@ -846,6 +846,7 @@ T.Control {
                         IconButton {
                             visible: !root.readOnly && !root.draft && root.canReplyAll
                             size: "sm"
+                            iconSize: 18
                             onCard: true
                             icon.name: "reply-all"
                             text: qsTr("Reply all")
@@ -858,6 +859,7 @@ T.Control {
                             visible: !root.readOnly && !root.draft
                             active: root.replying
                             size: "sm"
+                            iconSize: 18
                             onCard: true
                             icon.name: "reply"
                             text: qsTr("Reply")
@@ -868,6 +870,7 @@ T.Control {
                             objectName: "messageForwardButton"
                             visible: !root.readOnly && !root.draft
                             size: "sm"
+                            iconSize: 18
                             onCard: true
                             icon.name: "forward"
                             text: qsTr("Forward")
@@ -877,6 +880,7 @@ T.Control {
                         IconButton {
                             visible: !root.readOnly && !root.draft
                             size: "sm"
+                            iconSize: 18
                             onCard: true
                             icon.name: "more"
                             text: qsTr("More actions")
