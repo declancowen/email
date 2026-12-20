@@ -62,8 +62,8 @@ impl GraphMail {
         let known = self.well_known().await?;
         let mut folders = Vec::new();
         let mut seen = HashSet::new();
-        let mut queue = VecDeque::from([self.api.url(&["me", "mailFolders"])]);
-        while let Some(url) = queue.pop_front() {
+        let mut queue = VecDeque::from([(self.api.url(&["me", "mailFolders"]), String::new())]);
+        while let Some((url, parent)) = queue.pop_front() {
             for folder in self.list(url).await? {
                 let search = folder
                     .odata_type
@@ -75,17 +75,22 @@ impl GraphMail {
                 if seen.len() > MAX_FOLDERS {
                     return Err(error::link_loop());
                 }
+                let leaf = folder.display_name.unwrap_or_default();
+                let name = if parent.is_empty() {
+                    leaf
+                } else {
+                    format!("{parent}/{leaf}")
+                };
                 if folder.child_folder_count.unwrap_or(0) > 0 {
-                    queue.push_back(self.api.url(&[
-                        "me",
-                        "mailFolders",
-                        &folder.id,
-                        "childFolders",
-                    ]));
+                    queue.push_back((
+                        self.api
+                            .url(&["me", "mailFolders", &folder.id, "childFolders"]),
+                        name.clone(),
+                    ));
                 }
                 folders.push(RemoteFolder {
                     role: known.roles.get(&folder.id).copied(),
-                    name: folder.display_name.unwrap_or_default(),
+                    name,
                     remote_id: folder.id,
                 });
             }
@@ -180,5 +185,47 @@ impl GraphMail {
         let body: Value = serde_json::from_slice(&answer.body).map_err(|_| error::unreadable())?;
         let id = body.get("id").and_then(Value::as_str);
         Ok(Some(id.ok_or_else(error::unreadable)?.to_owned()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::MailboxLimit;
+    use hyperbox_conformance::gmail::FakeToken;
+    use hyperbox_conformance::graph_mail::{FakeFolder, FakeGraphMail, INBOX, TOKEN};
+    use hyperbox_core::contract::source::MailSource;
+
+    #[tokio::test]
+    async fn full_paths_keep_root_and_nested_names_distinct_across_pages() {
+        let fake = FakeGraphMail::start().await;
+        {
+            let mut state = fake.state();
+            state.folders.retain(|f| f.id == INBOX);
+            state.folder_page = 1;
+            state.folders.extend([
+                FakeFolder::new("f-finance", "Finance", None),
+                FakeFolder::new("f-input", "Input", None),
+                FakeFolder::new("f-child", "Finance", Some("f-input")),
+                FakeFolder::new("f-year", "2026", Some("f-child")),
+            ]);
+        }
+        let graph =
+            GraphMail::routed(FakeToken::new(TOKEN), &fake.uri(), &MailboxLimit::new()).unwrap();
+        let folders = graph.folders().await.unwrap();
+        let got: Vec<_> = folders
+            .iter()
+            .map(|f| (f.remote_id.as_str(), f.name.as_str(), f.role))
+            .collect();
+        assert_eq!(
+            got,
+            [
+                (INBOX, "Inbox", Some(FolderRole::Inbox)),
+                ("f-finance", "Finance", None),
+                ("f-input", "Input", None),
+                ("f-child", "Input/Finance", None),
+                ("f-year", "Input/Finance/2026", None),
+            ]
+        );
     }
 }

@@ -78,9 +78,15 @@ T.Pane {
 
     // The mailbox list's one Tab stop takes the focus (F6).
     function focusCurrent(reason = Qt.TabFocusReason) {
-        entries(scroll.contentItem).find(item => item.tabStop)?.forceActiveFocus(reason)
+        tabEntry?.forceActiveFocus(reason)
     }
     function focusDestination(reason = Qt.TabFocusReason) { focusCurrent(reason) }
+    // An open label can be hidden in Settings or opened from search while hidden. The first
+    // visible mailbox then remains the sidebar's Tab/F6 destination.
+    readonly property var tabEntry: {
+        const rows = entries(scroll.contentItem)
+        return rows.find(item => item.current) ?? rows[0] ?? null
+    }
 
     implicitWidth: Theme.sidebarWidth
     Layout.preferredWidth: fill ? -1 : Theme.sidebarWidth
@@ -140,7 +146,7 @@ T.Pane {
                 tabMenu.popup(entry, point.position.x, point.position.y)
             }
         }
-        readonly property bool tabStop: current
+        readonly property bool tabStop: root.tabEntry === entry
         Layout.fillWidth: true
         onIsland: root.island
         focusPolicy: tabStop || activeFocus ? Qt.TabFocus : Qt.NoFocus
@@ -235,11 +241,12 @@ T.Pane {
         }
     }
 
-    // An account's folders, nested by path depth (Gmail categories first, as the store lists them).
+    // Full paths distinguish equal leaf names. The user's saved order is flat, so each row
+    // has the same inset even when a child is moved away from its parent.
     component FolderRows: ColumnLayout {
         id: folderRows
         required property var accountData
-        // In a group: 12 px in from the head (22 px), a sub-folder 24 px more.
+        // In an account group: 12 px in from its head.
         property bool grouped: false
         Layout.fillWidth: true
         spacing: 1
@@ -249,9 +256,9 @@ T.Pane {
                 required property var modelData
                 label: modelData.folder
                 tabDestination: ({ account: folderRows.accountData.id, key: "", folder: modelData.folder })
-                text: modelData.label
-                depth: Math.min(modelData.depth, 2)
-                leftPadding: folderRows.grouped ? 22 + 20 * depth : [8, 24, 40][depth]
+                text: modelData.folder
+                depth: 0
+                leftPadding: folderRows.grouped ? 22 : 8
                 unread: modelData.count > 0
                 current: root.isSelected(folderRows.accountData.id, "", modelData.folder)
                 onClicked: root.mailboxActivated(folderRows.accountData.id, "", modelData.folder)
@@ -399,7 +406,7 @@ T.Pane {
                     title: qsTr("Labels")
                     visible: root.account ? (root.account.rows ?? []).some(row => row.folder !== "")
                         : root.accounts.some(a => a.rows.some(row => row.folder !== ""))
-                    // One account: its labels (folders), nested by path.
+                    // One account: its labels, with full paths and the saved sidebar order.
                     FolderRows {
                         visible: root.account !== null
                         accountData: root.account

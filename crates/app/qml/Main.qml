@@ -169,6 +169,8 @@ Window {
         Component.onCompleted: if (layout !== "inverted") layout = "islands"
     }
     ThemeState { id: appTheme; appearance: appearanceSettings }
+    LabelPreferences { id: labelPrefs }
+    readonly property alias labelPreferences: labelPrefs
     Binding { target: Format; property: "relativeTimestamps"; value: appearanceSettings.relativeTimestamps }
     Binding { target: Theme; property: "layout"; value: appearanceSettings.layout }
     Binding { target: Theme; property: "smoothScrolling"; value: appearanceSettings.smoothScrolling }
@@ -946,6 +948,7 @@ Window {
             enabled: !window.settingsOpen && !window.displayingCalendar && !window.adding
             onLoaded: window.explainDenial()
             sourceComponent: AppShell {
+                labelPreferences: labelPrefs
                 rememberMailbox: true
                 onSignatureWindowRequested: (account, tone, address, name) => window.editSignature(account, tone, address, name)
                 updates: updateFlow
@@ -1091,6 +1094,8 @@ Window {
                 window.routeSettingsAccount()
             }
             sourceComponent: SettingsView {
+                labelPreferences: labelPrefs
+                labelAccounts: shell.item?.nav.accounts ?? []
                 buttonsRoom: stage.buttonsRoom
                 navCollapsed: !(shell.item?.sidebarExpanded ?? true)
                 tabsAvailable: stage.tabsShown

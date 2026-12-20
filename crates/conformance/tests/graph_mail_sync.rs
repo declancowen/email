@@ -90,7 +90,7 @@ async fn folders_have_roles_and_children_without_search_folders_or_the_outbox() 
             (TRASH, "Deleted Items", Some(FolderRole::Trash)),
             (JUNK, "Junk Email", Some(FolderRole::Spam)),
             (PROJECTS, "Projects", None),
-            (CLIENTS, "Clients", None),
+            (CLIENTS, "Projects/Clients", None),
         ]
     );
     // The well-known names are read once: a second list asks only for the lists.

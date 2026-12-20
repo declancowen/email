@@ -146,7 +146,9 @@ pub struct Row {
     pub key: &'static str,
     /// The Folder's full name for its query (`Work/Clients`); empty for a mailbox.
     pub folder: String,
-    /// What the row shows: the last part of a Folder path (`Clients`).
+    /// The provider's stable folder ID, for local sidebar preferences.
+    pub remote_id: String,
+    /// What the row shows: the full Folder path (`Work/Clients`).
     pub label: String,
     pub icon: &'static str,
     /// 0 at the top level; 1 for a sub-folder, and so on.
@@ -183,6 +185,7 @@ pub fn rows(folders: &[Folder]) -> Vec<Row> {
         .map(|&(key, label, icon, counted)| Row {
             key,
             folder: String::new(),
+            remote_id: String::new(),
             label: label.into(),
             icon,
             depth: 0,
@@ -210,7 +213,8 @@ fn folder_row(f: &Folder, depth: usize, counted: Counted) -> Row {
     Row {
         key: "",
         folder: f.name.clone(),
-        label: f.name.rsplit('/').next().unwrap_or(&f.name).to_owned(),
+        remote_id: f.remote_id.clone(),
+        label: f.name.clone(),
         icon: "folder",
         depth,
         counted,
@@ -331,11 +335,35 @@ mod tests {
                 "Social",
                 "Legal",
                 "travel",
-                "2026"
+                "Travel/2026"
             ]
         );
         assert_eq!(shown[7].2, Counted::None, "a category has no count");
         assert_eq!(shown[11].1, 1, "a sub-folder is one level in");
         assert_eq!(shown[3].2, Counted::Total, "Drafts counts every thread");
+    }
+
+    #[test]
+    fn same_leaf_labels_keep_full_paths_and_distinct_queries() {
+        let folders = [
+            folder(1, "DevOps", "DevOps", None),
+            folder(2, "Input/DevOps", "Input/DevOps", None),
+        ];
+        let labels: Vec<Row> = rows(&folders)
+            .into_iter()
+            .filter(|r| !r.folder.is_empty())
+            .collect();
+        assert_eq!(
+            labels.iter().map(|r| r.label.as_str()).collect::<Vec<_>>(),
+            ["DevOps", "Input/DevOps"]
+        );
+        for (label, folder) in labels.iter().zip(&folders) {
+            assert_eq!(label.remote_id, folder.remote_id);
+            assert_eq!(label.folder, folder.name);
+            assert_eq!(
+                Mailbox::parse("", &label.folder),
+                Some(Mailbox::Folder(folder.name.clone()))
+            );
+        }
     }
 }

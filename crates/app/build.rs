@@ -122,6 +122,8 @@ fn main() {
                     "qml/TabStrip.qml",
                     "qml/SettingsPages.qml",
                     "qml/SettingsSections.qml",
+                    "qml/LabelPreferences.qml",
+                    "qml/LabelsSettings.qml",
                     "qml/SnippetSettings.qml",
                     "qml/AccountIconPicker.qml",
                     "qml/AccountPage.qml",

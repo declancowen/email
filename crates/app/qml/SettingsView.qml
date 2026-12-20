@@ -16,6 +16,8 @@ AppFrame {
 
     // QtCore Settings in Main.qml: { theme, density, motion } and { blockRemoteImages }.
     required property QtObject appearance
+    property LabelPreferences labelPreferences: null
+    property var labelAccounts: []
     required property QtObject privacy
     required property QtObject notifications
     required property QtObject desktop
@@ -158,6 +160,8 @@ AppFrame {
         narrow: root.narrow
         onClosed: root.closed()
         appearance: root.appearance
+        labelPreferences: root.labelPreferences
+        labelAccounts: root.labelAccounts
         privacy: root.privacy
         notifications: root.notifications
         desktop: root.desktop

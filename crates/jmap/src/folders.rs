@@ -4,7 +4,7 @@
 //! A mailbox list that changed between two query pages (a new `queryState`) is `Server`: a
 //! later try reads it whole. A missing folder would look like a deleted one to the engine.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use hyperbox_core::contract::model::FolderRole;
 use hyperbox_core::contract::source::RemoteFolder;
@@ -32,12 +32,15 @@ struct Got {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct Mailbox {
     id: String,
     #[serde(default)]
     name: Option<String>,
     #[serde(default)]
     role: Option<String>,
+    #[serde(default)]
+    parent_id: Option<String>,
 }
 
 pub(crate) async fn folders(api: &Api) -> Result<Vec<RemoteFolder>> {
@@ -84,32 +87,57 @@ pub(crate) async fn folders(api: &Api) -> Result<Vec<RemoteFolder>> {
             args: json!({
                 "accountId": account,
                 "ids": chunk,
-                "properties": ["id", "name", "role"],
+                "properties": ["id", "name", "role", "parentId"],
             }),
         })
         .collect();
-    let mut roles = HashSet::new();
-    let mut folders = Vec::with_capacity(ids.len());
+    let mut mailboxes = Vec::with_capacity(ids.len());
     for answer in api.call(&calls).await? {
         let got: Got = serde_json::from_value(answer).map_err(|_| error::unreadable())?;
         for mailbox in got.list {
             if !seen.contains(&mailbox.id) {
                 return Err(error::unreadable());
             }
+            mailboxes.push(mailbox);
+        }
+    }
+    // Parents can arrive in a later get/page, so build paths only after the whole list.
+    let by_id: HashMap<_, _> = mailboxes.iter().map(|m| (m.id.as_str(), m)).collect();
+    let mut roles = HashSet::new();
+    Ok(mailboxes
+        .iter()
+        .map(|mailbox| RemoteFolder {
+            name: full_name(mailbox, &by_id),
+            remote_id: mailbox.id.clone(),
             // Two folders with one role: the first keeps it.
-            let role = mailbox
+            role: mailbox
                 .role
                 .as_deref()
                 .and_then(role)
-                .filter(|role| roles.insert(*role));
-            folders.push(RemoteFolder {
-                name: mailbox.name.unwrap_or_default(),
-                remote_id: mailbox.id,
-                role,
-            });
+                .filter(|role| roles.insert(*role)),
+        })
+        .collect())
+}
+
+/// Build the known hierarchy without recursion. An inaccessible parent leaves a partial path;
+/// a cycle keeps the old leaf name, so a malformed hierarchy does not stop mail sync.
+fn full_name(mailbox: &Mailbox, by_id: &HashMap<&str, &Mailbox>) -> String {
+    let mut path = Vec::new();
+    let mut visited = HashSet::new();
+    let mut current = mailbox;
+    loop {
+        if !visited.insert(current.id.as_str()) {
+            return mailbox.name.clone().unwrap_or_default();
+        }
+        path.push(current.name.as_deref().unwrap_or_default());
+        let parent = current.parent_id.as_deref().and_then(|id| by_id.get(id));
+        match parent {
+            Some(parent) => current = parent,
+            None => break,
         }
     }
-    Ok(folders)
+    path.reverse();
+    path.join("/")
 }
 
 /// A JMAP mailbox role (the IANA "IMAP Mailbox Name Attributes" registry, lowercase).

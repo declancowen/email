@@ -13,6 +13,7 @@ QtObject {
     required property real scope
     // An Inbox of `scope`, or the Unified Inbox, is on screen and the window has focus.
     required property bool looking
+    property LabelPreferences labelPreferences: null
 
     readonly property var nav: JSON.parse(boxes.json)
     // Mail that comes while you look at its Inbox is not new (C2).
@@ -21,6 +22,7 @@ QtObject {
     // on screen shows no new mail (notifications.md C2).
     property var openAccounts: ({})
     readonly property var sidebarAccounts: nav.accounts.map(a => Object.assign({}, a, mailStatus.health(a), {
+        rows: labelPreferences ? labelPreferences.sidebarRows(a) : a.rows,
         open: openAccounts[a.id] === true, new: lookedAt.includes(a.id) ? 0 : a.new ?? 0 }))
     // The Unified Inbox row: the total of the counts of the accounts in it (C4).
     readonly property int newTotal: sidebarAccounts.reduce((n, a) => a.unified === false ? n : n + a.new, 0)

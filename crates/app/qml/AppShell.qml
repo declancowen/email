@@ -791,12 +791,14 @@ AppFrame {
     // The sidebar and its counts.
     MailSidebarState {
         id: sidebarState
+        labelPreferences: root.labelPreferences
         mailStatus: status
         scope: root.scope
         looking: root.Window.active && root.visible && root.mailContentActive && root.mailbox === "inbox"
             && root.folder === "" && !inbox.searching && (!root.compact || root.page > 0)
     }
     readonly property alias nav: sidebarState.nav
+    property LabelPreferences labelPreferences: null
     // The sidebar's Outbox: its rows, but a send that counts down or leaves shows itself, not
     // here. A failed or queued one stays.
     readonly property var sidebarOutbox: Object.assign({}, nav.outbox, { count: Math.max(0, compose.outbox.length - compose.sends.quietCount) })
@@ -1747,7 +1749,7 @@ AppFrame {
         id: searchAssistant
         field: list.search
         threads: inbox
-        accounts: root.sidebarAccounts
+        accounts: root.nav.accounts
     }
     MailSearch {
         id: mailSearch

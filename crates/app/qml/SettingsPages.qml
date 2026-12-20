@@ -5,7 +5,7 @@ import Hyperbox
 import Hyperbox.Ui
 
 // The pages of Settings (Hyperbox Screens, page Settings: SettingsLayout): General, Appearance,
-// Accounts, Notifications, Privacy, Booking and About, an account's page over Accounts, and in a
+// Accounts, Labels, Notifications, Privacy, Booking and About, an account's page over Accounts, and in a
 // narrow window the section list as a page of its own. Each page is a centered column of groups,
 // each group a card of rows. Changes apply at once and show no toast (except turning usage data
 // off); an error shows an error toast.
@@ -23,6 +23,8 @@ Item {
     // { mode: system | dark | light, theme, themeLight, density: compact | comfortable,
     //   motion: system | full | reduced, hideTitleBar, smoothScrolling } (QtCore Settings in Main.qml).
     required property QtObject appearance
+    property LabelPreferences labelPreferences: null
+    property var labelAccounts: []
     // The theme engine's state (Main.qml); the Theme group shows when there is one.
     property ThemeState themeState: null
     // Sender lookups and remote content settings (QtCore Settings in Main.qml; the reader reads it).
@@ -148,7 +150,7 @@ Item {
     readonly property alias connectPage: connectPage
     readonly property alias commandPage: commandPage
     readonly property alias snippetSettings: snippetSettings
-    readonly property var sectionPages: [generalPage, appearancePage, accountsPage, notificationsPage, privacyPage, bookingPage, aiPage, advancedPage, aboutPage]
+    readonly property var sectionPages: [generalPage, appearancePage, accountsPage, labelsPage, notificationsPage, privacyPage, bookingPage, aiPage, advancedPage, aboutPage]
 
     // An account was added from Settings, with the calendars it connected.
     signal added(string name, var calendars)
@@ -999,6 +1001,16 @@ Item {
         }
         SnippetSettings {
             id: snippetSettings
+        }
+    }
+
+    Section {
+        id: labelsPage
+        title: qsTr("Labels")
+        lede: qsTr("Choose which labels appear in the sidebar and the order they appear in. Changes apply to this app.")
+        LabelsSettings {
+            preferences: root.labelPreferences
+            accounts: root.labelAccounts
         }
     }
 
