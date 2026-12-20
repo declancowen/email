@@ -37,7 +37,7 @@ Item {
     TestEvent { id: events }
     TextEdit { id: clipboard; visible: false }
 
-    Main { id: main }
+    Main { id: main; x: 40; y: 40; width: 1280; height: 800; flags: Qt.Window | Qt.FramelessWindowHint }
 
     readonly property Item stage: main.contentItem.children[0]
     readonly property var settings: stage.children.find(c => c.item && c.item.removeDialog)?.item ?? null

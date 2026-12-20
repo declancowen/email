@@ -138,7 +138,7 @@ Window {
         property string theme: "desktop"
         // Another theme for the light version; empty: the same theme.
         property string themeLight: ""
-        // classic | islands | inverted
+        // islands | inverted; the old Classic layout migrates to Islands.
         property string layout: "islands"
         // compact | comfortable
         property string density: "compact"
@@ -166,6 +166,7 @@ Window {
         onModeChanged: window.applyTheme()
         onThemeChanged: window.applyTheme()
         onThemeLightChanged: window.applyTheme()
+        Component.onCompleted: if (layout !== "inverted") layout = "islands"
     }
     ThemeState { id: appTheme; appearance: appearanceSettings }
     Binding { target: Format; property: "relativeTimestamps"; value: appearanceSettings.relativeTimestamps }

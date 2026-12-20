@@ -46,7 +46,7 @@ AppFrame {
     // For tst_Settings.qml.
     readonly property alias nav: nav
     readonly property alias themeControl: pages.themeControl
-    readonly property alias layoutControl: pages.layoutControl
+    readonly property alias invertedControl: pages.invertedControl
     readonly property alias densityControl: pages.densityControl
     readonly property alias accountList: pages.accountList
     readonly property alias removeDialog: pages.removeDialog

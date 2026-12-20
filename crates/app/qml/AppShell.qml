@@ -2247,6 +2247,7 @@ AppFrame {
 
     OutboxReader {
         id: outboxReader
+        density: root.density
         nativePeekScrolling: root.peekShown && root.readerMode !== "full"
         enabled: root.mailContentActive
         visible: root.readerSlot && root.outboxView
@@ -2375,6 +2376,7 @@ AppFrame {
         }
         // The messages: plain and HTML mail, remote images, attachments.
         MessageStack {
+            density: root.density
             matchHtmlMail: root.matchHtmlMail
             replyAllFirst: root.defaultReplyAll
             preparedPages: root.preparedPages

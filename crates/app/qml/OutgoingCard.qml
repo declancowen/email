@@ -168,6 +168,7 @@ Item {
 
     MessageCard {
         id: messageCard
+        density: root.stack.density
         anchors { left: parent.left; right: parent.right }
         instantMotion: root.stack.instantMotion
         viewport: root.stack.flickable

@@ -16,6 +16,7 @@ ReaderPane {
     property var message: null
     // { name, tone, address } of its account.
     property var account: null
+    property string density: "comfortable"
     // Its account needs sign-in: it waits (C14).
     property bool waiting: false
 
@@ -150,9 +151,11 @@ ReaderPane {
         onActionClicked: root.signInClicked()
     }
     MessageCard {
+        density: root.density
         visible: root.body !== null
         Layout.fillWidth: true
         from: qsTr("You")
+        snippet: root.body?.text.replace(/\s+/g, " ").trim() ?? ""
         email: root.body?.to.length ? qsTr("to %1").arg(root.body.to.join(", ")) : ""
         time: !root.message ? "" : root.scheduled ? Format.sendTime(root.message.sendAt, true) : Format.mailTime(root.message.sendAt)
         readOnly: true

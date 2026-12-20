@@ -62,7 +62,7 @@ QtObject {
         s.mode = text(appearance, "mode", "system")
         s.theme = text(appearance, "theme", "desktop").split(":")[0]
         s.theme_light = text(appearance, "themeLight", "") !== ""
-        s.layout = text(appearance, "layout", "classic")
+        s.layout = text(appearance, "layout", "islands") === "inverted" ? "inverted" : "islands"
         s.motion = text(appearance, "motion", "system")
         s.density = text(appearance, "density", "compact")
         s.previews = flag(appearance, "previews", true)

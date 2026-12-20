@@ -13,6 +13,7 @@ ColumnLayout {
 
     // ThreadReader's messages (view::MessageView), oldest first.
     property var messages: []
+    property string density: "comfortable"
     property real accountId: -1
     // Who answers for the thread's server, in "Gmail asked Hyperbox to wait." (the account name
     // for IMAP).
@@ -820,6 +821,7 @@ ColumnLayout {
         id: cardComponent
         MessageCard {
             id: card
+            density: root.density
             instantMotion: root.instantMotion
 
             required property real messageId

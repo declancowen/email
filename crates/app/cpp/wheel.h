@@ -1,6 +1,11 @@
 #pragma once
 
 #include <cstdint>
+class QVariant;
+
+// Tests only: focus this exact window through Qt's platform input path. This changes Qt's test
+// focus, not the desktop's foreground application or pointer.
+bool hyperbox_app_focus_test_window(const QVariant &target);
 
 // HYPERBOX_DEBUG_WHEEL=1: logs every wheel event that reaches the window and each item it is
 // offered to, and turns on the WheelScroller's own log (category hyperbox.wheel). Call after the

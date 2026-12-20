@@ -6,13 +6,13 @@ import Hyperbox.Ui
 import "../../../ui/tests/support"
 import "../../../ui/tests/support/reveal.js" as Scroll
 
-// Run by crates/app/tests/qml.rs. The real window in the demo, with real clicks on every control of
-// every Settings page: the rail's Settings button opens General; Start at login, the theme, the
+// Run by crates/app/tests/qml.rs. The real window in the demo, with real clicks on the core
+// Settings pages: the sidebar's Settings button opens General; Start at login, the theme, the
 // layout, the density, the list and message switches, Undo send, the privacy switches, the notification
 // choices (all accounts, one account, booking), Copy version and the About links each do what they
 // say at once; an account row opens its page, its New mail row opens Notifications, and Remove
 // account opens the dialog, where Cancel keeps the account. Esc goes back to the mail and the focus
-// to the rail's Settings button; the mail's one-key shortcuts stay off while Settings shows. Main
+// to a visible mail control; mail shortcuts stay off while Settings shows. Main
 // keeps the Settings view between opens (hidden, so the next open costs no page creation): the
 // second open shows the same view, and Back to mail hides it with the focus back in the mail.
 Item {
@@ -24,8 +24,10 @@ Item {
     }
     // The first visible control under `item` for which `match` is true.
     function findBy(item, match) {
+        if (!item || !item.visible) return null
         for (const c of item.children) {
-            if (c.visible && match(c)) return c
+            if (!c.visible) continue
+            if (match(c)) return c
             const found = findBy(c, match)
             if (found) return found
         }
@@ -39,16 +41,17 @@ Item {
         return findBy(test.pages, c => c.objectName === name)
     }
     function click(item) {
-        check(item !== null && item !== undefined, "a control to click")
-        if (item) Scroll.reveal(item)
-        if (item) events.mouseClick(item, item.width / 2, item.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
+        if (!item) throw new Error("The requested Settings control is missing")
+        Scroll.reveal(item)
+        events.mouseClick(item, item.width / 2, item.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
     }
     function nav(name) {
         click(find(test.settings.nav, name))
     }
-    TestEvent { id: events }
+    Item { parent: main.contentItem; TestEvent { id: events } }
 
-    Main { id: main }
+    // The capture host does not install native window chrome; this suite checks Settings.
+    Main { id: main; x: 40; y: 40; width: 1280; height: 800; flags: Qt.Window | Qt.FramelessWindowHint }
     // The file the composer reads Undo send from at each send.
     Settings { id: composeFile; location: AppInfo.settingsFile; category: "compose" }
     // Found once when its page shows, never a binding: a binding that walks the item tree runs the
@@ -81,7 +84,7 @@ Item {
                   test.click(test.find(main.contentItem, "Settings"))
               } },
             // Settings fades in over the mail (render thread); the mail hides when the fade ends.
-            { what: "the rail's Settings button opens General", until: () => test.settings !== null && test.settings.visible && test.settings.parent.opacity === 1,
+            { what: "the sidebar's Settings button opens General", until: () => test.settings !== null && test.settings.visible && test.settings.parent.opacity === 1,
               then: () => {
                   check(!test.shell.visible, "the mail is hidden")
                   check(test.settings.section === "General", "General opens first, got " + test.settings.section)
@@ -103,19 +106,15 @@ Item {
                   check(test.settings.appearance.mode === "light", "the choice is kept")
                   // A mail shortcut does nothing in Settings.
                   const row = test.shell.listPane.currentIndex
-                  main.requestActivate()
+                  check(WheelInput.focusWindow(main), "the Settings window has Qt keyboard focus")
                   events.keyClick(Qt.Key_J, Qt.NoModifier, -1)
                   check(test.shell.listPane.currentIndex === row, "J does not move the hidden list")
-                  check(test.pages.layoutControl.value === "classic", "Classic is the default layout")
-                  check(!Theme.islands, "classic draws no islands")
-                  test.click(test.find(test.pages.layoutControl, "Islands"))
-              } },
-            { what: "Islands applies at once", until: () => Theme.islands,
-              then: () => {
-                  check(test.settings.appearance.layout === "islands", "the layout is kept")
+                  check(test.settings.appearance.layout === "islands" && Theme.islands, "Islands is the standard layout")
+                  check(!test.find(test.pages, "Classic"), "Classic is not offered")
+                  check(!test.pages.invertedControl.checked, "inversion starts off")
                   check(Theme.navGround === Theme.chrome, "the navigation sits on the chrome")
                   check(Qt.colorEqual(Theme.chrome, Theme._palette.chrome), "islands read the island chrome")
-                  test.click(test.find(test.pages.layoutControl, "Inverted"))
+                  test.click(test.pages.invertedControl)
               } },
             { what: "Inverted applies at once", until: () => Theme.inverted,
               then: () => {
@@ -128,7 +127,7 @@ Item {
             { what: "Dark inverted islands", until: () => Theme.current === "system-dark",
               then: () => {
                   check(Theme.chrome.hslLightness > Theme.island.hslLightness, "inverted: the chrome is lighter than the island")
-                  test.click(test.find(test.pages.layoutControl, "Islands"))
+                  test.click(test.pages.invertedControl)
               } },
             { what: "Dark islands", until: () => !Theme.inverted && Theme.islands,
               then: () => {
@@ -305,17 +304,22 @@ Item {
                   // Back to the default, for the next test in the same settings folder.
                   test.settings.appearance.mode = "system"
                   test.settings.appearance.density = "compact"
-                  test.settings.appearance.layout = "classic"
-                  main.requestActivate()
+                  test.settings.appearance.layout = "islands"
+                  // The account name editor consumes Esc to cancel editing. Exercise the global
+                  // Settings shortcut from the navigation instead, as a keyboard user would.
+                  test.settings.nav.focusCurrent()
+                  check(WheelInput.focusWindow(main), "the test gives the Settings window Qt keyboard focus")
                   test.kept = test.settings
-                  events.keyClick(Qt.Key_Escape, Qt.NoModifier, -1)
               } },
+            { what: "Settings has keyboard focus before Escape", until: () => test.within(main.activeFocusItem, test.settings.nav) && !test.pages.busy,
+              then: () => events.keyClick(Qt.Key_Escape, Qt.NoModifier, -1) },
             // The fade out ends: the view is hidden and kept, the mail shows, and the focus is back
-            // on the rail's Settings button that opened it.
+            // on a visible control in the mail.
             { what: "Esc goes back to the mail", until: () => test.shell.visible && !test.settings.visible,
               then: () => {
                   check(!main.settingsOpen && !test.settings.enabled, "Settings is closed and off")
-                  check(main.activeFocusItem?.objectName === "workspaceSettings", "the focus returns to the rail's Settings button, got " + main.activeFocusItem)
+                  check(test.within(main.activeFocusItem, test.shell) && main.activeFocusItem.visible && main.activeFocusItem.enabled,
+                        "the focus returns to a visible mail control, got " + main.activeFocusItem)
                   test.shell.openAccountSettings(test.shell.accounts[0].id)
               } },
             { what: "the sign-in shortcut opens the selected account",

@@ -127,7 +127,7 @@ Item {
 
     // For the tests.
     readonly property alias themeControl: themeControl
-    readonly property alias layoutControl: layoutControl
+    readonly property alias invertedControl: invertedControl
     readonly property alias densityControl: densityControl
     readonly property alias accountStyleControl: accountStyleControl
     readonly property alias motionControl: motionControl
@@ -699,29 +699,13 @@ Item {
                         onActivated: v => root.appearance.mode = v
                     }
                 }
-                SettingRow {
-                    title: qsTr("Layout")
-                    description: qsTr("Islands sets the panes apart. Inverted puts them on a lighter ground.")
-                    Segmented {
-                        id: layoutControl
-                        Layout.preferredWidth: Theme.px(240)
-                        label: qsTr("Layout")
-                        options: [
-                            { value: "classic", label: qsTr("Classic") },
-                            { value: "islands", label: qsTr("Islands") },
-                            { value: "inverted", label: qsTr("Inverted") }
-                        ]
-                        value: root.appearance.layout
-                        onActivated: v => root.appearance.layout = v
-                    }
-                }
                 // macOS and Windows: the window buttons in the app, or the system's title bar.
                 SettingRow {
                     visible: Platform.contentUnderTitleBar
                     title: qsTr("Hide the title bar")
                     description: Platform.appWindowButtons
                         ? qsTr("The window buttons sit at the top right. Turn off to show the Windows title bar.")
-                        : qsTr("The window buttons sit at the top of the rail. Turn off to show the macOS title bar.")
+                        : qsTr("The window buttons sit at the top of the shell. Turn off to show the macOS title bar.")
                     Switch {
                         objectName: "hideTitleBarSwitch"
                         text: qsTr("Hide the title bar")
@@ -797,11 +781,25 @@ Item {
         }
         // The theme picker (artboard ThemePicker): its own grid of theme rows.
         SettingGroup {
-            visible: root.themeState !== null
             title: qsTr("Theme")
             subtitle: qsTr("Every theme has a dark and a light version. Mode picks which one shows.")
+            SettingCard {
+                SettingRow {
+                    title: qsTr("Inverted surfaces")
+                    description: qsTr("Swap the tones of the floating panels and the surrounding shell.")
+                    Switch {
+                        id: invertedControl
+                        objectName: "invertedThemeSwitch"
+                        text: qsTr("Inverted surfaces")
+                        hideLabel: true
+                        checked: root.appearance.layout === "inverted"
+                        onToggled: root.appearance.layout = checked ? "inverted" : "islands"
+                    }
+                }
+            }
             Loader {
                 Layout.fillWidth: true
+                Layout.topMargin: active ? 12 : 0
                 active: root.themeState !== null
                 sourceComponent: ThemeSection {
                     themes: root.themeState
@@ -832,7 +830,7 @@ Item {
                 }
                 SettingRow {
                     title: qsTr("Density")
-                    description: qsTr("Comfortable adds a subject line.")
+                    description: qsTr("Compact keeps rows short. Comfortable adds space and message avatars.")
                     Segmented {
                         id: densityControl
                         Layout.preferredWidth: Theme.px(240)

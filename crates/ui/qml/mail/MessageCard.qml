@@ -17,6 +17,10 @@ T.Control {
     property string email: qsTr("to you")
     property string time
     property string exactTime
+    // Compact messages close to one row; Comfortable keeps the sender and snippet on two lines.
+    // The host supplies the person's density, independently of the window's width class.
+    property string density: "comfortable"
+    readonly property bool compactDensity: density === "compact"
     // ---- Send status: your own message on its way (SendStatus in the time slot) ----
     // "" shows the time as every card does; sending | retrying | queued | failed | sent | time show
     // SendStatus in its place. It is made the first time a card has one and kept, so a thread of
@@ -171,6 +175,10 @@ T.Control {
     // a new measured height while it is opening, for example when an HTML page loads.
     readonly property int inset: 18
     readonly property int headerInset: 12
+    // Keep the expanded header mounted through the handover. Its compact summary is 48 px high
+    // (24 px of header and two insets); the same progress eases back to the full header's height.
+    readonly property real headerTrim: compactDensity ? Math.max(0, header.implicitHeight - 24) * (1 - headerOpenness) : 0
+    readonly property real headerHeight: header.implicitHeight - headerTrim
     readonly property int bodyGap: 14
     readonly property int bodyBottom: html && attachments.length === 0 && !hasReply ? 0 : 18
     property bool ready: false
@@ -221,7 +229,7 @@ T.Control {
     function visibleSpaceCap() {
         if (!viewport || viewport.height <= 0) return Number.POSITIVE_INFINITY
         const topInViewport = mapToItem(viewport, 0, 0).y
-        const headerHeight = headerInset + header.implicitHeight
+        const headerHeight = headerInset + root.headerHeight
         // Let the card's bottom edge travel 36 px past the viewport bottom before attaching any
         // off-screen remainder so the full animation curve plays in view.
         const remaining = viewport.height - (topInViewport + headerHeight) + 36
@@ -421,13 +429,13 @@ T.Control {
     readonly property bool showActive: collapsed && (compactHit.pressed || forceState === "active")
     padding: 0
     implicitWidth: implicitContentWidth
-    implicitHeight: Math.round(headerInset + header.implicitHeight + spaceBelowHeader + replySpace)
+    implicitHeight: Math.round(headerInset + headerHeight + spaceBelowHeader + replySpace)
 
     // The reply's bubble: `replyGap` under the card (the reader's gap between cards), then the box.
     readonly property int replyGap: Theme.messageCardGap
     readonly property real replyTarget: hasReply ? replyGap + replyColumn.implicitHeight : 0
     // The height when the running motions end, for a reader that scrolls in the same motion.
-    readonly property real finalHeight: Math.round(headerInset + header.implicitHeight + naturalSpace + replyTarget)
+    readonly property real finalHeight: Math.round(headerInset + (compactDensity && collapsed ? 24 : header.implicitHeight) + naturalSpace + replyTarget)
     property real replySpace: 0
     property real replyOpacity: 0
     readonly property bool replyInstant: Theme.motionScale === 0 || instantMotion
@@ -717,19 +725,28 @@ T.Control {
             id: header
             anchors {
                 left: parent.left; right: parent.right; top: parent.top
-                leftMargin: root.inset; rightMargin: root.inset; topMargin: root.headerInset
+                leftMargin: root.inset; rightMargin: root.inset; topMargin: root.headerInset - root.headerTrim / 2
             }
             spacing: 10
-            Avatar {
-                photoSource: root.photoSource
-                name: root.from
-                size: 32
+            Item {
+                implicitWidth: 32
+                implicitHeight: 32
+                Avatar {
+                    objectName: "messageAvatar"
+                    anchors.fill: parent
+                    visible: !root.compactDensity || root.headerOpenness > 0
+                    opacity: root.compactDensity ? Motion.incoming(root.headerOpenness, root.handOver) : 1
+                    photoSource: root.photoSource
+                    name: root.from
+                    size: 32
+                }
             }
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: false
                 Layout.minimumWidth: 0
                 spacing: 1
+                opacity: root.compactDensity ? Motion.incoming(root.headerOpenness, root.handOver) : 1
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
@@ -806,6 +823,7 @@ T.Control {
             // Reply and More reveal into the space after the sender. The timestamp and
             // disclosure keep the same position at the trailing edge throughout.
             RowLayout {
+                id: timeSlot
                 spacing: 0
                 Item {
                     id: actionSlot
@@ -943,11 +961,57 @@ T.Control {
             }
         }
 
+        // Compact uses dedicated sender and preview columns. The date and disclosure above stay
+        // in their trailing slots, including while the summary hands over to the expanded header.
+        RowLayout {
+            objectName: "compactMessageSummary"
+            x: header.x
+            y: header.y + (header.height - height) / 2
+            width: Math.max(0, timeSlot.x - header.spacing)
+            height: implicitHeight
+            spacing: 10
+            opacity: root.compactDensity ? Motion.outgoing(root.headerOpenness, root.handOver) : 0
+            visible: opacity > 0
+            enabled: false
+            Accessible.ignored: true
+            RowLayout {
+                Layout.preferredWidth: Math.min(180, Math.round(root.width * 0.23))
+                Layout.maximumWidth: Layout.preferredWidth
+                Layout.minimumWidth: Layout.preferredWidth
+                spacing: 8
+                Label {
+                    objectName: "compactMessageSender"
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    style: Theme.text.row
+                    font.weight: 600
+                    color: Theme.fg
+                    text: root.from
+                    elide: Text.ElideRight
+                }
+                Badge {
+                    visible: root.draft
+                    tone: "accent"
+                    icon: "pencil"
+                    text: qsTr("Draft")
+                }
+            }
+            Label {
+                objectName: "compactMessagePreview"
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                style: Theme.text.row
+                color: Theme.fgMuted
+                text: root.snippet || root.email
+                elide: Text.ElideRight
+            }
+        }
+
         Loader {
             id: bodyLoader
             objectName: "messageBodyLoader"
             anchors {
-                top: header.bottom; topMargin: root.bodyGap
+                top: header.bottom; topMargin: root.bodyGap - root.headerTrim / 2
                 left: parent.left; right: parent.right
             }
             // A closed card with `keepBody` keeps its body: open again, it has its page, its

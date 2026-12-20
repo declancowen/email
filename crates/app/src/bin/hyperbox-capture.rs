@@ -6,6 +6,8 @@ use cxx_qt_lib::{QByteArray, QGuiApplication, QQmlApplicationEngine, QUrl};
 const DRIVER: &str = include_str!("capture.qml");
 
 fn main() {
+    // SAFETY: no other thread exists yet, and no QML engine has been created.
+    unsafe { hyperbox::configure_qml_runtime() };
     // A flag is the app's, not the host's: `--background` (AppInfo.startHidden, a test of a
     // start at login), `-qmljsdebugger=…` (`qmlprofiler`: the QML profile of a driver).
     let profiled = hyperbox::qml_dev::requested();

@@ -15,7 +15,8 @@ import "../../../ui/tests/support/reveal.js" as Scroll
 // new sync window), account+N (the account at index N), privacy+blocked, booking+off,
 // booking+loading, booking+unreachable, booking+paused, booking+calError, general+usage (the
 // usage data group in view, on), general+usageoff (turned off, with its toast), general+usagelist
-// (its list open), appearance+font (the font picker open), appearance+larger and appearance+smaller
+// (its list open), appearance+theme (the inversion switch and theme picker), appearance+font
+// (the font picker open), appearance+larger and appearance+smaller
 // (the text size), appearance+missing (a saved font that is not installed), appearance+system (the desktop's font); run general+usage with HYPERBOX_NO_ANALYTICS=1 for the blocked state. Page "switch" records the change from the first section to
 // the second as frames in <dir>/<name>/fNNN-<ms>.png. The motion runs 8 times slower (the
 // offscreen clock runs ahead of the wall clock); <ms> is the time at normal speed.
@@ -25,7 +26,7 @@ Item {
     readonly property bool busy: true
     readonly property var args: Qt.application.arguments.filter(a => !a.startsWith("-qmljsdebugger="))
     readonly property string out: args[2]
-    readonly property var parts: String(out).split("/").pop().replace(/\.png$/, "").match(/^([\w+]+)-(dark|light)-(classic|islands|inverted)-(\d+)x(\d+)$/)
+    readonly property var parts: String(out).split("/").pop().replace(/\.png$/, "").match(/^([\w+]+)-(dark|light)-(islands|inverted)-(\d+)x(\d+)$/)
     readonly property string page: parts[1].split("+")[0]
     readonly property string state: parts[1].split("+")[1] ?? ""
     readonly property string theme: parts[2]
@@ -47,7 +48,7 @@ Item {
     Loader {
         id: mainLoader
         active: false
-        sourceComponent: Main { width: test.windowWidth; height: test.windowHeight }
+        sourceComponent: Main { x: 40; y: 40; width: test.windowWidth; height: test.windowHeight; flags: Qt.Window | Qt.FramelessWindowHint }
     }
     readonly property var main: mainLoader.item
     Item { id: probe; parent: test.main ? test.main.contentItem : null; readonly property var overlay: T.Overlay.overlay }
@@ -122,6 +123,10 @@ Item {
     }
     // The Text group in view, and the font picker opened.
     function text() {
+        if (page === "appearance" && state === "theme") {
+            Scroll.reveal(find(main.contentItem, i => i.objectName === "invertedThemeSwitch"))
+            return true
+        }
         if (page !== "appearance" || !["font", "larger", "smaller", "missing", "system"].includes(state)) return false
         const choice = find(main.contentItem, i => i.objectName === "fontChoice")
         Scroll.reveal(choice)
@@ -163,15 +168,16 @@ Item {
             { what: "its size", until: () => test.main.width === test.windowWidth && test.main.height === test.windowHeight },
             { what: "the mail is there", until: () => !!test.shell().mailboxChosen, then: () => { test.open(); test.mark = Date.now() } },
             { what: "settled", until: () => test.since(1200), then: () => {
-                if (test.usage() || test.text()) return test.mark = Date.now()
+                if (test.usage() || test.text()) test.mark = Date.now()
+            } },
+            // Start the grab only after the last step, so quitting cannot tear down a busy driver.
+            { what: "the state settled", until: () => test.since(900), then: () => {
                 if (test.page !== "switch") return test.shoot()
                 Theme.motionScale = test.slow
                 test.mark = Date.now()
                 test.pages().openSection(test.pages().sections[1])
                 recorder.start()
             } },
-            // Only the usage data and text states reach it: every other page saved and quit above.
-            { what: "the state settled", until: () => test.since(900), then: () => test.shoot() }
         ]
     }
 }

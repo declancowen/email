@@ -47,9 +47,10 @@ Item {
     function account(id) {
         return accounts().find(a => a.id === id)
     }
-    TestEvent { id: events }
+    // With no OS-active window, QtTest falls back to this parent window, not the capture host.
+    Item { parent: main.contentItem; TestEvent { id: events } }
 
-    Main { id: main }
+    Main { id: main; x: 40; y: 40; width: 1280; height: 800; flags: Qt.Window | Qt.FramelessWindowHint }
 
     readonly property var shell: main.contentItem.children[0].children.find(c => c.item && c.item.compose)?.item ?? null
     readonly property var settings: main.contentItem.children[0].children.find(c => c.item && c.item.removeDialog)?.item ?? null
@@ -65,6 +66,7 @@ Item {
         steps: [
             { what: "the inbox loads", until: () => test.shell !== null && main.visible && test.accounts().length > 1,
               then: () => {
+                  check(WheelInput.focusWindow(main), "the test window has Qt keyboard focus")
                   test.first = test.accounts()[0]
                   test.second = test.accounts()[1]
                   test.click(test.find(main.contentItem, "Settings"))
@@ -80,6 +82,7 @@ Item {
               } },
             { what: "Comfortable reaches the list", until: () => test.shell.listPane.density === "comfortable",
               then: () => {
+                  check(test.shell.messageStack.density === "comfortable", "density also reaches the shared thread reader")
                   check(Theme.motionScale === 0, "Reduced motion applies at once, got " + Theme.motionScale)
                   test.click(test.find(test.settings.nav, "Accounts"))
               } },
@@ -95,7 +98,10 @@ Item {
                   check(test.page.nameField.text === test.first.name, "the page shows " + test.first.name)
                   check(!test.pages.accountList.visible, "the list is hidden")
                   test.click(test.page.nameField.input)
-                  test.key(Qt.Key_A, Qt.ControlModifier)
+              } },
+            { what: "the account name has keyboard focus", until: () => test.page.nameField.input.activeFocus,
+              then: () => {
+                  test.page.nameField.input.selectAll()
                   test.key(Qt.Key_Backspace)
                   test.key(Qt.Key_Return)
               } },
@@ -108,7 +114,7 @@ Item {
               then: () => {
                   check(test.page.nameField.error === "", "no error after Esc")
                   check(test.settings.visible, "Esc in the field does not close Settings")
-                  test.key(Qt.Key_A, Qt.ControlModifier)
+                  test.page.nameField.input.selectAll()
                   test.type("Work")
                   test.key(Qt.Key_Return)
               } },

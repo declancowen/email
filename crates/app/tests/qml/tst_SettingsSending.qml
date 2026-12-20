@@ -43,9 +43,9 @@ Item {
     }
     function accounts() { return JSON.parse(MailService.accountsJson) }
     function addresses() { return accounts().find(a => a.id === test.first.id).addresses }
-    TestEvent { id: events }
+    Item { parent: main.contentItem; TestEvent { id: events } }
 
-    Main { id: main }
+    Main { id: main; x: 40; y: 40; width: 1280; height: 800; flags: Qt.Window | Qt.FramelessWindowHint }
 
     readonly property var shell: main.contentItem.children[0].children.find(c => c.item && c.item.compose)?.item ?? null
     readonly property var settings: main.contentItem.children[0].children.find(c => c.item && c.item.removeDialog)?.item ?? null
@@ -62,6 +62,7 @@ Item {
         steps: [
             { what: "the inbox loads", until: () => test.shell !== null && main.visible && test.accounts().length > 0,
               then: () => {
+                  check(WheelInput.focusWindow(main), "the test window has Qt keyboard focus")
                   test.first = test.accounts()[0]
                   test.click(test.find(main.contentItem, "Settings"))
               } },
@@ -78,12 +79,15 @@ Item {
                   check(test.sending.nameField.text === "", "no name yet")
                   check(!test.sending.addressSelect.visible, "one address: no address choice for the signature")
                   test.click(test.sending.nameField.input)
+              } },
+            { what: "the sending name has keyboard focus", until: () => test.sending.nameField.input.activeFocus,
+              then: () => {
                   test.type("Sam Rivera")
                   test.key(Qt.Key_Return)
               } },
             { what: "Enter saves your name", until: () => test.addresses()[0].name === "Sam Rivera",
               then: () => {
-                  test.key(Qt.Key_A, Qt.ControlModifier)
+                  test.sending.nameField.input.selectAll()
                   test.type("Somebody")
                   test.key(Qt.Key_Escape)
               } },
@@ -111,7 +115,7 @@ Item {
               then: () => {
                   check(!test.sending.addressDialog.addressField.visible, "the address does not change")
                   check(test.sending.addressDialog.aliasNameField.input.activeFocus, "the focus is in Name")
-                  test.key(Qt.Key_A, Qt.ControlModifier)
+                  test.sending.addressDialog.aliasNameField.input.selectAll()
                   test.type("Help desk")
                   test.key(Qt.Key_Return)
               } },
@@ -132,6 +136,7 @@ Item {
             { what: "the address list opens", until: () => test.sending.addressSelect.list && test.sending.addressSelect.list.opened,
               then: () => { test.key(Qt.Key_End); test.key(Qt.Key_Return) } },
             { what: "the alias's sent mail has a signature", until: () => test.sending.current.address === "help@example.com"
+                    && !test.sending.addressSelect.list.visible
                     && test.sending.noSignatureRow.description === "Hyperbox found one in your sent mail. It can start from that.",
               then: () => test.click(test.sending.makeButton) },
             { what: "Make a signature opens the window for the alias", until: () => test.win.visible,

@@ -99,6 +99,19 @@ pub unsafe fn configure_rendering() {
     }
 }
 
+/// Qt 6.12.0 can collect live QML object wrappers during incremental GC (QTBUG-152364).
+/// Keep full GC, but use its non-incremental path until the runtime contains the Qt fix.
+/// An explicit QV4_GC_TIMELIMIT still wins; other Qt versions keep their own default.
+///
+/// # Safety
+/// Sets an environment variable: call it before any other thread starts, and before QML engines.
+pub unsafe fn configure_qml_runtime() {
+    if diagnostics::qt_version() == "6.12.0" && std::env::var_os("QV4_GC_TIMELIMIT").is_none() {
+        // SAFETY: the caller promises that no other thread runs yet.
+        unsafe { platform::set_qt_env("QV4_GC_TIMELIMIT", "0") };
+    }
+}
+
 /// Logs wheel events when HYPERBOX_DEBUG_WHEEL is set (docs/adr/0008). Call after the
 /// QGuiApplication exists.
 pub fn install_wheel_debug() {
