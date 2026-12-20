@@ -47,6 +47,8 @@ Item {
               then: () => {
                   check(settings.section === qsTr("Labels"), "Labels is navigable")
                   check(row("Travel/2026").title === "Travel/2026", "the full nested path is displayed")
+                  check(row("Travel/2026").visibilitySwitch.transitionDuration === Theme.duration.fast,
+                        "label switches use the faster transition")
                   click(row("Travel/2026").visibilitySwitch)
               } },
             { what: "hidden child disappears only from the sidebar", until: () => !visiblePaths().includes("Travel/2026"),
@@ -54,6 +56,12 @@ Item {
                   check(visiblePaths().includes("Travel"), "the parent remains visible")
                   check(!!row("Travel/2026") && !row("Travel/2026").visibilitySwitch.checked, "hidden labels stay manageable")
                   check(shell.searchAssistant.folders().some(f => f.clause.includes("Travel/2026")), "hidden labels remain searchable")
+                  // Rapid reversal acts on the latest choice while the knob is still moving.
+                  const toggle = row("Travel/2026").visibilitySwitch
+                  click(toggle)
+                  check(visiblePaths().includes("Travel/2026"), "show applies immediately")
+                  click(toggle)
+                  check(!visiblePaths().includes("Travel/2026") && !toggle.checked, "a quick reversal keeps the final hidden choice")
                   click(row("Travel").upButton)
               } },
             { what: "reordering changes the live sidebar", until: () => {

@@ -105,6 +105,7 @@ ColumnLayout {
                             objectName: "labelVisibility"
                             Layout.leftMargin: 8
                             hideLabel: true
+                            transitionDuration: Theme.duration.fast
                             text: qsTr("Show %1 in the sidebar").arg(labelRow.title)
                             checked: root.preferences ? root.preferences.isVisible(accountGroup.accountData.id, labelRow.modelData) : true
                             enabled: root.preferences !== null
