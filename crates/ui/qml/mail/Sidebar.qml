@@ -52,6 +52,9 @@ T.Pane {
     // The list's search field shows here, in `searchSlot`, while a search is open.
     property bool hostsSearch: false
     property bool searchOpen: false
+    // The shell supplies the same reversible motion as its sidebar. Keep intent separate so
+    // the field can take focus while opening and stops taking input as soon as it closes.
+    property real searchProgress: searchOpen ? 1 : 0
     readonly property Item searchSlot: searchPlace
     // The app on screen: Calendar, else Mail; Settings is open.
     property bool calendar: false
@@ -291,14 +294,25 @@ T.Pane {
 
         // The list's search field (ListPane `searchHost`), while a search is open.
         Item {
-            id: searchPlace
-            visible: root.hostsSearch && root.searchOpen
+            id: searchReveal
+            objectName: "sidebarSearchReveal"
+            readonly property real amount: root.hostsSearch ? Math.max(0, Math.min(1, root.searchProgress)) : 0
+            visible: root.hostsSearch && (root.searchOpen || amount > 0)
+            enabled: root.searchOpen
+            clip: amount < 1
             Layout.fillWidth: true
             Layout.leftMargin: 8
             Layout.rightMargin: 8
-            Layout.topMargin: 8
-            Layout.bottomMargin: 4
-            implicitHeight: Theme.controlMd
+            Layout.topMargin: 8 * amount
+            Layout.bottomMargin: 4 * amount
+            implicitHeight: Math.round(Theme.controlMd * amount)
+            Item {
+                id: searchPlace
+                anchors { left: parent.left; right: parent.right }
+                height: Theme.controlMd
+                y: parent.height - height
+                opacity: searchReveal.amount
+            }
         }
 
         // .hb-sidebar__scroll: padding 0 8px 8px, with a 24 px fade at its bottom edge.

@@ -490,6 +490,12 @@ AppFrame {
     property bool searchAsked: false
     property int searchFocusReason: Qt.ShortcutFocusReason
     readonly property bool searchOpen: searchAsked || list.search.showFocus || list.search.hasQuery
+    WorkspaceTransition {
+        id: searchMotion
+        shown: root.searchOpen
+        animate: root.workspaceActive && root.visible
+        duration: Theme.duration.slow
+    }
     function focusSearch(reason = Qt.ShortcutFocusReason) {
         closeThread()
         searchFocusReason = reason
@@ -1516,6 +1522,7 @@ AppFrame {
                 onNewTabRequested: (account, key, folder, title, icon) => root.openMailboxInNewTab(account, key, folder, title, icon)
                 hostsSearch: root.compact || (root.docked && root.sidebarExpanded)
                 searchOpen: root.searchOpen
+                searchProgress: searchMotion.progress
                 buttonsRoom: root.buttonsRoom
                 moreNote: root.moreNote
                 onScopeRequested: index => root.chooseAccount(index)
@@ -1638,6 +1645,7 @@ AppFrame {
                 moreNote: root.moreNote
                 hostsSearch: true
                 searchOpen: root.searchOpen
+                searchProgress: searchMotion.progress
                 onScopeRequested: index => { overlay.finishChoice(); root.chooseAccount(index) }
                 onSearchRequested: root.focusSearch(Qt.MouseFocusReason)
                 onCalendarRequested: { overlay.finishChoice(); root.calendarRequested(Qt.MouseFocusReason) }

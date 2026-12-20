@@ -36,7 +36,7 @@ Item {
         timeout: 8000
         steps: [
             { what: "the inbox loads", until: () => shell.threads.threadCount >= 14,
-              then: () => test.field.input.forceActiveFocus(Qt.ShortcutFocusReason) },
+              then: () => shell.openSearch() },
             { what: "focus opens every filter", until: () => test.assistant.mode === "filters" && test.assistant.popover.opened,
               then: () => test.click(test.find(test.assistant.popover.contentItem, i => i.text === "Unread" && i.clicked !== undefined)) },
             { what: "a click on Unread adds its chip", until: () => test.field.chips.length === 1,
@@ -104,7 +104,7 @@ Item {
                   test.expect(test.assistant.mode === "" && !test.assistant.popover.opened, "no popover out of focus")
                   test.expect(test.find(test.field, i => i.Accessible.name === test.field.problem && i.clicked !== undefined) !== null, "the alert shows in the field")
                   test.field.clearQuery()
-                  test.field.input.forceActiveFocus(Qt.ShortcutFocusReason)
+                  shell.openSearch()
               } },
             { what: "the popover opens again", until: () => test.assistant.popover.opened,
               // The reader takes no focus on a click.
