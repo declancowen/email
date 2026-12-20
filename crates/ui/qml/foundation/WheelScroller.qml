@@ -37,6 +37,16 @@ Item {
 
     required property Flickable flickable
     property bool overscroll: false
+    // Optional intent at the start edge, in finger pixels. It is independent of the visual
+    // stretch so a short view and reduced motion can use the same gesture.
+    property bool trackStartPull: false
+    readonly property real startPull: _startPull
+    property real _startPull: 0
+    // A reversal clears distance, but only an end/cancel rearms a once-per-gesture consumer.
+    signal startPullEnded()
+    onTrackStartPullChanged: endStartPull()
+    onEnabledChanged: if (!enabled) endStartPull()
+    onVisibleChanged: if (!visible) endStartPull()
     // AppKit supplies the scroll distance and momentum for a precise wheel gesture.
     property bool nativeTouchpad: false
     property bool nativeTouchpadMoved: false
@@ -111,6 +121,26 @@ Item {
         stop()
         recent.stop() // after step.stop(), which restarts it
         nativeTouchpadMoved = false
+        // A model update can halt motion while the same fingers still hold the gesture.
+        _startPull = 0
+    }
+
+    function endStartPull() {
+        _startPull = 0
+        startPullEnded()
+    }
+    function updateStartPull(wheel, fingers, dy) {
+        if (!trackStartPull) return
+        if (wheel.phase !== Qt.NoScrollPhase) quiet.stop()
+        // Momentum is not another request, and lateral/modified input cancels accumulated
+        // distance without rearming a consumer in this same physical gesture.
+        if (!fingers || wheel.modifiers !== Qt.NoModifier || wheel.phase === Qt.ScrollMomentum || dy <= 0
+                || Math.abs(wheel.pixelDelta.x) > Math.abs(wheel.pixelDelta.y)) {
+            _startPull = 0
+            return
+        }
+        const past = Math.max(0, dy - Math.max(0, flickable.contentY - minY()))
+        _startPull = past > 0 ? _startPull + past / touchpadFactor : 0
     }
 
     function moveBy(dy) {
@@ -134,23 +164,32 @@ Item {
     // touchpad (or a Magic Mouse) or from a wheel. Fingers are known by the event's source, never
     // by its deltas: macOS gives a mouse wheel a pixel delta too.
     function handle(wheel, fingers) {
+        // A phase-less gesture stays alive while fingers move in either direction, even after
+        // reversing away from the edge. Only a real pause can rearm its refresh consumer.
+        if (trackStartPull && fingers && wheel.phase === Qt.NoScrollPhase) quiet.restart()
         if (wheel.modifiers & Qt.ControlModifier) {
+            _startPull = 0
             wheel.accepted = false
             return
         }
         // Wayland ends a touchpad scroll with a ScrollEnd of no distance. A sideways swipe ends
         // with one too; the item below that took the swipe needs it.
         if (wheel.phase === Qt.ScrollEnd) {
-            wheel.accepted = samples.length > 0 || nativeTouchpadMoved || stretch !== 0
+            wheel.accepted = samples.length > 0 || nativeTouchpadMoved || stretch !== 0 || startPull > 0
             springBack()
             nativeTouchpadMoved = false
             if (!nativeTouchpad) startGlide()
             return
         }
-        if (wheel.phase === Qt.ScrollBegin) nativeTouchpadMoved = false
+        if (wheel.phase === Qt.ScrollBegin) {
+            nativeTouchpadMoved = false
+            if (trackStartPull) quiet.stop()
+            endStartPull()
+        }
         // A mouse notch (or a new scroll's begin) ends a stretch whose lift never came.
         if (!fingers) springBack()
         const dy = fingers ? wheel.pixelDelta.y * touchpadFactor : wheel.angleDelta.y / 120 * notch()
+        updateStartPull(wheel, fingers, dy)
         if (dy !== 0 && wheel.phase !== Qt.ScrollMomentum) used()
         if (fingers && overStretch(dy, wheel)) {
             wheel.accepted = true
@@ -195,7 +234,8 @@ Item {
         if (stretch !== 0 && Math.sign(next) !== Math.sign(stretch)) {
             // Back past the end: the rest scrolls the content.
             setStretch(0)
-            quiet.stop()
+            // Phase-less input still needs the pause to end its tracked pull after a reversal.
+            if (!trackStartPull || wheel.phase !== Qt.NoScrollPhase) quiet.stop()
             moveBy(next)
             return true
         }
@@ -213,6 +253,7 @@ Item {
     // The fingers lifted: the content goes back from where it is on the screen.
     function springBack() {
         quiet.stop()
+        endStartPull()
         if (stretch === 0) return
         stretch = 0
         rebound(0)

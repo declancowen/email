@@ -41,20 +41,29 @@ Item {
     function click() {
         input.mouseClick(button, button.width / 2, button.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
     }
+    function pullTop() {
+        const view = shell.listPane.listView
+        view.contentY = view.originY - view.topMargin
+        const point = view.mapToItem(null, view.width / 2, Math.min(200, view.height / 2))
+        WheelInput.send(point.x, point.y, 0, 0, Qt.ScrollBegin, true)
+        for (let i = 0; i < 5; i++) WheelInput.send(point.x, point.y, 20, 240, Qt.ScrollUpdate, true)
+        WheelInput.send(point.x, point.y, 0, 0, Qt.ScrollEnd, true)
+    }
     StepDriver {
         id: driver
         timeout: 5000
         onBusyChanged: if (!busy) Theme.motionScale = 0
         steps: [
-            { what: "demo accounts are synced", until: () => shell.thread !== null
+            { what: "demo accounts are synced", until: () => shell.threads.threadCount > 0
+                    && JSON.parse(MailService.accountStatesJson).every(account => account.state === "idle")
                     && test.find(shell, "refreshMailButton")?.enabled,
               then: () => {
                   Theme.motionScale = 1
                   test.button = test.find(shell, "refreshMailButton")
                   test.glyph = test.find(test.button, "refreshMailIcon")
                   test.started = Date.now()
-                  test.click()
-                  test.check(refresh.count === 1, "button requests a refresh")
+                  test.pullTop()
+                  test.check(refresh.count === 1, "a deliberate pull at the top requests a refresh through platform input")
               } },
             { what: "real sync disables the button and turns the icon", layout: false,
               until: () => shell.listPane.refreshing && test.glyph.rotation > 0 && test.glyph.rotation < 360,

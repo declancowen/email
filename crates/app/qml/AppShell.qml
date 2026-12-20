@@ -56,6 +56,7 @@ AppFrame {
     property bool workspaceActive: true
     property bool calendarPending: false
     readonly property bool mailContentActive: workspaceActive && !calendarPending
+    onMailContentActiveChanged: if (mailContentActive) Qt.callLater(list.nearEnd)
     property Item previousWorkspaceFocus
     // The app rail in Main.qml: the shell moves the focus to it (F6, L, back from Settings).
     property Item appRail: null
@@ -1792,6 +1793,7 @@ AppFrame {
     ListPane {
         id: list
         refreshAvailable: root.accounts.length > 0
+        pullToRefresh: root.mailContentActive && !root.outboxView && !inbox.searching
         // Only a refresh the person asked for turns the button. Syncs that start by themselves
         // (an account opened, the poll, push) show in the footer only, or the button turned
         // nearly all the time and looked slow.
@@ -1869,11 +1871,12 @@ AppFrame {
         onCheckDragMoved: index => inbox.checkDragTo(index)
         onOpenRequested: index => root.openedThread = inbox.threadId(index)
         onThreadMenuRequested: (id, anchor, x, y, keyboard) => actions.showThread(id, anchor, x, y, keyboard)
-        // Within 100 px of the end, or no scrolling at all: 50 more (local first, then the
-        // server), as in GNOME Geary.
+        // Start a screen ahead to give a fast swipe more runway for the next batch. The model keeps
+        // local/server work bounded, shares in-flight requests and stops on error or exhaustion.
         function nearEnd() {
             const v = listView
-            if (visible && v.height > 0 && v.contentY - v.originY + v.height >= v.contentHeight - 100)
+            if (visible && root.mailContentActive && root.localRead && !root.outboxView && v.height > 0
+                    && v.contentY - v.originY + v.height >= v.contentHeight - Math.max(100, v.height))
                 inbox.loadMore()
         }
         Connections {

@@ -48,7 +48,7 @@ Item {
         anchors.fill: parent
         visible: false
         contentHeight: 20000
-        WheelScroller { id: firmScroller; flickable: firm; overscroll: true }
+        WheelScroller { id: firmScroller; flickable: firm; overscroll: true; elastic: false }
     }
     // The stretch on screen, and the largest since `peak` was reset.
     function stretched() { return elastic.contentItem.transform[0].y }

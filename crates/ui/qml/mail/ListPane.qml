@@ -83,6 +83,8 @@ T.Control {
     signal backClicked()
     property bool refreshAvailable: false
     property bool refreshing: false
+    // A deliberate pull beyond the start asks for the same refresh as the toolbar button.
+    property bool pullToRefresh: false
     signal refreshClicked()
     property var replyDraftThreads: ({})
     // Your replies on their way, by thread: { status: countdown | sending | queued | notSent,
@@ -429,15 +431,17 @@ T.Control {
                         function startTurn() {
                             if (motionAllowed) turning = true
                         }
+                        function request() {
+                            if (!root.visible || !root.enabled || !visible || !enabled) return
+                            startTurn()
+                            root.refreshClicked()
+                        }
                         onSyncingChanged: if (syncing) startTurn()
                         onMotionAllowedChanged: {
                             if (!motionAllowed) turning = false
                             else if (syncing) startTurn()
                         }
-                        onClicked: {
-                            startTurn()
-                            root.refreshClicked()
-                        }
+                        onClicked: request()
                         contentItem: Item {
                             Icon {
                                 id: refreshIcon
@@ -619,6 +623,8 @@ T.Control {
             keyNavigationEnabled: true
             highlightMoveDuration: 0
             reuseItems: true
+            // Incubate nearby rows between frames, ready for swipes in either direction.
+            cacheBuffer: height
             Accessible.role: Accessible.List
             Accessible.name: root.title
 
@@ -746,6 +752,16 @@ T.Control {
                 id: rowsScroller
                 flickable: rows
                 overscroll: true
+                trackStartPull: root.pullToRefresh && root.visible && root.enabled
+                // Consume the intent even while busy: finishing a refresh during a long pull
+                // must not immediately start another. Reversal alone is not a new gesture.
+                property bool pullRequested: false
+                onStartPullEnded: pullRequested = false
+                onStartPullChanged: {
+                    if (startPull < 80 || pullRequested) return
+                    pullRequested = true
+                    refreshButton.request()
+                }
             }
             RowSwipe {
                 id: rowSwipe
