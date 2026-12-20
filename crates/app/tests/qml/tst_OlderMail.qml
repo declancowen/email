@@ -9,7 +9,7 @@ import "../../../ui/tests/support"
 // with real input: wheel notches through Qt's platform path (WheelInput) scroll the Unified
 // Inbox to its end; the older pages load with skeleton rows; the first server page of each
 // account fails once ("Older Work mail did not load." · Try again) and the rows that came
-// stay; a click on "Try again" loads it; the list ends with "No older mail.".
+// stay; a click on "Try again" loads it; exhaustion has no message or reserved line.
 Item {
     id: test
     width: 1280
@@ -78,10 +78,12 @@ Item {
                       const link = named("listEndAction")
                       if (link?.visible) events.mouseClick(link, link.width / 2, link.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
                   } else if (test.state() !== "end") scrollDown()
-                  return test.state() === "end" && lineText() !== ""
+                  const line = named("listEndLine")
+                  return test.state() === "end" && line && !line.visible
               },
               then: () => {
-                  check(lineText() === "No older mail.", "the Unified Inbox end line: " + lineText())
+                  check(lineText() === "", "exhausted mail has no announcement")
+                  check(named("listEndLine").parent.implicitHeight === 0, "exhausted mail reserves no footer space")
                   check(list.count > test.rowsAtError, "Try again loaded older rows: " + test.rowsAtError + " → " + list.count)
               } },
         ]

@@ -10,10 +10,8 @@ import Hyperbox.Ui
 ColumnLayout {
     id: root
 
-    // loading | end | offline | error | busy | signin; "" shows nothing.
+    // loading | end | offline | error | busy | signin; "" and end show nothing.
     property string state: ""
-    // The list's name for the end line ("Inbox"); empty in the Unified Inbox ("No older mail.").
-    property string mailbox
     // The account that stopped, in a list of several ("Older Work mail did not load.").
     property string account
     // The account to sign in to (signin), and who asked to wait (busy: "Gmail").
@@ -28,7 +26,6 @@ ColumnLayout {
     readonly property bool loading: state === "loading"
     readonly property string older: account ? qsTr("Older %1 mail").arg(account) : qsTr("Older mail")
     readonly property var line: ({
-        end: ["", mailbox ? qsTr("No older mail in %1.").arg(mailbox) : qsTr("No older mail."), ""],
         offline: ["wifi-off", qsTr("%1 is on the server. Connect to the internet to load it.").arg(older), ""],
         error: ["alert", qsTr("%1 did not load.").arg(older), qsTr("Try again")],
         busy: ["clock", qsTr("%1 asked Hyperbox to wait. %2 loads at %3.").arg(provider).arg(older)
@@ -69,6 +66,7 @@ ColumnLayout {
         id: lineRow
         objectName: "listEndLine"
         readonly property bool shown: root.line !== null
+        visible: shown || opacity > 0
         // Its own width, centered (a nested layout fills by default).
         Layout.fillWidth: false
         Layout.alignment: Qt.AlignHCenter
@@ -79,7 +77,7 @@ ColumnLayout {
         opacity: shown ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.fade(Theme.duration.base); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easing.standard } }
         Accessible.role: Accessible.StatusBar
-        Accessible.name: text.text
+        Accessible.name: shown ? text.text : ""
 
         Icon {
             Layout.alignment: Qt.AlignTop
@@ -97,7 +95,7 @@ ColumnLayout {
             // and each change measures the text again.
             maximumWidth: Math.max(0, root.width - 32 - 20 - (link.text !== "" ? link.implicitWidth + 6 : 0))
             style: Theme.text.caption
-            color: root.state === "end" ? Theme.fgSubtle : Theme.fgMuted
+            color: Theme.fgMuted
             maximumLineCount: 2
             font.features: { "tnum": 1 }
             text: root.shownLine?.[1] ?? ""

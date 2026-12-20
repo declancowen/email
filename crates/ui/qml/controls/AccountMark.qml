@@ -69,13 +69,18 @@ Row {
         radius: root.size / 2
         color: root.tint
         Text {
-            anchors.centerIn: parent
+            id: initial
+            // Center the visible letter, rather than the font's line box and side bearings.
+            readonly property rect ink: initialMetrics.tightBoundingRect
+            x: (parent.width - ink.width) / 2 - ink.x
+            y: (parent.height - ink.height) / 2 - ink.y - baselineOffset
             font.family: Theme.fontSans
             font.pixelSize: Math.round(root.size * 0.64)
             font.weight: 600
             color: Theme.islands ? Theme.island : Theme.canvas
             renderType: Text.NativeRendering
             text: root.letter
+            TextMetrics { id: initialMetrics; font: initial.font; text: initial.text; renderType: initial.renderType }
         }
     }
 

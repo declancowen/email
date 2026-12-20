@@ -2039,7 +2039,6 @@ AppFrame {
             readonly property string wanted: root.listEnd.state ?? ""
             state: wanted === "end" && list.filterEnd !== "" ? ""
                 : list.listView.count === 0 && (wanted !== "loading" || list.showsSkeleton) ? "" : wanted
-            mailbox: root.scope < 0 && root.mailbox === "inbox" && root.folder === "" ? "" : root.mailboxTitle
             account: root.listEnd.account ?? ""
             signInAccount: root.listEnd.signIn ?? ""
             provider: root.listEnd.provider ?? ""
