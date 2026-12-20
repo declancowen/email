@@ -16,6 +16,9 @@ T.Control {
     property int selectedCount: 0
     readonly property int headerInset: 12
     readonly property int rowContentInset: headerInset + 10
+    // The 14 px lead cell and optional 32 px avatar precede the sender in ThreadRowLayout.
+    readonly property int rowSenderInset: rowContentInset + 14
+        + (_rowDensity === "comfortable" ? 10 + 32 + 10 : 12)
     property var selectionActions: []
     property bool commandSearch: false
     signal selectAllRequested()
@@ -109,7 +112,7 @@ T.Control {
     property bool plainRows: false
     // Optional resolver with accountId, email and a read-only photo source. Pooled rows release it.
     property Component photoResolver
-    property alias model: rows.model
+    property var model: null
     property alias currentIndex: rows.currentIndex
     // compact | comfortable: the rows' density (the Appearance setting). A change keeps the
     // current row and the row at the top of the list.
@@ -278,7 +281,8 @@ T.Control {
             Layout.topMargin: 14 + root.topRoom
             Layout.bottomMargin: 10
             Layout.leftMargin: root.headerInset
-            Layout.rightMargin: root.headerInset
+            // The last toolbar glyph has the same inset as the 14 px selection box.
+            Layout.rightMargin: root.rowContentInset - (Theme.controlSm - 14) / 2 - root.rightPadding
             spacing: 10
 
             // The eyebrow and the title, as one block: the eyebrow sits 4 px above the title.
@@ -322,7 +326,7 @@ T.Control {
                     spacing: 12
                     Checkbox {
                         objectName: "selectAllThreads"
-                        visible: root.selectionEnabled
+                        enabled: root.selectionEnabled
                         Layout.leftMargin: root.rowContentInset - root.headerInset
                         checkable: false
                         checked: root.allSelected
@@ -343,6 +347,7 @@ T.Control {
                         onClicked: root.backClicked()
                     }
                     Icon {
+                        objectName: "mailboxTitleIcon"
                         visible: !root.selecting && root.titleIcon !== ""
                         name: root.titleIcon
                         size: 16
@@ -379,7 +384,7 @@ T.Control {
                         text: shown
                     }
                     RowLayout {
-                        visible: root.selecting && root.width >= 460
+                        visible: root.selecting && root.width >= 600
                         spacing: 8
                         Repeater {
                             model: root.selectionActions
@@ -462,7 +467,6 @@ T.Control {
                         visible: root.viewOptions
                         Layout.topMargin: -4
                         Layout.bottomMargin: -4
-                        Layout.rightMargin: -6
                         size: "sm"
                         icon.name: "sliders"
                         text: root.viewModified ? qsTr("View options, changed") : qsTr("View options")
@@ -554,6 +558,15 @@ T.Control {
         // .hb-listpane__rows: padding-top 6px, gap 1px.
         ListView {
             id: rows
+            property var sourceModel: root.model
+            onSourceModelChanged: replaceModel()
+            function replaceModel() {
+                // Qt keeps pooled delegates across model types, including their old role
+                // bindings. Drain the pool before changing models; scrolling still reuses rows.
+                reuseItems = false
+                model = sourceModel
+                reuseItems = true
+            }
             function keyboardMenu(event) {
                 if (root.plainRows && currentIndex >= 0 && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
                     event.accepted = true
@@ -707,8 +720,9 @@ T.Control {
                         anchors.fill: parent
                         color: root.ground
                         Label {
+                            objectName: "mailGroupHeading"
                             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                            anchors { leftMargin: root.rowContentInset; rightMargin: 16; bottomMargin: 8 }
+                            anchors { leftMargin: root.rowSenderInset; rightMargin: 16; bottomMargin: 8 }
                             style: Theme.text.row
                             font.weight: 600
                             color: Theme.fg
@@ -841,7 +855,10 @@ T.Control {
             readonly property bool waiting: root.loading && count === 0
             onWaitingChanged: follow()
             onCountChanged: if (count > 0 && settle.running) follow()
-            Component.onCompleted: follow()
+            Component.onCompleted: {
+                replaceModel()
+                follow()
+            }
             function follow() {
                 settle.stop()
                 if (waiting) {
@@ -921,6 +938,7 @@ T.Control {
                     onTriggered: root.rowRested(threadRow.index)
                 }
                 density: root._rowDensity
+                previews: root.previews
                 // A row that a model change takes away can read its roles once more before the view
                 // lets it go.
                 from: model.from ?? ""
@@ -981,6 +999,7 @@ T.Control {
                     }
                 }
                 multiselect: root.selecting
+                checkAvailable: !root.plainRows
                 checked: root.selecting && (model.checked ?? false)
                 focused: (ListView.isCurrentItem && (root.selecting || (root.keyboardCursor && rows.activeFocus)))
                     || (root.contextThread >= 0 && model.threadId === root.contextThread)

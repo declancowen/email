@@ -201,6 +201,8 @@ Window {
         category: "compose"
         // reply | replyAll
         property string defaultReply: "reply"
+        // Where a new message opens before it is expanded: center | bottomRight.
+        property string placement: "center"
         // Mark addresses outside my domains, and the domains (empty: those of the accounts).
         property bool markExternal: false
         property string internalDomains: ""
@@ -969,6 +971,7 @@ Window {
                 dimReadThreads: appearanceSettings.dimReadThreads
                 matchHtmlMail: appearanceSettings.matchHtmlMail
                 defaultReplyAll: composeSettings.defaultReply === "replyAll"
+                composePlacement: composeSettings.placement
                 editorSettings: advancedSettings
                 onEditorSettingsRequested: window.openSettingsSection(qsTr("Advanced"))
                 markExternal: composeSettings.markExternal

@@ -35,8 +35,10 @@ ColumnLayout {
     function focusDay(value, reason = Qt.TabFocusReason) {
         front.days.itemAt(dayNumber(value) - front.firstNumber)?.forceActiveFocus(reason)
     }
-    readonly property int dayHeight: 27
+    readonly property int dayHeight: 32
+    readonly property int weekSpacing: 2
     readonly property int dateSize: 20
+    readonly property int dateOffset: -2
     property Item front: first
     Component.onCompleted: {
         first.month = month
@@ -89,7 +91,7 @@ ColumnLayout {
             Label {
                 required property int index
                 Layout.fillWidth: true; Layout.preferredWidth: 1
-                Layout.preferredHeight: mini.dayHeight
+                Layout.preferredHeight: 27
                 horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                 text: Format.locale.dayName((index + mini.firstDay) % 7, Locale.NarrowFormat)
                 style: Theme.text.micro; color: Theme.fgMuted
@@ -173,7 +175,7 @@ ColumnLayout {
         GridLayout {
             id: grid
             width: parent.width
-            columns: 7; columnSpacing: 0; rowSpacing: 0
+            columns: 7; columnSpacing: 0; rowSpacing: mini.weekSpacing
             Repeater {
                 id: buttons
                 model: 42
@@ -221,6 +223,7 @@ ColumnLayout {
                         Rectangle {
                             visible: dateButton.current || dateButton.hovered
                             anchors.centerIn: parent
+                            anchors.verticalCenterOffset: mini.dateOffset
                             width: mini.dateSize
                             height: width
                             radius: width / 2
@@ -228,12 +231,14 @@ ColumnLayout {
                         }
                         Label {
                             anchors.centerIn: parent; style: Theme.text.caption
+                            anchors.verticalCenterOffset: mini.dateOffset
                             text: dateButton.dateValue.getDate()
                             color: dateButton.current ? Theme.calOnToday : dateButton.currentMonth ? Theme.fg : Theme.fgSubtle
                         }
                         Rectangle {
                             visible: dateButton.visualFocus
                             anchors.centerIn: parent
+                            anchors.verticalCenterOffset: mini.dateOffset
                             width: mini.dateSize + 4
                             height: width
                             radius: width / 2
@@ -248,7 +253,7 @@ ColumnLayout {
         GridLayout {
             id: dotLayer
             width: parent.width
-            columns: 7; columnSpacing: 0; rowSpacing: 0
+            columns: 7; columnSpacing: 0; rowSpacing: mini.weekSpacing
             Repeater {
                 id: dotItems
                 model: 42
@@ -262,7 +267,7 @@ ColumnLayout {
                     // Repeater's model made them again each time the range moved (every landing).
                     readonly property int dots: Math.min(3, Math.ceil(count / 3))
                     Row {
-                        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 1 }
+                        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 2 }
                         spacing: 1
                         Repeater {
                             model: 3

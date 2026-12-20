@@ -1,5 +1,6 @@
 import QtQuick
 import Hyperbox.Ui
+import "support"
 
 // Run by crates/app/tests/qml.rs. A WheelScroller says when the person uses its view: a swipe and a
 // wheel notch, also at an end of the view; not a touchpad's momentum, which goes on after the
@@ -9,6 +10,8 @@ Item {
     width: 400
     height: 400
     property int uses: 0
+    readonly property bool busy: driver.busy
+    property real nativePosition: 0
 
     Flickable {
         id: view
@@ -39,5 +42,26 @@ Item {
         scroller.halt()
         view.contentY = 0
         check(scroll(0, 15, Qt.NoScrollPhase, false), 1, "a notch at the end of the view is a use")
+    }
+    StepDriver {
+        id: driver
+        interval: 100
+        steps: [
+            { what: "native trackpad distance is not amplified", then: () => {
+                scroller.halt()
+                scroller.nativeTouchpad = true
+                view.contentY = 200
+                scroll(0, -20, Qt.ScrollUpdate, true)
+                check(view.contentY, 220, "native precise movement is one-to-one")
+                test.nativePosition = view.contentY
+                scroll(0, 0, Qt.ScrollEnd, true)
+            } },
+            { what: "native momentum is not doubled", then: () => {
+                check(view.contentY, test.nativePosition, "no extra glide after native ScrollEnd")
+                check(scroll(0, -12, Qt.ScrollMomentum, true), 0, "native momentum does not count as a new use")
+                check(view.contentY, test.nativePosition + 12, "native momentum keeps its original distance")
+                scroller.halt()
+            } },
+        ]
     }
 }

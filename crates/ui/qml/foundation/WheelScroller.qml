@@ -5,7 +5,8 @@ import Hyperbox.Ui
 // - a touchpad moves the content with the fingers, 2.5 px per pixel of finger travel (GTK 4's
 //   factor, so it keeps pace with GTK apps on the same desktop), and glides on when they lift
 //   fast (exponential friction, as GTK); a new swipe during a glide adds to its speed, as in GTK;
-//   fingers that stop before they lift do not glide;
+//   fingers that stop before they lift do not glide. On macOS a view can use the original
+//   AppKit pixel deltas and their momentum instead;
 // - a mouse wheel moves one step per notch (GTK's step: the view height to the power 2/3, scaled
 //   by the desktop's wheel lines), eased over duration-fast; more notches extend the same move;
 //   with Smooth scrolling off (`Theme.smoothScrolling`), each notch and reading key moves at once,
@@ -36,9 +37,19 @@ Item {
 
     required property Flickable flickable
     property bool overscroll: false
+    // AppKit supplies the scroll distance and momentum for a precise wheel gesture.
+    property bool nativeTouchpad: false
+    property bool nativeTouchpadMoved: false
+    onNativeTouchpadChanged: {
+        glide.stop()
+        samples = []
+        carried = null
+        nativeTouchpadMoved = false
+        springBack()
+    }
     // Content pixels per pixel of finger travel (GTK 4: MAGIC_SCROLL_FACTOR). At 1:1 the owner
     // found the app slow next to GTK and browser windows.
-    readonly property real touchpadFactor: 2.5
+    readonly property real touchpadFactor: nativeTouchpad ? 1 : 2.5
     // Friction of the glide, per second (GTK: 4): the speed falls to 1/e in 250 ms.
     readonly property real friction: 4
     // Below this speed (px/s) a glide stops, and a lift does not start one.
@@ -99,11 +110,13 @@ Item {
     function halt() {
         stop()
         recent.stop() // after step.stop(), which restarts it
+        nativeTouchpadMoved = false
     }
 
     function moveBy(dy) {
-        flickable.contentY = clamp(flickable.contentY - dy, minY(), maxY())
+        // Tell the reader about the scroll before contentY can trigger a layout or follow update.
         recent.restart()
+        flickable.contentY = clamp(flickable.contentY - dy, minY(), maxY())
     }
 
     // Reads each wheel event's source before the handler below gets it.
@@ -128,11 +141,13 @@ Item {
         // Wayland ends a touchpad scroll with a ScrollEnd of no distance. A sideways swipe ends
         // with one too; the item below that took the swipe needs it.
         if (wheel.phase === Qt.ScrollEnd) {
-            wheel.accepted = samples.length > 0 || stretch !== 0
+            wheel.accepted = samples.length > 0 || nativeTouchpadMoved || stretch !== 0
             springBack()
-            startGlide()
+            nativeTouchpadMoved = false
+            if (!nativeTouchpad) startGlide()
             return
         }
+        if (wheel.phase === Qt.ScrollBegin) nativeTouchpadMoved = false
         // A mouse notch (or a new scroll's begin) ends a stretch whose lift never came.
         if (!fingers) springBack()
         const dy = fingers ? wheel.pixelDelta.y * touchpadFactor : wheel.angleDelta.y / 120 * notch()
@@ -152,8 +167,12 @@ Item {
             if (glide.running) carried = { velocity: glide.velocity, time: Date.now() }
             stop()
             moveBy(dy)
-            const now = Date.now()
-            samples = samples.filter(s => now - s.t <= sampleWindow).concat([{ t: now, dy: dy }])
+            if (nativeTouchpad) {
+                nativeTouchpadMoved = true
+            } else {
+                const now = Date.now()
+                samples = samples.filter(s => now - s.t <= sampleWindow).concat([{ t: now, dy: dy }])
+            }
         } else {
             scrollBy(dy)
         }

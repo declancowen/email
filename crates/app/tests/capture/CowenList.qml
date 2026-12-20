@@ -48,6 +48,12 @@ Item {
     readonly property Item tabs: main ? findNamed(main.contentItem, "workspaceTabs") : null
     property real openedThread: -1
     property real firstRowY: 0
+    property point headerIconCenter
+    property real rowSubjectX: 0
+    property real rowPreviewWidth: 0
+    property real starredThread: -1
+    property real trashThread: -1
+    property real spamThread: -1
 
     property real since: 0
     function settled(ms) {
@@ -70,6 +76,39 @@ Item {
             { what: name + ": saved", until: () => test.pending === 0 },
         ]
     }
+    function headerCenter() {
+        const icon = findNamed(list, "mailboxTitleIcon")
+        return icon.mapToItem(main.contentItem, icon.width / 2, icon.height / 2)
+    }
+    function assertMailboxLayout() {
+        const current = headerCenter()
+        if (Math.abs(current.x - headerIconCenter.x) > 0.5 || Math.abs(current.y - headerIconCenter.y) > 0.5)
+            throw new Error("The mailbox header moved in " + shell.mailboxTitle)
+        const row = list.listView.itemAtIndex(0)
+        if (row && shell.draftsView) {
+            const draft = list.model.get(0)
+            if (row.subject !== draft.subject || row.from !== draft.from)
+                throw new Error("Drafts retained the previous mailbox's row content")
+        }
+        const heading = findNamed(list, "mailGroupHeading")
+        if (row && heading && heading.text) {
+            const sender = row.senderItems[0]
+            const senderX = sender.mapToItem(main.contentItem, 0, 0).x
+            if (Math.abs(heading.mapToItem(main.contentItem, 0, 0).x - senderX) > 0.5)
+                throw new Error("The group heading is not aligned with the sender")
+        }
+    }
+    function mailboxStill(name, account, key, folder = "") {
+        return still(name, () => {
+            list.listView.forceActiveFocus(Qt.OtherFocusReason)
+            shell.go(account, key, folder)
+        }, () =>
+            shell.scope === account && shell.mailbox === key && shell.folder === folder
+                && shell.localRead && !shell.threads.folderLoading).concat([
+            { what: name + ": header alignment", then: assertMailboxLayout }
+        ])
+    }
+
     // The pointer over a point of the list (in its own coordinates).
     function hover(x, y) {
         const p = list.mapToItem(main.contentItem, x, y)
@@ -85,6 +124,25 @@ Item {
                 main.height = test.height
             } },
             ...test.still("inbox", () => {}),
+            { what: "record the shared header", then: () => {
+                test.headerIconCenter = test.headerCenter()
+                test.assertMailboxLayout()
+                const row = test.list.listView.itemAtIndex(0)
+                const subject = test.findNamed(row, "threadSubject")
+                const preview = test.findNamed(row, "threadPreview")
+                test.rowSubjectX = subject.mapToItem(main.contentItem, 0, 0).x
+                test.rowPreviewWidth = preview.width
+                const point = row.mapToItem(test.list, row.width - 80, row.height / 2)
+                test.hover(point.x, point.y)
+            } },
+            { what: "hover preserves preview alignment", until: () => test.list.listView.itemAtIndex(0).actionsShown, then: () => {
+                const row = test.list.listView.itemAtIndex(0)
+                const subject = test.findNamed(row, "threadSubject")
+                const preview = test.findNamed(row, "threadPreview")
+                if (Math.abs(subject.mapToItem(main.contentItem, 0, 0).x - test.rowSubjectX) > 0.5
+                        || Math.abs(preview.width - test.rowPreviewWidth) > 0.5)
+                    throw new Error("Hover actions shifted the preview")
+            } },
             ...test.still("selected", () => {
                 const row = test.list.listView.itemAtIndex(0)
                 test.firstRowY = row.mapToItem(main.contentItem, 0, 0).y
@@ -122,12 +180,49 @@ Item {
             ...test.still("collapsed-search", () => test.shell.openSearch()),
             { what: "close the search", then: () => events.keyClick(Qt.Key_Escape, Qt.NoModifier, -1) },
             { what: "open the sidebar again", then: () => test.shell.sidebarExpanded = true },
-            ...test.still("sent", () => test.shell.go(test.shell.scope, "sent", ""), () => test.list.title === qsTr("Sent")),
+            ...test.mailboxStill("trash-empty", -1, "trash"),
+            ...test.mailboxStill("spam-empty", -1, "spam"),
+            ...test.mailboxStill("starred-empty", -1, "starred"),
+            ...test.mailboxStill("drafts-empty", -1, "drafts"),
+            ...test.mailboxStill("sent", -1, "sent"),
             ...test.still("label", () => {
                 const owner = test.shell.nav.accounts.find(account => account.rows.some(row => row.folder === "Travel"))
                 if (!owner) throw new Error("The demo's Travel label is missing")
                 test.shell.go(owner.id, "", "Travel")
-            }, () => test.list.title === "Travel" && test.list.titleIcon !== ""),
+            }, () => test.list.title === "Travel" && test.shell.localRead && !test.shell.threads.folderLoading),
+            { what: "the label uses the shared layout", then: test.assertMailboxLayout },
+            ...test.mailboxStill("inbox-again", -1, "inbox"),
+            { what: "populate demo mailboxes", then: () => {
+                test.starredThread = test.shell.threads.threadId(2)
+                test.trashThread = test.shell.threads.threadId(3)
+                test.spamThread = test.shell.threads.threadId(4)
+                MailService.setStarred(test.starredThread, true)
+                test.shell.threads.trash(test.trashThread)
+                test.shell.readerActions.request(test.spamThread, "action", null, 0, 0, false, "spam")
+            } },
+            ...test.mailboxStill("starred", -1, "starred"),
+            ...test.mailboxStill("trash", -1, "trash"),
+            ...test.mailboxStill("spam", -1, "spam"),
+            { what: "start a demo draft", then: () => test.shell.compose.newMessage() },
+            { what: "write and save the draft", until: () => test.shell.compose.sheet.opened, then: () => {
+                test.shell.compose.sheet.subject = "Friday dinner plans"
+                test.shell.compose.sheet.bodyEditor.insert(0, "Please keep a seat for two.")
+                test.shell.compose.sheet.close()
+            } },
+            { what: "the draft is saved", until: () => !test.shell.compose.sheet.visible
+                && JSON.parse(Composer.draftsJson || "[]").length > 0 },
+            ...test.mailboxStill("drafts", -1, "drafts"),
+            { what: "Drafts uses date groups", then: () => {
+                if (test.list.listView.count < 1 || !test.list.grouped || test.list.groups.length === 0)
+                    throw new Error("Drafts has no date groups")
+                const row = test.list.listView.itemAtIndex(0)
+                test.click(row)
+            } },
+            { what: "the draft resumes", until: () => test.shell.compose.sheet.opened, then: () => {
+                if (test.shell.compose.sheet.subject !== "Friday dinner plans") throw new Error("A different draft opened")
+                test.shell.compose.sheet.close()
+            } },
+            { what: "the draft closes", until: () => !test.shell.compose.sheet.visible },
             { what: "done", then: () => Qt.exit(0) },
         ]
     }

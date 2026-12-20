@@ -60,12 +60,16 @@ Item {
             const y = a.mapToItem(waiting, 0, 0).y, realY = b.mapToItem(filled, 0, 0).y
             check(y === realY, "row " + i + " starts at " + y + " vs " + realY)
             compareCell(a.senderItems[0].children[0], b.senderItems[0], a, b, "sender")
-            compareCell(a.subjectItems[0].children[0], b.subjectItems[2], a, b, "subject")
-            compareCell(a.metaItems[1].children[0], Array.from(b.metaItems).find(c => c instanceof MailTimestamp), a, b, "time")
+            compareCell(a.subjectItems[0].children[0], find(b, c => c.objectName === "threadSubject"), a, b, "subject")
+            const timePill = a.metaItems[1].children[0]
+            const timestamp = find(b, c => c instanceof MailTimestamp)
+            const pillEnd = timePill.mapToItem(a, timePill.width, timePill.height / 2)
+            const timeEnd = timestamp.mapToItem(b, timestamp.width, timestamp.height / 2)
+            check(close(pillEnd.x, timeEnd.x) && close(pillEnd.y, timeEnd.y), "the date stays right-aligned")
             const size = comfortable ? 32 : 20
             const circle = find(a, c => c.visible && c.width === size && c.radius === size / 2)
             const avatar = find(b, c => c instanceof Avatar && c.visible)
-            check(!!circle && !!avatar && avatar.size === size, "avatar density")
+            check(comfortable ? !!circle && !!avatar && avatar.size === size : !circle && !avatar, "avatar density")
             if (circle && avatar) {
                 check(circle.mapToItem(a, 0, 0).x === avatar.mapToItem(b, 0, 0).x &&
                       circle.mapToItem(a, 0, 0).y === avatar.mapToItem(b, 0, 0).y &&

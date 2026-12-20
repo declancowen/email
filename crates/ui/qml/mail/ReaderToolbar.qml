@@ -17,6 +17,7 @@ T.ToolBar {
     // Other buttons in place of the thread's (the Outbox: Edit draft, Delete draft), with no More.
     property Component actions: null
     readonly property bool threadActions: actions === null
+    readonly property bool cramped: availableWidth < 304
     property bool starred: false
     // inbox | folder | trash
     property string place: "inbox"
@@ -57,7 +58,7 @@ T.ToolBar {
             onClicked: root.backClicked()
         }
         IconButton {
-            visible: root.threadActions
+            visible: root.threadActions && !root.cramped
             size: "md"
             iconSize: 18
             icon.name: "arrow-up"
@@ -66,7 +67,7 @@ T.ToolBar {
             onClicked: root.previousClicked()
         }
         IconButton {
-            visible: root.threadActions
+            visible: root.threadActions && !root.cramped
             size: "md"
             iconSize: 18
             icon.name: "arrow-down"
@@ -101,7 +102,7 @@ T.ToolBar {
         }
         IconButton {
             id: starButton
-            visible: root.threadActions
+            visible: root.threadActions && !root.cramped
             size: "md"
             iconSize: 18
             icon.name: root.starred ? "star-fill" : "star"
@@ -111,7 +112,7 @@ T.ToolBar {
             onClicked: root.starClicked()
         }
         IconButton {
-            visible: root.threadActions
+            visible: root.threadActions && !root.cramped
             size: "md"
             iconSize: 18
             icon.name: "move"

@@ -52,6 +52,7 @@ ThreadRowLayout {
     property bool starred: false
     // The list is in multi-select: the lead column shows a checkbox, and `checked` selects.
     property bool multiselect: false
+    property bool checkAvailable: true
     // "" | sending | failed | waiting | draft | noReply | countdown | queued | notSent
     property string status: ""
     // countdown: the seconds left; below 0 once the time is up (the clock alone).
@@ -86,7 +87,7 @@ ThreadRowLayout {
     // Selected (the open thread) or checked (multi-select) share one fill.
     readonly property bool showSelected: highlighted || (multiselect && checked)
     // The checkbox takes the unread dot's place: in multi-select, and under the pointer.
-    readonly property bool checkVisible: multiselect || hovered || forceState === "hover"
+    readonly property bool checkVisible: checkAvailable && (multiselect || hovered || forceState === "hover")
     readonly property bool dimmed: dimReadThreads && !unread && status === ""
     readonly property bool dimContent: dimmed && !showHover && !showActive && !showSelected
     // Dims the text only: the checkbox, the avatar and the account dot keep 3:1. The foreground
@@ -136,14 +137,14 @@ ThreadRowLayout {
         return motion
     }
 
-    // The Bar style: 3 px in the account's color, 8 px left of the row's fill (in the 12 px inset),
+    // The Bar style: 3 px in the account's color, inset with the row's fill,
     // 7 px from the top and bottom (10 px in Comfortable). Hover, selection and press never touch it.
     Rectangle {
         id: accountBar
         objectName: "rowAccountBar"
         readonly property int restY: row.comfortable ? 10 : 7
         visible: row.accountStyle === "bar" && !row.oneAccount
-        x: row.leftInset - 8
+        x: row.leftInset
         y: restY
         width: 3
         height: row.height - 2 * restY
@@ -210,14 +211,18 @@ ThreadRowLayout {
         Item { Layout.fillWidth: true }
     ]
 
-    // As CSS: the snippet keeps at least 6ch plus its 6 px margin; when the status, the
-    // whole subject and that much snippet do not fit, the snippet wraps to the hidden
-    // second line. In whole pixels, as the layout gives them: the subject's width rounds
-    // up (Label), the snippet's minimum rounds down.
-    readonly property int snippetMinimum: Math.floor(6 * rowMetrics.ch)
-    readonly property int statusWidth: statusSlot.active ? Math.ceil(statusSlot.implicitWidth) + 6 : 0
-    readonly property int countWidth: row.count > 1 ? Math.ceil(countPill.implicitWidth) + 8 : 0
-    readonly property bool snippetFits: row.snippet !== "" && statusWidth + Math.ceil(subjectLabel.implicitWidth) + countWidth + 8 + snippetMinimum <= subjectCellWidth
+    readonly property string preview: snippet.replace(/\s+/g, " ").trim()
+
+    component PreviewLabel: Label {
+        objectName: "threadPreview"
+        Layout.fillWidth: true
+        Layout.preferredWidth: 0
+        Layout.minimumWidth: 0
+        style: row.textStyles.row
+        color: row.secondaryTextColor
+        opacity: row.textOpacity
+        elide: Text.ElideRight
+    }
 
     // The status the slot shows: during a crossfade, the one before until it has faded out.
     property string shownStatus: ""
@@ -235,10 +240,6 @@ ThreadRowLayout {
     }
 
     subjectItems: [
-        StyleMetrics {
-            id: rowMetrics
-            style: row.textStyles.row
-        },
         // .hb-thread__status: margin-right 6px; never shrinks.
         Loader {
             id: statusSlot
@@ -251,6 +252,7 @@ ThreadRowLayout {
         },
         Label {
             id: subjectLabel
+            objectName: "threadSubject"
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             Layout.maximumWidth: Math.ceil(implicitWidth)
@@ -281,23 +283,16 @@ ThreadRowLayout {
                 text: row.count
             }
         },
-        Label {
-            visible: row.snippetFits
-            Layout.fillWidth: true
-            Layout.preferredWidth: 0 // flex-basis 0: the snippet takes what the subject leaves
-            Layout.minimumWidth: row.snippetMinimum
-            Layout.leftMargin: 8
-            style: row.textStyles.row
-            color: row.secondaryTextColor
-            opacity: row.textOpacity
-            elide: Text.ElideRight
-            text: "- " + row.snippet
-        },
         Item {
-            visible: !row.snippetFits
             Layout.fillWidth: true
         }
     ]
+
+    previewItems: PreviewLabel {
+        visible: row.preview !== ""
+        horizontalAlignment: Text.AlignLeft
+        text: row.preview
+    }
 
     metaItems: [
         Icon {
@@ -348,26 +343,32 @@ ThreadRowLayout {
             size: 12
             color: Theme.warning
         },
-        // Loaded only under the pointer, so a normal list row stays light (docs/adr/0004).
-        Loader {
-            active: row.actionsShown
-            visible: active
-            sourceComponent: rowActions
-        },
-        MailTimestamp {
-            visible: !row.actionsShown
-            exactTime: row.status === "failed" || row.status === "waiting" ? "" : row.exactTime
-            // .hb-thread__time: min-width 38px, right-aligned; the list's widest in the Icon/Avatar styles.
-            Layout.minimumWidth: row.accountStyle === "icon" || row.accountStyle === "avatar" ? Math.max(row.timeWidth, row.timeColumnWidth) : row.timeWidth
-            horizontalAlignment: Text.AlignRight
-            opacity: row.textOpacity
-            style: row.textStyles.caption
-            // Failed: "Not sent" in danger at 500 replaces the time; waiting: "Sign in" in warning.
-            font.weight: row.status === "failed" || row.status === "waiting" ? 500 : 400
-            color: row.status === "failed" ? Theme.danger : row.status === "waiting" ? Theme.warning
-                : row.unread ? Theme.fg : row.secondaryTextColor
-            font.features: { "tnum": 1 }
-            text: row.status === "failed" ? qsTr("Not sent") : row.status === "waiting" ? qsTr("Sign in") : row.time
+        // The date and hover actions share a slot, keeping previews steady under the pointer.
+        Item {
+            implicitWidth: Math.max(row.timeColumnWidth, row.actions ? Theme.controlSm * 4 + 6 : row.timeWidth,
+                                   Math.ceil(timestamp.implicitWidth))
+            implicitHeight: row.textStyles.caption.lineHeight
+            Loader {
+                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                active: row.actionsShown
+                visible: active
+                sourceComponent: rowActions
+            }
+            MailTimestamp {
+                id: timestamp
+                objectName: "threadTimestamp"
+                anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
+                visible: !row.actionsShown
+                exactTime: row.status === "failed" || row.status === "waiting" ? "" : row.exactTime
+                horizontalAlignment: Text.AlignRight
+                opacity: row.textOpacity
+                style: row.textStyles.caption
+                font.weight: row.status === "failed" || row.status === "waiting" ? 500 : 400
+                color: row.status === "failed" ? Theme.danger : row.status === "waiting" ? Theme.warning
+                    : row.unread ? Theme.fg : row.secondaryTextColor
+                font.features: { "tnum": 1 }
+                text: row.status === "failed" ? qsTr("Not sent") : row.status === "waiting" ? qsTr("Sign in") : row.time
+            }
         }
     ]
 

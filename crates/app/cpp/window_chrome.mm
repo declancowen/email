@@ -4,6 +4,8 @@
 #include <QtCore/QPointer>
 #include <QtGui/QWindow>
 
+#include <cmath>
+
 #import <AppKit/AppKit.h>
 
 // AppKit objects here are owned under ARC only (build.rs sets -fobjc-arc).
@@ -18,27 +20,84 @@ static QPointer<QWindow> mainWindow;
 // native views that belong to this window.
 static NSMapTable<NSButton *, NSValue *> *originalButtonOrigins;
 static NSMapTable<NSButton *, NSValue *> *placedButtonOrigins;
-static NSHashTable<NSView *> *buttonContainers;
+static NSHashTable<NSView *> *titleBarViews;
+static __weak NSWindow *observedWindow;
+static __weak NSView *observedContentView;
+static id windowUpdateObserver;
 static double buttonsCenter = -1;
 static bool applying = false;
 static bool placementQueued = false;
+static constexpr NSWindowButton buttonKinds[] = {
+    NSWindowCloseButton, NSWindowMiniaturizeButton, NSWindowZoomButton
+};
 
-static void watchTitleBarPlacement()
+static CGFloat buttonOriginY(NSView *view, NSView *container, CGFloat height, double center)
+{
+    const NSRect bounds = view.bounds;
+    const CGFloat y = view.isFlipped ? NSMinY(bounds) + center : NSMaxY(bounds) - center;
+    return [container convertPoint:NSMakePoint(0, y) fromView:view].y - height / 2;
+}
+
+static bool needsTitleBarPlacement()
+{
+    NSWindow *window = observedWindow;
+    NSView *view = observedContentView;
+    if (!window || view.window != window)
+        return false;
+    for (const auto kind : buttonKinds) {
+        NSButton *button = [window standardWindowButton:kind];
+        NSView *container = button.superview;
+        if (!container)
+            continue;
+        const NSRect frame = button.frame;
+        NSValue *placed = [placedButtonOrigins objectForKey:button];
+        // An ancestor can move the button in the window without changing its local frame.
+        if (!placed || ![titleBarViews containsObject:container]
+            || !NSEqualPoints(frame.origin, placed.pointValue)
+            || std::abs(frame.origin.y - buttonOriginY(view, container, NSHeight(frame), buttonsCenter)) > 0.25)
+            return true;
+    }
+    return false;
+}
+
+static void queueTitleBarPlacement()
+{
+    if (applying || placementQueued || buttonsCenter < 0 || !needsTitleBarPlacement())
+        return;
+    placementQueued = true;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        placementQueued = false;
+        if (buttonsCenter >= 0 && needsTitleBarPlacement())
+            hyperbox_app_place_title_bar_buttons(buttonsCenter);
+    });
+}
+
+static void watchWindowUpdates(NSWindow *window, NSView *view)
+{
+    observedContentView = view;
+    if (observedWindow == window && (window || !windowUpdateObserver))
+        return;
+    if (windowUpdateObserver) {
+        [NSNotificationCenter.defaultCenter removeObserver:windowUpdateObserver];
+        windowUpdateObserver = nil;
+    }
+    observedWindow = window;
+    if (window) {
+        // AppKit can replace the title bar views without moving the old ones first.
+        windowUpdateObserver = [NSNotificationCenter.defaultCenter
+            addObserverForName:NSWindowDidUpdateNotification object:window queue:nil
+            usingBlock:^(NSNotification *) { queueTitleBarPlacement(); }];
+    }
+}
+
+static void watchTitleBarFrames()
 {
     static id observer = [NSNotificationCenter.defaultCenter
         addObserverForName:NSViewFrameDidChangeNotification object:nil queue:nil
         usingBlock:^(NSNotification *notice) {
-            if (applying || placementQueued || buttonsCenter < 0)
-                return;
             NSView *changed = notice.object;
-            if (![originalButtonOrigins objectForKey:(NSButton *)changed] &&
-                ![buttonContainers containsObject:changed])
-                return;
-            placementQueued = true;
-            dispatch_async(dispatch_get_main_queue(), ^{
-                placementQueued = false;
-                hyperbox_app_place_title_bar_buttons(buttonsCenter);
-            });
+            if ([titleBarViews containsObject:changed] && changed.window == observedWindow)
+                queueTitleBarPlacement();
         }];
     (void)observer;
 }
@@ -65,24 +124,27 @@ void hyperbox_app_apply_title_bar()
 void hyperbox_app_place_title_bar_buttons(double center)
 {
     buttonsCenter = center;
-    if (!mainWindow || !mainWindow->handle())
+    if (!mainWindow || !mainWindow->handle()) {
+        watchWindowUpdates(nil, nil);
         return;
+    }
     NSView *view = (__bridge NSView *)reinterpret_cast<void *>(mainWindow->winId());
     NSWindow *window = view.window;
-    const bool inShell = center >= 0 && mainWindow->flags().testFlag(Qt::ExpandedClientAreaHint)
+    const bool inShell = window && center >= 0 && mainWindow->flags().testFlag(Qt::ExpandedClientAreaHint)
         && !(window.styleMask & NSWindowStyleMaskFullScreen);
     if (!originalButtonOrigins) {
         originalButtonOrigins = [NSMapTable weakToStrongObjectsMapTable];
         placedButtonOrigins = [NSMapTable weakToStrongObjectsMapTable];
-        buttonContainers = [NSHashTable weakObjectsHashTable];
-        watchTitleBarPlacement();
+        titleBarViews = [NSHashTable weakObjectsHashTable];
+        watchTitleBarFrames();
     }
     applying = true;
+    watchWindowUpdates(inShell ? window : nil, inShell ? view : nil);
+    [titleBarViews removeAllObjects];
     if (inShell && window.titleVisibility != NSWindowTitleHidden)
         window.titleVisibility = NSWindowTitleHidden;
 
-    const NSWindowButton kinds[] = { NSWindowCloseButton, NSWindowMiniaturizeButton, NSWindowZoomButton };
-    for (const auto kind : kinds) {
+    for (const auto kind : buttonKinds) {
         NSButton *button = [window standardWindowButton:kind];
         NSView *container = button.superview;
         if (!container)
@@ -104,21 +166,21 @@ void hyperbox_app_place_title_bar_buttons(double center)
         // Save the system position each time AppKit recomputes it, so the normal title bar can
         // return to its own layout. Keep the native buttons and their relative spacing.
         [originalButtonOrigins setObject:[NSValue valueWithPoint:native] forKey:button];
-        [buttonContainers addObject:container];
-        container.postsFrameChangedNotifications = YES;
-        button.postsFrameChangedNotifications = YES;
-        const NSRect bounds = view.bounds;
-        const CGFloat y = view.isFlipped ? NSMinY(bounds) + center : NSMaxY(bounds) - center;
-        const NSPoint point = [container convertPoint:NSMakePoint(0, y) fromView:view];
-        const NSPoint origin = NSMakePoint(native.x + 4, point.y - NSHeight(frame) / 2);
-        if (!NSEqualPoints(frame.origin, origin))
+        for (NSView *ancestor = button; ancestor; ancestor = ancestor.superview) {
+            [titleBarViews addObject:ancestor];
+            ancestor.postsFrameChangedNotifications = YES;
+        }
+        const NSPoint origin = NSMakePoint(native.x + 4, buttonOriginY(view, container, NSHeight(frame), center));
+        if (!NSEqualPoints(frame.origin, origin)) {
             [button setFrameOrigin:origin];
+            const NSRect bounds = view.bounds;
+            const NSPoint actual = [view convertPoint:NSMakePoint(NSMidX(button.frame), NSMidY(button.frame))
+                                            fromView:container];
+            qCDebug(windowChromeLog) << "Traffic light" << kind << "at" << actual.x
+                << (view.isFlipped ? actual.y - NSMinY(bounds) : NSMaxY(bounds) - actual.y)
+                << "target row" << center;
+        }
         [placedButtonOrigins setObject:[NSValue valueWithPoint:button.frame.origin] forKey:button];
-        const NSPoint actual = [view convertPoint:NSMakePoint(NSMidX(button.frame), NSMidY(button.frame))
-                                        fromView:container];
-        qCDebug(windowChromeLog) << "Traffic light" << kind << "at" << actual.x
-            << (view.isFlipped ? actual.y - NSMinY(bounds) : NSMaxY(bounds) - actual.y)
-            << "target row" << center;
     }
     applying = false;
 }

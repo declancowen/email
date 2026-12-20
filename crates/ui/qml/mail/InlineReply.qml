@@ -3,8 +3,8 @@ import QtQuick.Layouts
 import QtQuick.Templates as T
 import Hyperbox.Ui
 
-// The reply box (R, Shift R, F): the recipients with a Reply / Reply all / Reply to list / Forward switch, the body,
-// and a footer with attach, pop out, discard, the draft status and Send (SendButton: Send later,
+// The reply box (R, Shift R, F): the mode and sender, recipients, body, and a footer with attach,
+// pop out, discard, the draft status and Send (SendButton: Send later,
 // and Send and archive with `canSendAndArchive`). `joined`: it is
 // the bottom part of the MessageCard it answers, so the card draws the surface and the ring.
 // InlineReply { to: ["Lina Haddad"]; status: qsTr("Draft saved") }; reply.editor.load(html, text)
@@ -242,31 +242,40 @@ T.Control {
         // The cowen reply header: what the box does (the button that opened it decides: Reply,
         // Reply all, Forward) and from which address, then Close.
         RowLayout {
+            id: replyHeader
             Layout.fillWidth: true
             Layout.preferredHeight: 48
-            Layout.leftMargin: 16
+            Layout.leftMargin: 18
             Layout.rightMargin: 10
-            spacing: 10
-            Icon {
-                name: "pencil"
-                size: 18
-                color: Theme.fgSubtle
-            }
+            spacing: Theme.space2
+
+            // Measured from the common label edge to the sender's address.
+            readonly property real addressOffset: fromLabel.width + spacing
+                + (root.showFrom && (fromSelect.current?.account ?? 0) > 0 ? Theme.space2 + fromSelect.trigger.spacing : 0)
+
             Label {
+                id: fromLabel
+                Layout.minimumWidth: 0
+                Layout.preferredWidth: Math.min(Math.ceil(implicitWidth), Math.floor(root.width / 2))
                 style: Theme.text.control
                 font.weight: 500
                 color: Theme.fg
-                text: (root.mode === "forward" ? qsTr("Forward") : root.mode === "replyAll" ? qsTr("Reply all")
-                       : root.mode === "replyList" ? qsTr("Reply to list") : qsTr("Reply")) + " " + qsTr("from")
+                elide: Text.ElideRight
+                text: root.mode === "forward" ? qsTr("Forward from")
+                    : root.mode === "replyAll" ? qsTr("Reply all from")
+                    : root.mode === "replyList" ? qsTr("Reply to list from") : qsTr("Reply from")
             }
             Select {
                 id: fromSelect
                 visible: root.showFrom
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                Layout.maximumWidth: 360
                 variant: "inline"
+                constrainInlineWidth: true
                 label: qsTr("From")
-                // Room for a name and its address.
                 listWidth: 360
-                options: root.senders.map(a => ({ value: a.address, label: a.name || a.address, hint: a.name ? a.address : "", account: a.tone }))
+                options: root.senders.map(a => ({ value: a.address, label: a.address, detail: a.name ?? "", account: a.tone }))
                 value: root.fromAddress
                 onActivated: address => { if (address !== root.fromAddress) root.fromChanged(address) }
             }
@@ -295,7 +304,10 @@ T.Control {
             id: fields
             Layout.fillWidth: true
             inline: true
-            labelWidth: 28
+            // A recipient chip has 8 px of left padding. Keep its text and the empty input
+            // in the same column as the sender address.
+            labelWidth: Math.round(replyHeader.addressOffset)
+                - (rowFor("to")?.indices.length > 0 ? Theme.space2 : 0)
             recipients: root.recipients
             onRecipientEntered: (text, field) => root.recipientEntered(text, field)
             onRecipientRemoved: index => root.recipientRemoved(index)

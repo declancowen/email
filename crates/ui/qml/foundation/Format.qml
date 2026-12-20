@@ -19,6 +19,21 @@ QtObject {
         onTriggered: Format.clockMs = Date.now()
     }
 
+    // Mail date groups use local calendar boundaries, including daylight-saving changes.
+    readonly property var mailDayStarts: {
+        const today = new Date(now ?? clockMs)
+        const weekDay = (today.getDay() - (locale.firstDayOfWeek % 7) + 7) % 7
+        const start = offset => new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset).getTime() / 1000
+        return [start(0), start(1), start(weekDay), start(weekDay + 7)]
+    }
+    function mailDateGroup(seconds) {
+        if (seconds >= mailDayStarts[0]) return "today"
+        if (seconds >= mailDayStarts[1]) return "yesterday"
+        if (seconds >= mailDayStarts[2]) return "week"
+        if (seconds >= mailDayStarts[3]) return "lastweek"
+        return "earlier"
+    }
+
     function displayTime(seconds) {
         const reference = now ?? clockMs
         return relativeTimestamps

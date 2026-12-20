@@ -819,12 +819,12 @@ Item {
                     description: qsTr("How a thread opens from the list.")
                     Segmented {
                         objectName: "readerModeControl"
-                        Layout.preferredWidth: Theme.px(320)
+                        Layout.preferredWidth: Theme.px(360)
                         label: qsTr("Reading view")
                         options: [
-                            { value: "full", label: qsTr("Full page") },
-                            { value: "center", label: qsTr("Centre") },
-                            { value: "side", label: qsTr("Side") }
+                            { value: "full", label: qsTr("Full screen") },
+                            { value: "side", label: qsTr("Side peek") },
+                            { value: "center", label: qsTr("Centre peek") }
                         ]
                         value: root.appearance.readerMode === "split" ? "side" : root.appearance.readerMode ?? "full"
                         onActivated: v => root.appearance.readerMode = v
@@ -903,6 +903,21 @@ Item {
         SettingGroup {
             title: qsTr("Compose")
             SettingCard {
+                SettingRow {
+                    title: qsTr("New message position")
+                    description: qsTr("Open in the centre or bottom right. Expand either view for more room.")
+                    Segmented {
+                        objectName: "composePlacementControl"
+                        Layout.preferredWidth: Theme.px(280)
+                        label: qsTr("New message position")
+                        options: [
+                            { value: "center", label: qsTr("Centre") },
+                            { value: "bottomRight", label: qsTr("Bottom right") }
+                        ]
+                        value: root.compose.placement ?? "center"
+                        onActivated: v => root.compose.placement = v
+                    }
+                }
                 SettingRow {
                     title: qsTr("Compose in plain text")
                     description: qsTr("New messages have no formatting. Change it for one message in its More menu.")

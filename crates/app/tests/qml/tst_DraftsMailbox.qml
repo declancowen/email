@@ -14,6 +14,7 @@ Item {
         return {id, account, messageId: mid, remote, updated, subject: "Reply " + id, to:["Lina"], snippet:""}
     }
     TestEvent { id: events }
+    ThreadListModel { id: threads }
     DraftListModel {
         id: drafts
         active: true
@@ -24,7 +25,7 @@ Item {
     ListPane {
         id: list
         width: 380
-        height: 480
+        height: 240
         plainRows: true
         model: drafts
         onRowActivated: i => test.opened = test.opened.concat([drafts.get(i).entryKey])
@@ -37,6 +38,7 @@ Item {
               then: () => {
                   const row = list.listView.itemAtIndex(0)
                   check(drafts.count === 3, "hide only the proven server mirror")
+                  check(!row.checkAvailable && !row.checkVisible, "draft rows keep their sender column without an inactive selection box")
                   check(drafts.get(0).serverMessage === 6 && drafts.get(2).accountId === 2,
                         "keep the foreign revision and the matching id from the other account")
                   check(drafts.replyThreads[9] === true && row.status === "draft", "draft status on the list and reply thread")
@@ -58,6 +60,41 @@ Item {
                   check(drafts.count === 1, "wait for the rest of the server page before displaying older local drafts")
                   drafts.hasOlderServerDrafts = false
                   check(drafts.count === 2 && drafts.get(1).draftId === "example", "the local draft follows its newer server draft")
+                  Format.now = Date.UTC(2026, 10, 12, 12)
+                  const starts = Format.mailDayStarts
+                  drafts.scope = -1
+                  drafts.local = [{id: "today", account: 1, thread: -1, kind: "new", updated: starts[0] + 1,
+                                   to: [], subject: "Today's draft", snippet: ""}]
+                  drafts.server = [test.server(6, 1, "yesterday", starts[1] + 1), test.server(7, 2, "earlier", starts[3] - 1)]
+                  check(drafts.entries.map(row => row.group).join() === "today,yesterday,earlier", "local and server drafts use the mail date boundaries")
+                  check(drafts.groups.map(group => group.key + ":" + group.count).join() === "today:1,yesterday:1,earlier:1", "draft group counts follow the merged rows")
+              } },
+            { what: "switch to regular mail", then: () => {
+                list.plainRows = false
+                list.model = threads
+            } },
+            { what: "pool regular mail rows", until: () => threads.threadCount >= 16 && list.listView.itemAtIndex(0) !== null,
+              then: () => list.listView.positionViewAtEnd() },
+            { what: "the last mail row shows", until: () => list.listView.itemAtIndex(threads.threadCount - 1) !== null,
+              then: () => {
+                  list.plainRows = true
+                  list.model = drafts
+                  list.listView.positionViewAtBeginning()
+              } },
+            { what: "draft previews replace pooled mail roles", until: () => list.listView.itemAtIndex(0) !== null,
+              then: () => {
+                  const row = list.listView.itemAtIndex(0)
+                  check(row.subject === drafts.get(0).subject && row.from === drafts.get(0).from,
+                        "switching to Drafts replaces the pooled mailbox text")
+                  list.plainRows = false
+                  list.model = threads
+                  list.listView.positionViewAtBeginning()
+              } },
+            { what: "regular mail replaces draft roles", until: () => list.listView.itemAtIndex(0) !== null,
+              then: () => {
+                  const row = list.listView.itemAtIndex(0)
+                  check(row.from === "Lina Haddad" && row.subject === "Flight change for Friday",
+                        "switching back from Drafts restores the mailbox text")
               } },
         ]
     }

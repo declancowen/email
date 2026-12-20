@@ -81,6 +81,7 @@ T.Control {
     // downloading | offline | failed | busy | deleted. The card shows the snippet and a line
     // about the body in place of `bodyComponent`.
     property string bodyState: ""
+    property string forwardBlocked: ""
     // downloading: the size after the slow line ("1.2 MB of 4.0 MB", no-break spaces); empty
     // when it is not known.
     property string bodyProgress: ""
@@ -868,6 +869,8 @@ T.Control {
                         }
                         IconButton {
                             objectName: "messageForwardButton"
+                            enabled: root.forwardBlocked === ""
+                            tooltip: root.forwardBlocked
                             visible: !root.readOnly && !root.draft
                             size: "sm"
                             iconSize: 18

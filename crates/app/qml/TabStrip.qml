@@ -14,6 +14,12 @@ Item {
     property var location: null
     readonly property alias count: tabs.count
     property int current: 0
+    readonly property int minimumTabWidth: 96
+    readonly property real widthBesideNewTab: Math.max(0, width - addTab.implicitWidth - strip.spacing)
+    readonly property bool tabsOverflow: count * minimumTabWidth + Math.max(0, count - 1) * tabRow.spacing
+        > widthBesideNewTab
+    readonly property real availableTabWidth: Math.max(0, widthBesideNewTab
+        - (tabsOverflow ? overflowArrows.implicitWidth + strip.spacing : 0))
 
     signal placeRequested(string kind, var location)
 
@@ -86,14 +92,16 @@ Item {
     }
 
     function revealCurrent() {
+        tabRow.forceLayout()
         const activeTab = tabItems.itemAt(current)
         if (!activeTab) return
         const end = activeTab.x + activeTab.width - tabViewport.width
-        tabViewport.contentX = Math.max(0, Math.min(activeTab.x, Math.max(end, tabViewport.contentX)))
+        tabViewport.scrollTo(Math.min(activeTab.x, Math.max(end, tabViewport.contentX)))
     }
     onCurrentChanged: Qt.callLater(revealCurrent)
 
-    RowLayout {
+    Row {
+        id: strip
         anchors.fill: parent
         spacing: 4
         Accessible.role: Accessible.PageTabList
@@ -101,14 +109,26 @@ Item {
 
         Flickable {
             id: tabViewport
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.maximumWidth: tabRow.width
+            objectName: "tabViewport"
+            width: Math.min(tabRow.width, root.availableTabWidth)
+            height: parent.height
             contentWidth: tabRow.width
             contentHeight: height
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             flickableDirection: Flickable.HorizontalFlick
+            readonly property real endX: Math.max(0, contentWidth - width)
+
+            function scrollTo(position) {
+                const next = Math.max(0, Math.min(position, endX))
+                if (next === contentX) return
+                cancelFlick()
+                contentX = next
+            }
+            function scrollBy(direction) {
+                scrollTo(contentX + direction * Math.max(1, Math.round(width * 0.8)))
+            }
+            onEndXChanged: if (contentX > endX) scrollTo(endX)
             onWidthChanged: Qt.callLater(root.revealCurrent)
 
             Row {
@@ -125,8 +145,8 @@ Item {
                         required property string title
                         required property string glyph
                         readonly property bool shown: index === root.current
-                        width: Math.max(96, Math.min(208, Math.floor(
-                            (root.width - addTab.width - tabItems.count * tabRow.spacing) / tabItems.count)))
+                        width: Math.max(root.minimumTabWidth, Math.min(208, Math.floor(
+                            (root.availableTabWidth - (root.count - 1) * tabRow.spacing) / root.count)))
                         height: tabRow.height
                         hoverEnabled: true
                         focusPolicy: Qt.TabFocus
@@ -180,12 +200,37 @@ Item {
         IconButton {
             id: addTab
             objectName: "newTab"
+            anchors.verticalCenter: parent.verticalCenter
             size: "sm"
             onNav: true
             icon.name: "plus"
             text: qsTr("New tab")
             onClicked: root.newTab()
         }
-        Item { Layout.fillWidth: true }
+        Row {
+            id: overflowArrows
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.tabsOverflow
+            spacing: strip.spacing
+
+            IconButton {
+                objectName: "scrollTabsLeft"
+                size: "sm"
+                onNav: true
+                icon.name: "chevron-left"
+                text: qsTr("Scroll to earlier tabs")
+                enabled: tabViewport.contentX > 0
+                onClicked: tabViewport.scrollBy(-1)
+            }
+            IconButton {
+                objectName: "scrollTabsRight"
+                size: "sm"
+                onNav: true
+                icon.name: "chevron-right"
+                text: qsTr("Scroll to later tabs")
+                enabled: tabViewport.contentX < tabViewport.endX
+                onClicked: tabViewport.scrollBy(1)
+            }
+        }
     }
 }

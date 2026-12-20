@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Templates as T
 import Hyperbox.Ui
 
-// A new message (C), as a 640 px sheet over the app: the ComposeForm in a modal popup.
+// A new message (C): the ComposeForm in a modal sheet, centred or in the bottom-right corner.
 //     ComposeSheet {
 //         accounts: [{ name: "Gmail", address: "sam@example.com", tone: 1 }]
 //         fromAddress: "sam@example.com"
@@ -20,6 +20,13 @@ import Hyperbox.Ui
 // close it with no motion of its own, and its dim comes and goes at once.
 T.Popup {
     id: control
+
+    property string placement: "center"
+    property bool expanded: false
+    readonly property bool inCorner: placement === "bottomRight" && !expanded
+    readonly property int edgeInset: expanded || inCorner ? Theme.space4 : 0
+    readonly property real windowWidth: parent ? parent.width : 640
+    readonly property real windowHeight: parent ? parent.height : 800
 
     property alias title: form.title
     property alias modes: form.modes
@@ -130,12 +137,13 @@ T.Popup {
         quiet = false
     }
 
-    // .hb-sheet: 640 px wide, at most the window's width; centered, 96 px from the top (the Compose
-    // artboard). A modal places itself (docs/adr/0003).
+    // A regular centred sheet keeps its header room. The corner and expanded sheet keep an
+    // inset from the window edges. Resizing keeps the same form and the editor's focus.
     parent: T.Overlay.overlay
-    x: Math.round(((parent ? parent.width : 0) - width) / 2)
-    y: 96
-    width: Math.min(640, parent ? parent.width : 640)
+    width: Math.min(expanded ? 840 : 640, Math.max(0, windowWidth - 2 * edgeInset))
+    x: Math.round(inCorner ? windowWidth - width - edgeInset : (windowWidth - width) / 2)
+    y: Math.round(Math.max(0, inCorner ? windowHeight - height - edgeInset
+        : expanded ? (windowHeight - height) / 2 : Math.min(96, windowHeight - height - Theme.space4)))
     implicitHeight: implicitContentHeight
     padding: 0
     modal: true
@@ -146,7 +154,10 @@ T.Popup {
 
     contentItem: ComposeForm {
         id: form
-        roomHeight: control.parent ? control.parent.height : 800
+        roomHeight: control.windowHeight
+        canExpand: true
+        expanded: control.expanded
+        onExpandClicked: control.expanded = !control.expanded
         onCloseClicked: control.close()
     }
 

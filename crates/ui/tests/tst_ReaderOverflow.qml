@@ -21,6 +21,8 @@ Item {
             account: "Work"
             address: "someone.with.a.long.address@example.com"
             folders: ["Inbox", "Clients", "North region", "Invoices 2026"]
+            messageCount: 3
+            attachmentCount: 1
         }
         ReplyDraftLine {
             id: line
@@ -42,13 +44,16 @@ Item {
         id: driver
         steps: [
             { what: "laid out", then: () => {
-                  const badges = test.all(header, i => i instanceof Badge && i.visible)
+                  const badges = test.all(header, i => i.objectName === "threadLabelPill" && i.visible)
                   test.check(badges.length === 4, "every folder shows, got " + badges.length)
                   for (const b of badges) {
                       const right = b.mapToItem(header, b.width, 0).x
-                      test.check(right <= header.width + 0.5, `${b.text} ends inside the header: ${right} > ${header.width}`)
+                      test.check(right <= header.width + 0.5, `${b.name} ends inside the header: ${right} > ${header.width}`)
                   }
                   test.check(badges.some(b => b.y > 0), "the folders that do not fit go on to a next line, under the account")
+                  const counts = test.all(header, i => ["threadMessageCount", "threadAttachmentCount"].includes(i.objectName))
+                  test.check(counts.length === 2 && counts.every(count => count.parent === badges[0].parent),
+                             "message and attachment counts share the label row")
                   const trash = test.all(line, i => i instanceof IconButton && i.visible)[0]
                   const end = trash.mapToItem(line, trash.width, 0).x
                   test.check(end <= line.width - line.rightPadding + 0.5, `the trash button stays in the line: ${end} > ${line.width}`)

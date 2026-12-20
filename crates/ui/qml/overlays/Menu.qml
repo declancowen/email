@@ -14,6 +14,7 @@ import Hyperbox.Ui
 //     }
 //     menu.popup()              // at the pointer
 //     menu.popupFromKeyboard()  // Menu key, Shift F10: the first item is current
+//     menu.popupWithin(pane, point) // inside a pane, with the point in its coordinates
 // Up and Down move the current item and wrap; Home and End go to the first and last item. Disabled
 // items stay reachable, so their reason shows; titles, notes and separators are skipped. Enter or
 // Space triggers the current item. An item's own key (E, V, #) runs it: menus have no type-ahead.
@@ -21,6 +22,45 @@ import Hyperbox.Ui
 // and "Keyboard shortcuts  ?".
 T.Menu {
     id: control
+
+    property Item boundsItem: null
+    readonly property int boundsInset: Theme.space2
+    property point boundedPoint
+    property bool opensAbove: false
+
+    function popupWithin(pane, point, above = false) {
+        if (!pane?.visible || pane.width <= boundsInset * 2 || pane.height <= boundsInset * 2) return
+        parent = pane
+        boundedPoint = point
+        opensAbove = above
+        boundsItem = pane
+        open()
+    }
+
+    Binding on popupType {
+        when: control.boundsItem !== null
+        value: T.Popup.Item
+    }
+    Binding on width {
+        when: control.boundsItem !== null
+        value: Math.min(control.implicitWidth, Math.max(0, (control.boundsItem?.width ?? 0) - 2 * control.boundsInset))
+    }
+    Binding on height {
+        when: control.boundsItem !== null
+        value: Math.min(control.implicitHeight, Math.max(0, (control.boundsItem?.height ?? 0) - 2 * control.boundsInset))
+    }
+    Binding on x {
+        when: control.boundsItem !== null
+        value: Math.max(control.boundsInset, Math.min(
+            (control.boundsItem?.width ?? 0) - control.boundsInset - control.width,
+            control.boundedPoint.x - (control.opensAbove ? control.width : 0)))
+    }
+    Binding on y {
+        when: control.boundsItem !== null
+        value: Math.max(control.boundsInset, Math.min(
+            (control.boundsItem?.height ?? 0) - control.boundsInset - control.height,
+            control.boundedPoint.y - (control.opensAbove ? control.height + Theme.space2 : 0)))
+    }
 
     // The current item came from the keyboard: it shows the tick. A pointer move clears it.
     property bool keyboardCurrent: false
@@ -39,9 +79,11 @@ T.Menu {
         return out
     }
     function makeCurrent(index) {
+        const item = itemAt(index)
+        if (!item) return
         keyboardCurrent = true
         currentIndex = index
-        const item = itemAt(index)
+        if (boundsItem && list.interactive) list.positionViewAtIndex(index, ListView.Contain)
         if (item.enabled)
             item.forceActiveFocus(Qt.TabFocusReason)
         else
@@ -70,6 +112,7 @@ T.Menu {
 
     onAboutToShow: {
         keyboardCurrent = false
+        if (boundsItem) list.positionViewAtBeginning()
         list.forceActiveFocus()
     }
 
@@ -81,12 +124,23 @@ T.Menu {
         model: control.contentModel
         currentIndex: control.currentIndex
         focus: true
-        // Scrolls only when the menu is taller than the window.
-        interactive: Window.window ? contentHeight + control.topPadding + control.bottomPadding > Window.window.height : false
+        // Bounded menus scroll inside the source pane. Other menus keep the window limit.
+        interactive: control.boundsItem ? contentHeight > height
+            : Window.window ? contentHeight + control.topPadding + control.bottomPadding > Window.window.height : false
         clip: interactive
         boundsBehavior: Flickable.StopAtBounds
         // .hb-menu: transform-origin top left. The list and the card move as one.
         transformOrigin: Item.TopLeft
+
+        WheelScroller {
+            id: overflowWheel
+            flickable: list
+            enabled: control.boundsItem !== null && list.interactive
+        }
+        T.ScrollBar.vertical: ScrollBar {
+            visible: control.boundsItem !== null && list.interactive && size < 1
+            scrolling: overflowWheel.scrolling
+        }
 
         // Over disabled items too, which get no hover of their own.
         HoverHandler { id: pointer }

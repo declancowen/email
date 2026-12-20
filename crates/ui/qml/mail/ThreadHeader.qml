@@ -27,8 +27,8 @@ ColumnLayout {
     // The subject line: ReaderPane shows the subject in its toolbar once this has scrolled away.
     readonly property alias title: subjectLine
 
-    spacing: Theme.space1
-    Layout.bottomMargin: Theme.space3
+    spacing: Theme.space3
+    Layout.bottomMargin: Theme.space2
 
     RowLayout {
         Layout.fillWidth: true
@@ -58,16 +58,14 @@ ColumnLayout {
     Label {
         visible: text !== ""
         Layout.fillWidth: true
-        Layout.topMargin: Theme.space1
-        Layout.bottomMargin: Theme.space1
         style: Theme.text.body
         color: Theme.fgMuted
         wrapMode: Text.Wrap
         text: root.summary.trim()
     }
     Flow {
+        objectName: "threadAccountMetadata"
         visible: root.account !== "" || root.address !== "" || root.noReply
-            || root.messageCount > 0 || root.attachmentCount > 0
         Layout.fillWidth: true
         spacing: Theme.space2
         Meta {
@@ -93,7 +91,23 @@ ColumnLayout {
                 text: qsTr("No reply yet")
             }
         }
+    }
+
+    // Labels and message counts share a line below the account details, wrapping when needed.
+    Flow {
+        objectName: "threadLabelMetadata"
+        visible: root.folders.length > 0 || root.messageCount > 0 || root.attachmentCount > 0
+        Layout.fillWidth: true
+        spacing: Theme.space2
+        Repeater {
+            model: root.folders
+            delegate: LabelPill {
+                required property string modelData
+                name: modelData
+            }
+        }
         Meta {
+            objectName: "threadMessageCount"
             visible: root.messageCount > 0
             Label {
                 anchors.verticalCenter: parent.verticalCenter
@@ -103,6 +117,7 @@ ColumnLayout {
             }
         }
         Meta {
+            objectName: "threadAttachmentCount"
             visible: root.attachmentCount > 0
             Row {
                 anchors.verticalCenter: parent.verticalCenter
@@ -123,20 +138,6 @@ ColumnLayout {
         }
     }
 
-    // Keep all the thread's labels below the account details, wrapping when needed.
-    Flow {
-        visible: root.folders.length > 0
-        Layout.fillWidth: true
-        spacing: Theme.space2
-        Repeater {
-            model: root.folders
-            delegate: LabelPill {
-                required property string modelData
-                name: modelData
-            }
-        }
-    }
-
     // One cell of the meta line: 24 px tall, its content on the middle line.
     component Meta: Item {
         default property alias content: box.data
@@ -149,6 +150,7 @@ ColumnLayout {
     // At most 160 px wide (max-w-[160px]); a longer name is cut.
     component LabelPill: Item {
         id: pill
+        objectName: "threadLabelPill"
         property string name
         readonly property var labelTheme: Format.labelTheme(name)
         readonly property bool dark: Theme.island.hslLightness < 0.5

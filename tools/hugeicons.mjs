@@ -7,6 +7,7 @@
 // Then `cargo run -p hyperbox-tokens --bin hyperbox-gen-theme` makes Icons.qml.
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 // Kit name → Hugeicons name (the file name without "Icon").
 const MAP = {
@@ -69,10 +70,10 @@ function toPath(tag, a) {
 
 const pkg = process.argv[2];
 if (!pkg) throw new Error("usage: node tools/hugeicons.mjs <@hugeicons/core-free-icons folder>");
-const esm = path.join(pkg, "dist", "esm");
+const esm = path.resolve(pkg, "dist", "esm");
 const lines = [];
 for (const [name, huge] of Object.entries(MAP)) {
-  const { default: nodes } = await import(path.join(esm, `${huge}Icon.js`));
+  const { default: nodes } = await import(pathToFileURL(path.join(esm, `${huge}Icon.js`)).href);
   const paths = nodes.map(([tag, attrs]) => toPath(tag, attrs));
   lines.push(`  ${JSON.stringify(name).replace(/"/g, "'")}: [${paths.map((p) => `'${p}'`).join(", ")}],`);
 }

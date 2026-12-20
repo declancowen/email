@@ -115,12 +115,25 @@ Item {
         menu.close()
         picker.close()
     }
+    function menuPlacement(anchor, x, y, fromSelectionBar = false) {
+        const list = shell.listPane
+        const reader = shell.readerArea
+        // A selection bar lives in the window overlay, outside its logical pane's item tree.
+        let pane = fromSelectionBar ? (list?.visible ? list : reader) : null
+        for (let item = anchor; item && !pane; item = item.parent)
+            if (item === list || item === reader) pane = item
+        if (!pane && anchor)
+            pane = [reader, list].find(item => item?.visible && item.contains(anchor.mapToItem(item, x, y)))
+        pane = pane ?? actions.parent
+        // Keep the click in the pane's coordinates. The row can be reused before the reply arrives.
+        return { pane, point: anchor ? anchor.mapToItem(pane, x, y) : Qt.point(x, y) }
+    }
     // `bulk`: act on the selection whatever `id` is (the bar, its keys, the palette).
     // `via`: the path the person took, for the usage count ("shortcut", "toolbar", "palette", "row_swipe"…).
     function request(id, kind, anchor, x, y, keyboard, command, bulk = false, above = false, via = "shortcut") {
         if (id < 0) return
         const ids = bulk || selected.includes(id) ? selected.slice() : [id]
-        pending = { id, ids, kind, point: anchor ? anchor.mapToItem(actions, x, y) : Qt.point(0, 0),
+        pending = { id, ids, kind, placement: kind === "menu" ? menuPlacement(anchor, x, y, above) : null,
                     keyboard, command, above, via, data: {} }
         for (const item of ids) MailService.requestThreadMenu(item)
     }
@@ -165,7 +178,7 @@ Item {
                 actions.menuVia = req.via
                 if (!req.above && actions.shell.workspaceTabsAvailable)
                     items.unshift(actions.action("newTab", qsTr("Open in new tab"), "external"))
-                actions.show(items, req.point, req.keyboard, req.above)
+                actions.show(items, req.placement, req.keyboard, req.above)
             } else {
                 const match = items.find(a => a.id === req.command || (actions.eitherOf[req.command] ?? []).includes(a.id))
                 if (match?.reason) actions.shell.refuse(match)
@@ -183,9 +196,10 @@ Item {
         targets = []
         const items = pageItems(page).concat(messageItems(m))
         if (shell.workspaceTabsAvailable) items.unshift(action("newTab", qsTr("Open in new tab"), "external"))
-        show(items, anchor.mapToItem(actions, x, y), keyboard)
+        show(items, menuPlacement(anchor, x, y), keyboard)
     }
-    function show(items, point, keyboard, above = false) {
+    function show(items, placement, keyboard, above = false) {
+        if (!placement?.pane?.visible) return
         while (menu.count) menu.removeItem(menu.itemAt(menu.count - 1))
         for (const entry of items) {
             const item = entry.separator ? divider.createObject(menu.contentItem)
@@ -193,11 +207,7 @@ Item {
                 : choice.createObject(menu.contentItem, {entry})
             menu.addItem(item)
         }
-        menu.popup(actions, point.x, point.y)
-        if (above) {
-            menu.x = point.x - menu.width
-            menu.y = point.y - menu.height - Theme.space2
-        }
+        menu.popupWithin(placement.pane, placement.point, above)
         if (keyboard && menu.navigable().length) menu.makeCurrent(menu.navigable()[0])
     }
     function sourceFolder(c) {

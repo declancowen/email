@@ -26,6 +26,7 @@ Item {
     // The newest Message of the open thread (-1: none) and its Account's address.
     property bool menusOpen: false
     property bool workspaceActive: true
+    property string composePlacement: "center"
     property bool sheetSuspended: false
     property Item suspendedFocus
     function suspendWorkspace() {
@@ -519,9 +520,7 @@ Item {
     function forward() {
         const target = keyTarget()
         if (target === -1) return
-        const blocked = forwardBlocked(target)
-        if (blocked) notify(blocked)
-        else open("forward", target)
+        open("forward", target)
     }
     // A mailto: link in a mail (RFC 6068): a new message to its addresses, with its Cc, Bcc,
     // subject and body.
@@ -671,12 +670,14 @@ Item {
     }
 
     // A reply or a forward of a message starts.
-    signal answering()
+    signal answering(real message)
     // `link`: a mailto: link's { cc, bcc, subject, body } for a new message. `selection`: the
     // text selected in the reader, which a new reply quotes alone.
     function open(kind, msg, address = "", link = null, selection = "", via = "button") {
+        const blocked = kind === "forward" ? forwardBlocked(msg) : ""
+        if (blocked) { notify(blocked); return }
         if (kind === "new") Analytics.count("compose", via)
-        else answering()
+        else answering(msg)
         // The thread's box holds a reply on its way to the Outbox: R and F wait for it.
         if (kind !== "new" && replyState && sends.submitting(replyState.key) && inThread(msg)) return
         if (kind !== "new" && replyState && inThread(msg)) {
@@ -774,9 +775,11 @@ Item {
         }
         // Another message while the sheet holds one: the one there moves to its own window, as
         // Gmail keeps each open draft on screen. An empty one just goes.
-        if (sheetState && sheetState.draftId !== state.draftId && !empty(sheetFields(false)))
+        const sameDraft = sheetState?.draftId === state.draftId
+        if (sheetState && !sameDraft && !empty(sheetFields(false)))
             popOut(sheet, false)
         if (sheetState) sheetWriter.flush()
+        if (!sameDraft) sheet.expanded = restoringSend && state.sheetExpanded === true
         hydrating = true
         sheetState = state
         sheetState = state = hydrate(sheet, state)
@@ -1266,7 +1269,8 @@ Item {
         // The keys go to the reader while the reply is on its way: Z takes it back, J and K go on.
         // Before the box goes inert, which keeps the keys it has.
         if (host === replyEditor && inlineEditing) forceActiveFocus()
-        const r = sends.begin(state, options, origin, slotOf(host), undoMs)
+        const sendState = host === sheet ? Object.assign({}, state, { sheetExpanded: sheet.expanded }) : state
+        const r = sends.begin(sendState, options, origin, slotOf(host), undoMs)
         // After the checks no click or key pressed Send: its press plays now.
         stage?.press(r, !!options.checked)
         Composer.send(state.key, JSON.stringify({
@@ -2469,6 +2473,7 @@ Item {
 
     ComposeSheet {
         id: sheet
+        placement: flow.composePlacement
 
         readonly property var sender: flow.sheetState ? flow.account(flow.sheetState.account) : null
 

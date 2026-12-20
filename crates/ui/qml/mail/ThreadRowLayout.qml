@@ -7,19 +7,23 @@ import Hyperbox.Ui
 T.ItemDelegate {
     id: row
     property string density: "compact"
+    property bool previews: true
     readonly property bool comfortable: density === "comfortable"
     readonly property int rowHeight: comfortable ? Theme.rowComfortable : Theme.rowCompact
     property alias leadItems: leadCell.data
     property Component avatarComponent
     property alias senderItems: senderCell.data
     property alias subjectItems: line.data
+    property alias previewItems: previewCell.data
     property alias metaItems: metaCell.data
     readonly property alias subjectCellWidth: line.width
 
-    // .hb-thread: grid-template-columns 14px 20px 112px minmax(0, 1fr) auto; column-gap 8px.
+    // Compact columns use the list width so each row starts its preview at the same position.
     // .hb-thread--comfortable: 14px 32px minmax(0, 1fr) auto; column-gap 10px.
     readonly property int leadWidth: 14
-    readonly property int senderWidth: 112
+    readonly property int senderWidth: Math.max(112, Math.min(160, Math.round(width * 0.16)))
+    readonly property int subjectWidth: Math.max(152, Math.min(320, Math.round(width * 0.27)))
+    readonly property bool separatePreview: previews && width >= 640
     readonly property int avatarSize: comfortable ? 32 : 20
     readonly property int timeWidth: 38
 
@@ -32,7 +36,7 @@ T.ItemDelegate {
     rightPadding: rightInset + 8
     topPadding: 0
     bottomPadding: 0
-    spacing: comfortable ? 10 : 8
+    spacing: comfortable ? 10 : 12
     contentItem: RowLayout {
         spacing: row.spacing
 
@@ -55,18 +59,19 @@ T.ItemDelegate {
             sourceComponent: row.avatarComponent
         }
 
-        // Sender, then subject and snippet: side by side (compact) or stacked 2 px apart (comfortable).
+        // Compact rows use columns. Comfortable rows stack the sender over the subject line.
         GridLayout {
             Layout.fillWidth: true
             Layout.fillHeight: false
             Layout.minimumWidth: 0
-            columns: row.comfortable ? 1 : 2
+            columns: row.comfortable ? (row.separatePreview ? 2 : 1) : row.separatePreview ? 3 : 2
             columnSpacing: row.spacing
             rowSpacing: 2
 
             // The name (cut with an ellipsis) and the message count, 6 px apart.
             RowLayout {
                 id: senderCell
+                Layout.columnSpan: row.comfortable && row.separatePreview ? 2 : 1
                 Layout.fillWidth: row.comfortable
                 Layout.preferredWidth: row.comfortable ? -1 : row.senderWidth
                 Layout.minimumWidth: row.comfortable ? 0 : row.senderWidth
@@ -76,14 +81,24 @@ T.ItemDelegate {
                 spacing: 0
             }
 
-            // Status, subject and snippet: one line whose overflow is hidden.
+            // Status, subject and count share this column. It fills the remaining space in a
+            // narrow list, where there is no preview column.
             RowLayout {
                 id: line
 
-                Layout.fillWidth: true
+                Layout.fillWidth: !row.separatePreview
                 Layout.fillHeight: false
-                Layout.minimumWidth: 0
+                Layout.minimumWidth: row.separatePreview ? row.subjectWidth : 0
+                Layout.preferredWidth: row.separatePreview ? row.subjectWidth : -1
+                Layout.maximumWidth: row.separatePreview ? row.subjectWidth : Number.POSITIVE_INFINITY
                 spacing: 0
+            }
+
+            RowLayout {
+                id: previewCell
+                visible: row.separatePreview
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
             }
         }
 

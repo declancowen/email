@@ -97,7 +97,7 @@ Item {
 
     // Apply the mailbox's view; a new grouping keeps the cursor row where it is on screen.
     readonly property string display: group + "|" + only.join(",")
-    onDisplayChanged: apply()
+    onDisplayChanged: Qt.callLater(apply)
     Component.onCompleted: {
         dayStarts()
         apply()
@@ -120,16 +120,11 @@ Item {
     // The starts of today, yesterday, this week and last week, in the local calendar; weeks
     // start on the locale's first day (Monday in most). Again when the day changes.
     function dayStarts() {
-        const now = new Date(Format.now ?? Format.clockMs)
-        const day = (offset) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset).getTime() / 1000
-        const back = (now.getDay() - (Format.locale.firstDayOfWeek % 7) + 7) % 7
-        model.setDayStarts(day(0), day(1), day(back), day(back + 7))
+        model.setDayStarts(...Format.mailDayStarts)
     }
     Connections {
         target: Format
-        function onClockMsChanged() { options.dayStarts() }
-        function onNowChanged() { options.dayStarts() }
-        function onLocaleChanged() { options.dayStarts() }
+        function onMailDayStartsChanged() { options.dayStarts() }
     }
 
     // Filter motion (README "Motion") runs while the new rows arrive.
