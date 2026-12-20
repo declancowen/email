@@ -136,7 +136,7 @@ Window {
         // Another theme for the light version; empty: the same theme.
         property string themeLight: ""
         // classic | islands | inverted
-        property string layout: "classic"
+        property string layout: "islands"
         // compact | comfortable
         property string density: "compact"
         // How lists with more than one account show each thread's account: bar | dot | icon.

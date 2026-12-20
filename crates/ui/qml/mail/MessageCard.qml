@@ -6,8 +6,8 @@ import Hyperbox.Ui
 
 // One message of a thread. Collapsed: sender, one line, time; click to expand. Open: the header
 // with sender, recipients, time, Reply and More, then the body: a `bodyComponent` (the app's mail
-// page, plain text and HTML alike: docs/adr/0015). `reply`: the reply box (or its draft line) joined to the bottom
-// of the card, under a 1px line (InlineReply README).
+// page, plain text and HTML alike: docs/adr/0015). `reply`: the reply box (or its draft line) in its own
+// bubble under the card, `replyGap` below it (the cowen thread: a reply is never part of the message).
 T.Control {
     id: root
 
@@ -421,8 +421,9 @@ T.Control {
     implicitWidth: implicitContentWidth
     implicitHeight: Math.round(headerInset + header.implicitHeight + spaceBelowHeader + replySpace)
 
-    // .hb-msg__reply: 18px under the body, a 1px line, then the box to the card's bottom edge.
-    readonly property real replyTarget: hasReply ? 1 + replyColumn.implicitHeight : 0
+    // The reply's bubble: `replyGap` under the card (the reader's gap between cards), then the box.
+    readonly property int replyGap: 6
+    readonly property real replyTarget: hasReply ? replyGap + replyColumn.implicitHeight : 0
     // The height when the running motions end, for a reader that scrolls in the same motion.
     readonly property real finalHeight: Math.round(headerInset + header.implicitHeight + naturalSpace + replyTarget)
     property real replySpace: 0
@@ -610,6 +611,10 @@ T.Control {
         Rings {
             rings: [{ width: 1, color: Theme.accentSolid }]
             radius: Theme.radiusLg
+            anchors.fill: undefined
+            x: 0; width: parent.width
+            y: parent.height - root.replySpace + root.replyGap
+            height: Math.max(0, root.replySpace - root.replyGap)
             opacity: root.replyFocus ? 1 : 0
             visible: opacity > 0 && !root.replyRingOut
             Behavior on opacity {
@@ -646,8 +651,10 @@ T.Control {
                 Component.onCompleted: start()
             }
         }
+        // The message's bubble, and under it the reply's own (`replyGap` apart).
         Surface {
-            anchors.fill: parent
+            anchors { top: parent.top; left: parent.left; right: parent.right }
+            height: parent.height - root.replySpace
             visible: !root.surfaceMoving
             level: root.draft ? null : Theme.shadow.card
             radius: Theme.radiusLg
@@ -661,10 +668,21 @@ T.Control {
                 }
             }
         }
+        Surface {
+            x: 0; width: parent.width
+            y: parent.height - root.replySpace + root.replyGap
+            height: Math.max(0, root.replySpace - root.replyGap)
+            visible: !root.surfaceMoving && height > 0
+            opacity: root.replyOpacity
+            level: Theme.shadow.card
+            radius: Theme.radiusLg
+            color: Theme.surfaceCard
+        }
         // A draft is not in the conversation yet: no shadow, a 1px line-strong ring inside.
         Rectangle {
             visible: root.draft
-            anchors.fill: parent
+            anchors { top: parent.top; left: parent.left; right: parent.right }
+            height: parent.height - root.replySpace
             radius: Theme.radiusLg
             color: "transparent"
             border.width: 1
@@ -931,13 +949,14 @@ T.Control {
         ColumnLayout {
             id: replyColumn
             anchors {
-                top: bodyLoader.bottom; topMargin: 18
+                top: bodyLoader.bottom; topMargin: 18 + root.replyGap
                 left: parent.left; right: parent.right
             }
             visible: root.hasReply || replyClose.running
             opacity: root.replyOpacity
             spacing: 0
-            Separator {}
+            // The slot's first child: a box that went to another card leaves only this one.
+            Item {}
         }
     }
 
