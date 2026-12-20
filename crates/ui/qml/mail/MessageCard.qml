@@ -129,6 +129,7 @@ T.Control {
     signal collapseClicked()
     signal replyClicked()
     signal replyAllClicked()
+    signal forwardClicked()
     signal editDraftClicked()
     signal discardDraftClicked()
     signal moreClicked(Item anchor)
@@ -422,7 +423,7 @@ T.Control {
     implicitHeight: Math.round(headerInset + header.implicitHeight + spaceBelowHeader + replySpace)
 
     // The reply's bubble: `replyGap` under the card (the reader's gap between cards), then the box.
-    readonly property int replyGap: 6
+    readonly property int replyGap: 16
     readonly property real replyTarget: hasReply ? replyGap + replyColumn.implicitHeight : 0
     // The height when the running motions end, for a reader that scrolls in the same motion.
     readonly property real finalHeight: Math.round(headerInset + header.implicitHeight + naturalSpace + replyTarget)
@@ -841,6 +842,16 @@ T.Control {
                             text: qsTr("Discard draft")
                             onClicked: root.discardDraftClicked()
                         }
+                        // The cowen order: Reply all, Reply, Forward, then More.
+                        IconButton {
+                            visible: !root.readOnly && !root.draft && root.canReplyAll
+                            size: "sm"
+                            onCard: true
+                            icon.name: "reply-all"
+                            text: qsTr("Reply all")
+                            kbd: Keymap.hint(root.replyAllFirst ? "mail.reply" : "mail.replyAll")
+                            onClicked: root.replyAllClicked()
+                        }
                         IconButton {
                             id: replyButton
                             objectName: "messageReplyButton"
@@ -854,13 +865,14 @@ T.Control {
                             onClicked: root.replyClicked()
                         }
                         IconButton {
-                            visible: !root.readOnly && !root.draft && root.canReplyAll
+                            objectName: "messageForwardButton"
+                            visible: !root.readOnly && !root.draft
                             size: "sm"
                             onCard: true
-                            icon.name: "reply-all"
-                            text: qsTr("Reply all")
-                            kbd: Keymap.hint(root.replyAllFirst ? "mail.reply" : "mail.replyAll")
-                            onClicked: root.replyAllClicked()
+                            icon.name: "forward"
+                            text: qsTr("Forward")
+                            kbd: Keymap.hint("mail.forward")
+                            onClicked: root.forwardClicked()
                         }
                         IconButton {
                             visible: !root.readOnly && !root.draft

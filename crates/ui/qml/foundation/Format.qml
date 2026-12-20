@@ -142,4 +142,39 @@ QtObject {
     function startOfDay(date) {
         return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
     }
+
+    // A label's icon and color (the cowen labels): a known name (or the last part of a nested
+    // one, "Work/Finance") has its own; any other a tag in a color that its name picks.
+    readonly property var _labelThemes: ({
+        blocked: { icon: "prohibit", l: 0.564, c: 0.117, h: 25 },
+        bookings: { icon: "calendar-check", l: 0.570, c: 0.089, h: 263 },
+        cowen: { icon: "building-2", l: 0.554, c: 0.041, h: 257 },
+        devops: { icon: "terminal", l: 0.586, c: 0.084, h: 302 },
+        finance: { icon: "landmark", l: 0.604, c: 0.069, h: 157 },
+        gmail: { icon: "mail", l: 0.654, c: 0.084, h: 84 },
+        invoices: { icon: "receipt", l: 0.598, c: 0.063, h: 187 },
+        medical: { icon: "first-aid", l: 0.601, c: 0.098, h: 354 },
+        orders: { icon: "package", l: 0.625, c: 0.090, h: 59 },
+        property: { icon: "house", l: 0.599, c: 0.083, h: 130 },
+        receipt: { icon: "receipt", l: 0.580, c: 0.056, h: 215 },
+        receipts: { icon: "receipt", l: 0.580, c: 0.056, h: 215 },
+        stays: { icon: "bed", l: 0.561, c: 0.088, h: 279 },
+        travel: { icon: "plane", l: 0.578, c: 0.065, h: 241 },
+        wedding: { icon: "heart", l: 0.595, c: 0.106, h: 324 },
+        promotions: { icon: "tag", l: 0.625, c: 0.090, h: 59 },
+        social: { icon: "users", l: 0.570, c: 0.089, h: 263 },
+        updates: { icon: "bell", l: 0.598, c: 0.063, h: 187 },
+        forums: { icon: "people", l: 0.586, c: 0.084, h: 302 },
+    })
+    readonly property var _labelHues: [[0.554, 0.041, 257], [0.570, 0.089, 263], [0.604, 0.069, 157], [0.625, 0.090, 59],
+        [0.586, 0.084, 302], [0.598, 0.063, 187], [0.601, 0.098, 354], [0.578, 0.065, 241]]
+    function labelTheme(name) {
+        const key = (name ?? "").trim().toLowerCase()
+        const known = _labelThemes[key] ?? _labelThemes[key.split("/").pop()]
+        if (known) return { icon: known.icon, color: Oklch.color(known.l, known.c, known.h) }
+        let hash = 0
+        for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) | 0
+        const hue = _labelHues[Math.abs(hash) % _labelHues.length]
+        return { icon: "tag", color: Oklch.color(hue[0], hue[1], hue[2]) }
+    }
 }

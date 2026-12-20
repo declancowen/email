@@ -64,6 +64,9 @@ T.Control {
     // The list's ground: the island color on islands (one color for every island).
     readonly property color ground: island ? Theme.island : Theme.surface
     property string backIcon: "chevron-left"
+    property string backKbd: "Esc"
+    // The macOS window buttons' room above the title, while the list is the window's first pane.
+    property real topRoom: 0
     signal backClicked()
     property bool refreshAvailable: false
     property bool refreshing: false
@@ -214,15 +217,14 @@ T.Control {
     // The resize handle reaches 4 px over the reader: draw the list above it.
     z: resizable ? 1 : 0
     padding: 0
-    rightPadding: island ? 0 : 1 // .hb-listpane: border-right 1px
+    rightPadding: 1 // .hb-listpane: border-right 1px
     Accessible.role: Accessible.Pane
     Accessible.name: title
 
+    // Islands: the frame's card is the ground, and the line divides the list from the reader.
     background: Rectangle {
-        color: root.ground
-        radius: root.island ? Theme.radiusMd : 0
+        color: root.island ? "transparent" : root.ground
         Separator {
-            visible: !root.island
             vertical: true
             anchors { top: parent.top; bottom: parent.bottom; right: parent.right }
         }
@@ -248,7 +250,7 @@ T.Control {
         ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: false
-            Layout.topMargin: 14
+            Layout.topMargin: 14 + root.topRoom
             Layout.bottomMargin: 10
             Layout.leftMargin: 12
             Layout.rightMargin: 12
@@ -302,7 +304,7 @@ T.Control {
                         size: "sm"
                         icon.name: root.backIcon
                         text: root.back || qsTr("Back")
-                        kbd: "Esc"
+                        kbd: root.backKbd
                         onClicked: root.backClicked()
                     }
                     // In a narrow row the count gives up its width first: the title keeps at least

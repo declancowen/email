@@ -36,18 +36,34 @@ T.Pane {
     // The narrow window's first page (S10): the panel fills the space beside the rail.
     property bool fill: false
     property bool contextEnabled: true
-    // Islands: the panel is an island on the chrome, `islandGap` from the edges.
-    readonly property bool island: Theme.islands
-    readonly property int islandGap: island ? 6 : 0
+    // The panel sits on the window's ground (cowen): never an island of its own.
+    readonly property bool island: false
+    readonly property int islandGap: 0
 
     // The account the panel shows, or null for all accounts.
     readonly property var account: single ? accounts[0] : accounts.find(a => a.id === selectedAccount) ?? null
     // Kept for the shell's menu check: the folders are in the panel now, with no menu.
     readonly property bool folderMenuOpen: false
 
+    // The macOS window buttons' room at the panel's top (the panel is at the window's left edge).
+    property real buttonsRoom: 0
+    // The app on screen: Calendar, else Mail; Settings is open.
+    property bool calendar: false
+    property bool settingsCurrent: false
+    // An update waits for the person: a dot on More, and its words for the tooltip.
+    property string moreNote: ""
+
     signal composeClicked()
     signal mailboxActivated(real account, string key, string folder)
     signal accountToggled(int index, bool open)
+    // The account choice (the cowen header): -1 for all accounts, else an index in `accounts`.
+    signal scopeRequested(int index)
+    signal collapseRequested()
+    signal searchRequested()
+    signal calendarRequested()
+    signal settingsRequested()
+    signal addAccountRequested()
+    signal moreRequested(Item button)
 
     // The mailbox list's one Tab stop takes the focus (F6), else Compose.
     function focusCurrent(reason = Qt.TabFocusReason) {
@@ -72,7 +88,7 @@ T.Pane {
             color: root.island ? Theme.island : Theme.navGround
         }
         Separator {
-            visible: !root.island && !root.fill
+            visible: !Theme.islands && !root.fill
             vertical: true
             anchors { top: parent.top; bottom: parent.bottom; right: parent.right }
         }
@@ -119,40 +135,74 @@ T.Pane {
         }
     }
 
-    // .hb-sidebar__label: padding 14px 10px 4px, 500 12px/16px, fg-subtle.
-    component SectionLabel: Label {
-        Layout.leftMargin: 10
-        Layout.topMargin: 14
-        Layout.bottomMargin: 4
-        style: Theme.text.labelSm
-        color: Theme.fgSubtle
+    // The cowen mailbox icons: Drafts is a mail being written.
+    function iconOf(row) { return row.key === "drafts" ? "mail-edit" : row.icon }
+    // The cowen sidebar's sections: the mailboxes you read, the labels, the other mail.
+    readonly property var viewKeys: ["inbox", "starred"]
+
+    // A section (the cowen sidebar): a caret and its title (12 px, 500, fg-subtle), its rows under
+    // it; a click folds it.
+    component Section: ColumnLayout {
+        id: section
+        property string title
+        property bool open: true
+        default property alias rows: sectionRows.data
+        Layout.fillWidth: true
+        Layout.bottomMargin: 12
+        spacing: 4
+        T.AbstractButton {
+            id: sectionHead
+            Layout.fillWidth: true
+            implicitHeight: 20
+            leftPadding: 8
+            hoverEnabled: true
+            focusPolicy: Qt.NoFocus
+            onClicked: section.open = !section.open
+            Accessible.name: section.title
+            contentItem: RowLayout {
+                spacing: 4
+                Icon {
+                    name: section.open ? "chevron-down" : "chevron-right"
+                    size: 10
+                    color: sectionHead.hovered ? Theme.fg : Theme.fgSubtle
+                }
+                Label {
+                    Layout.fillWidth: true
+                    style: Theme.text.labelSm
+                    color: sectionHead.hovered ? Theme.fg : Theme.fgSubtle
+                    text: section.title
+                }
+            }
+        }
+        ColumnLayout {
+            id: sectionRows
+            visible: section.open
+            Layout.fillWidth: true
+            spacing: 2
+        }
     }
 
-    // One account's mailboxes, then its folders (S3, S4).
+    // One account's mailboxes (S3): those of `keys`, or every mailbox not in `except`.
     component AccountRows: ColumnLayout {
         id: group
         required property var accountData
-        readonly property var rows: accountData?.rows ?? []
-        readonly property var folders: rows.filter(row => row.folder !== "")
+        property var keys: null
+        property var except: []
         Layout.fillWidth: true
-        spacing: 1
+        spacing: 2
 
         Repeater {
-            model: group.rows.filter(row => row.folder === "")
+            model: (group.accountData?.rows ?? []).filter(row => row.folder === ""
+                && (group.keys ? group.keys.includes(row.key) : !group.except.includes(row.key)))
             delegate: Entry {
                 required property var modelData
-                icon.name: modelData.icon
+                icon.name: root.iconOf(modelData)
                 text: modelData.label
                 count: modelData.key === "inbox" && !group.accountData.health ? group.accountData.new ?? 0 : 0
                 current: root.isSelected(group.accountData.id, modelData.key, "")
                 onClicked: root.mailboxActivated(group.accountData.id, modelData.key, "")
             }
         }
-        SectionLabel {
-            visible: group.folders.length > 0
-            text: qsTr("Folders")
-        }
-        FolderRows { accountData: group.accountData }
     }
 
     // An account's folders, nested by path depth (Gmail categories first, as the store lists them).
@@ -167,10 +217,10 @@ T.Pane {
             model: (folderRows.accountData?.rows ?? []).filter(row => row.folder !== "")
             delegate: Entry {
                 required property var modelData
-                icon.name: modelData.icon
+                label: modelData.folder
                 text: modelData.label
                 depth: Math.min(modelData.depth, 2)
-                leftPadding: folderRows.grouped ? 22 + 24 * depth : [10, 30, 50][depth]
+                leftPadding: folderRows.grouped ? 22 + 20 * depth : [8, 24, 40][depth]
                 unread: modelData.count > 0
                 current: root.isSelected(folderRows.accountData.id, "", modelData.folder)
                 onClicked: root.mailboxActivated(folderRows.accountData.id, "", modelData.folder)
@@ -189,76 +239,157 @@ T.Pane {
         opacity: root.island ? 1 : Theme.navOpacity
         spacing: 0
 
-        // The header names the account choice: "All accounts" and the accounts, or the account and
-        // its address (its problem in place of the address).
-        ColumnLayout {
+        // The cowen header (48 px, 12 px in, under the window buttons' room): the account (its
+        // mark, its name and address; a click lists the accounts), then Collapse and Compose.
+        RowLayout {
             Layout.fillWidth: true
-            Layout.leftMargin: 18
-            Layout.rightMargin: 18 + root.islandGap
-            Layout.topMargin: (14 + root.islandGap) * root.headerReveal
-            Layout.preferredHeight: implicitHeight * root.headerReveal
-            clip: root.headerReveal < 1
-            spacing: 0
-            RowLayout {
-                Layout.fillWidth: true
-                opacity: root.titleHidden ? 0 : 1
-                spacing: 8
-                AccountMark {
-                    id: panelMark
-                    visible: root.account !== null && !root.single
-                    tone: root.account?.tone ?? 1
-                    glyph: (root.account?.letter ?? "") !== ""
-                    iconPath: root.account?.iconPath ?? ""
-                    letter: root.account?.letter ?? ""
-                    avatar: root.account?.avatar ?? ""
-                }
-                Label {
-                    id: panelTitle
-                    objectName: "panelTitle"
-                    Layout.fillWidth: true
-                    style: Theme.text.subtitle
-                    elide: Text.ElideRight
-                    text: root.account ? root.account.name : qsTr("All accounts")
-                }
-            }
-            Label {
-                Layout.fillWidth: true
-                opacity: root.headerReveal
-                style: Theme.text.caption
-                color: root.account?.health ? Theme.danger : Theme.fgSubtle
-                elide: Text.ElideRight
-                text: root.account ? (root.account.health ? root.account.healthText : root.account.address ?? "")
-                    : root.accounts.map(a => a.name).join(", ")
-            }
-        }
-
-        Button {
-            id: compose
-            Layout.fillWidth: !root.fill
-            Layout.preferredWidth: root.fill ? Math.min(320, root.availableWidth - 16 - root.islandGap) : -1
             Layout.leftMargin: 8
-            Layout.rightMargin: 8 + root.islandGap
-            Layout.topMargin: 10
-            // 4 px here and 4 px inside the scroll: the first row's focus ring (4 px outside the
-            // row) must not touch the scroll's clip.
-            Layout.bottomMargin: 4
-            enabled: root.contextEnabled
-            variant: "primary"
-            leading: true
-            icon.name: "pencil"
-            text: qsTr("Compose")
-            kbd: Keymap.hint("mail.compose")
-            onClicked: root.composeClicked()
+            Layout.rightMargin: 12
+            Layout.topMargin: root.buttonsRoom * root.headerReveal
+            Layout.preferredHeight: 48 * root.headerReveal
+            clip: root.headerReveal < 1
+            spacing: 2
+            T.AbstractButton {
+                id: accountButton
+                objectName: "sidebarAccount"
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                Layout.rightMargin: 6
+                implicitHeight: 40
+                leftPadding: 4
+                rightPadding: 4
+                hoverEnabled: true
+                enabled: root.contextEnabled && !root.single
+                opacity: root.titleHidden ? 0 : 1
+                Accessible.name: qsTr("Account: %1").arg(panelTitle.text)
+                onClicked: accountMenu.popup(accountButton, 0, accountButton.height + 4)
+                background: Rectangle {
+                    radius: Theme.radiusMd
+                    color: accountButton.down ? Theme.navPressed : accountButton.hovered ? Theme.navHover : "transparent"
+                    FocusRing { visible: accountButton.visualFocus; radius: Theme.radiusMd }
+                }
+                contentItem: RowLayout {
+                    spacing: 12
+                    AccountMark {
+                        id: panelMark
+                        visible: root.account !== null
+                        tone: root.account?.tone ?? 1
+                        glyph: (root.account?.letter ?? "") !== ""
+                        iconPath: root.account?.iconPath ?? ""
+                        letter: root.account?.letter ?? ""
+                        avatar: root.account?.avatar ?? ""
+                    }
+                    Rectangle {
+                        visible: root.account === null
+                        implicitWidth: 28
+                        implicitHeight: 28
+                        radius: 14
+                        color: Theme.surfaceRaised
+                        border.color: Theme.line
+                        Icon { anchors.centerIn: parent; name: "layers"; size: 14; color: Theme.fg }
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        spacing: 0
+                        Label {
+                            id: panelTitle
+                            objectName: "panelTitle"
+                            Layout.fillWidth: true
+                            style: Theme.text.labelSm
+                            font.weight: 600
+                            color: Theme.fg
+                            elide: Text.ElideRight
+                            text: root.account ? root.account.name : qsTr("All accounts")
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            style: Theme.text.caption
+                            font.pixelSize: 11
+                            color: root.account?.health ? Theme.danger : Theme.fgSubtle
+                            elide: Text.ElideRight
+                            text: root.account ? (root.account.health ? root.account.healthText : root.account.address ?? "")
+                                : root.accounts.map(a => a.name).join(", ")
+                        }
+                    }
+                }
+            }
+            IconButton {
+                objectName: "sidebarCollapse"
+                visible: !root.fill
+                size: "sm"
+                onNav: true
+                icon.name: "chevrons-left"
+                text: qsTr("Collapse sidebar")
+                kbd: Keymap.hint("workspace.toggleSidebar")
+                onClicked: root.collapseRequested()
+            }
+            IconButton {
+                id: compose
+                objectName: "sidebarCompose"
+                size: "sm"
+                onNav: true
+                outlined: true
+                enabled: root.contextEnabled
+                icon.name: "pencil"
+                text: qsTr("Compose")
+                kbd: Keymap.hint("mail.compose")
+                onClicked: root.composeClicked()
+            }
         }
 
-        // .hb-sidebar__scroll: padding 0 8px 8px, gap 1px, with a 24 px fade at its bottom edge.
+        // Search, under Compose: a nav row that opens the list's search field.
+        SidebarItem {
+            objectName: "sidebarSearch"
+            Layout.fillWidth: true
+            Layout.leftMargin: 8
+            Layout.rightMargin: 8
+            Layout.topMargin: 4
+            Layout.bottomMargin: 8
+            enabled: root.contextEnabled
+            onIsland: root.island
+            icon.name: "search"
+            text: qsTr("Search")
+            tip: qsTr("Search mail")
+            tipKbd: Keymap.hint("workspace.search")
+            onClicked: root.searchRequested()
+        }
+
+        Menu {
+            id: accountMenu
+            objectName: "sidebarAccountMenu"
+            MenuItem {
+                text: qsTr("All accounts")
+                icon.name: "layers"
+                onTriggered: root.scopeRequested(-1)
+            }
+            Instantiator {
+                model: root.accounts
+                delegate: MenuItem {
+                    required property var modelData
+                    required property int index
+                    text: modelData.name
+                    account: modelData.tone
+                    meta: modelData.address ?? ""
+                    onTriggered: root.scopeRequested(index)
+                }
+                onObjectAdded: (index, object) => accountMenu.insertItem(index + 1, object)
+                onObjectRemoved: (index, object) => accountMenu.removeItem(object)
+            }
+            MenuSeparator {}
+            MenuItem {
+                text: qsTr("Add account")
+                icon.name: "plus"
+                onTriggered: root.addAccountRequested()
+            }
+        }
+
+        // .hb-sidebar__scroll: padding 0 8px 8px, with a 24 px fade at its bottom edge.
         Flickable {
             id: scroll
             enabled: root.contextEnabled
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.bottomMargin: root.islandGap
-            Layout.rightMargin: root.islandGap
             contentHeight: column.implicitHeight + 16
             clip: true
             boundsBehavior: Flickable.StopAtBounds
@@ -283,88 +414,144 @@ T.Pane {
             ColumnLayout {
                 id: column
                 anchors { top: parent.top; left: parent.left; right: parent.right; topMargin: 4; leftMargin: 8; rightMargin: 8 }
-                spacing: 1
+                spacing: 0
 
-                // All accounts: the Unified Inbox and the mailboxes that span accounts.
-                Repeater {
-                    model: root.account ? [] : [
-                        { key: "inbox", label: qsTr("Unified Inbox"), icon: "inbox", count: root.unified },
-                        { key: "starred", label: qsTr("Starred"), icon: "star", count: 0 },
-                        { key: "sent", label: qsTr("Sent"), icon: "send", count: 0 },
-                        { key: "drafts", label: qsTr("Drafts"), icon: "file", count: 0 }
-                    ].concat(root.outbox.count > 0 ? [{ key: "outbox", label: qsTr("Outbox"), icon: "clock", count: root.outbox.count, danger: root.outbox.failed }] : [])
-                     .concat(root.outbox.scheduled > 0 ? [{ key: "scheduled", label: qsTr("Scheduled"), icon: "calendar", count: root.outbox.scheduled }] : [])
-                    delegate: Entry {
-                        required property var modelData
-                        icon.name: modelData.icon
-                        text: modelData.label
-                        count: modelData.count
-                        countDanger: modelData.danger ?? false
-                        current: root.isSelected(-1, modelData.key, "")
-                        onClicked: root.mailboxActivated(-1, modelData.key, "")
-                    }
-                }
-
-                // One account (chosen in the rail, or the only one): its mailboxes and folders,
-                // then the Outbox while it has mail.
-                AccountRows {
-                    visible: root.account !== null
-                    accountData: root.account
-                }
-                Entry {
-                    visible: root.account !== null && root.outbox.count > 0
-                    icon.name: "clock"
-                    text: qsTr("Outbox")
-                    count: root.outbox.count
-                    countDanger: root.outbox.failed
-                    current: root.selectedKey === "outbox"
-                    onClicked: root.mailboxActivated(root.selectedAccount, "outbox", "")
-                }
-                Entry {
-                    visible: root.account !== null && (root.outbox.scheduled ?? 0) > 0
-                    icon.name: "calendar"
-                    text: qsTr("Scheduled")
-                    count: root.outbox.scheduled ?? 0
-                    current: root.selectedKey === "scheduled"
-                    onClicked: root.mailboxActivated(root.selectedAccount, "scheduled", "")
-                }
-
-                // All accounts: each account's folders in a group that opens and closes (S11).
-                SectionLabel {
-                    visible: !root.account && root.accounts.some(a => a.rows.some(row => row.folder !== ""))
-                    text: qsTr("Folders")
-                }
-                // A count, not the accounts: the shell builds `accounts` again on each toggle and
-                // each new mail, and a list model would make every group again, in its end state,
-                // with no motion.
-                Repeater {
-                    id: groups
-                    model: root.account ? 0 : root.accounts.length
-                    delegate: SidebarGroup {
-                        id: accountGroup
-                        required property int index
-                        readonly property var modelData: root.accounts[index] ?? { rows: [] }
-                        readonly property var folders: modelData.rows.filter(row => row.folder !== "")
-                        visible: folders.length > 0
-                        previous: index > 0 ? groups.itemAt(index - 1) : null
-                        flickable: scroll
-                        onIsland: root.island
-                        animate: root.visible
-                        text: modelData.name
-                        tone: modelData.tone
-                        iconPath: modelData.iconPath ?? ""
-                        letter: modelData.letter ?? ""
-                        avatar: modelData.avatar ?? ""
-                        open: modelData.open ?? false
-                        // The Inbox is not under the head, so no mail counts twice.
-                        // A folder that is not counted has -1.
-                        count: folders.reduce((n, row) => n + Math.max(0, row.count), 0)
-                        onToggled: (open, all) => {
-                            if (!all) return root.accountToggled(index, open)
-                            for (let i = 0; i < root.accounts.length; i++) root.accountToggled(i, open)
+                Section {
+                    title: qsTr("Views")
+                    // All accounts: the Unified Inbox and Starred, across the accounts.
+                    Repeater {
+                        model: root.account ? [] : [
+                            { key: "inbox", label: qsTr("Unified Inbox"), icon: "inbox", count: root.unified },
+                            { key: "starred", label: qsTr("Starred"), icon: "star", count: 0 }
+                        ]
+                        delegate: Entry {
+                            required property var modelData
+                            icon.name: modelData.icon
+                            text: modelData.label
+                            count: modelData.count
+                            current: root.isSelected(-1, modelData.key, "")
+                            onClicked: root.mailboxActivated(-1, modelData.key, "")
                         }
-                        sourceComponent: FolderRows { accountData: accountGroup.modelData; grouped: true }
                     }
+                    // One account: its Inbox and Starred.
+                    AccountRows {
+                        visible: root.account !== null
+                        accountData: root.account
+                        keys: root.viewKeys
+                    }
+                }
+
+                Section {
+                    title: qsTr("Labels")
+                    visible: root.account ? (root.account.rows ?? []).some(row => row.folder !== "")
+                        : root.accounts.some(a => a.rows.some(row => row.folder !== ""))
+                    // One account: its labels (folders), nested by path.
+                    FolderRows {
+                        visible: root.account !== null
+                        accountData: root.account
+                    }
+                    // All accounts: each account's labels in a group that opens and closes (S11).
+                    // A count, not the accounts: the shell builds `accounts` again on each toggle and
+                    // each new mail, and a list model would make every group again, in its end state,
+                    // with no motion.
+                    Repeater {
+                        id: groups
+                        model: root.account ? 0 : root.accounts.length
+                        delegate: SidebarGroup {
+                            id: accountGroup
+                            required property int index
+                            readonly property var modelData: root.accounts[index] ?? { rows: [] }
+                            readonly property var folders: modelData.rows.filter(row => row.folder !== "")
+                            visible: folders.length > 0
+                            previous: index > 0 ? groups.itemAt(index - 1) : null
+                            flickable: scroll
+                            onIsland: root.island
+                            animate: root.visible
+                            text: modelData.name
+                            tone: modelData.tone
+                            iconPath: modelData.iconPath ?? ""
+                            letter: modelData.letter ?? ""
+                            avatar: modelData.avatar ?? ""
+                            open: modelData.open ?? false
+                            // The Inbox is not under the head, so no mail counts twice.
+                            // A folder that is not counted has -1.
+                            count: folders.reduce((n, row) => n + Math.max(0, row.count), 0)
+                            onToggled: (open, all) => {
+                                if (!all) return root.accountToggled(index, open)
+                                for (let i = 0; i < root.accounts.length; i++) root.accountToggled(i, open)
+                            }
+                            sourceComponent: FolderRows { accountData: accountGroup.modelData; grouped: true }
+                        }
+                    }
+                }
+
+                Section {
+                    title: qsTr("Mail")
+                    // All accounts: Sent and Drafts across the accounts.
+                    Repeater {
+                        model: root.account ? [] : [
+                            { key: "drafts", label: qsTr("Drafts"), icon: "mail-edit", count: 0 },
+                            { key: "sent", label: qsTr("Sent"), icon: "send", count: 0 }
+                        ]
+                        delegate: Entry {
+                            required property var modelData
+                            icon.name: modelData.icon
+                            text: modelData.label
+                            count: modelData.count
+                            current: root.isSelected(-1, modelData.key, "")
+                            onClicked: root.mailboxActivated(-1, modelData.key, "")
+                        }
+                    }
+                    // One account: Drafts, Sent, Archive, Spam, Trash.
+                    AccountRows {
+                        visible: root.account !== null
+                        accountData: root.account
+                        except: root.viewKeys
+                    }
+                    // The Outbox while it has mail, Scheduled while mail waits for its time.
+                    Entry {
+                        visible: root.outbox.count > 0
+                        icon.name: "clock"
+                        text: qsTr("Outbox")
+                        count: root.outbox.count
+                        countDanger: root.outbox.failed
+                        current: root.selectedKey === "outbox"
+                        onClicked: root.mailboxActivated(root.account ? root.selectedAccount : -1, "outbox", "")
+                    }
+                    Entry {
+                        visible: (root.outbox.scheduled ?? 0) > 0
+                        icon.name: "calendar"
+                        text: qsTr("Scheduled")
+                        count: root.outbox.scheduled ?? 0
+                        current: root.selectedKey === "scheduled"
+                        onClicked: root.mailboxActivated(root.account ? root.selectedAccount : -1, "scheduled", "")
+                    }
+                }
+
+                // The other apps and the app's own pages, where the rail had them.
+                Entry {
+                    objectName: "sidebarCalendar"
+                    icon.name: "calendar"
+                    text: qsTr("Calendar")
+                    current: root.calendar
+                    tip: ""
+                    kbd: Keymap.hint("app.goCalendar")
+                    onClicked: root.calendarRequested()
+                }
+                Entry {
+                    objectName: "sidebarSettings"
+                    icon.name: "settings"
+                    text: qsTr("Settings")
+                    current: root.settingsCurrent
+                    kbd: Keymap.hint("app.settings")
+                    onClicked: root.settingsRequested()
+                }
+                Entry {
+                    id: moreEntry
+                    objectName: "sidebarMore"
+                    icon.name: "more"
+                    text: root.moreNote !== "" ? qsTr("More · %1").arg(root.moreNote) : qsTr("More")
+                    onClicked: root.moreRequested(moreEntry)
                 }
             }
         }

@@ -806,9 +806,10 @@ Window {
         // The app rail (sidebar.md direction B): one rail for mail, calendar and settings, so it
         // never moves; the page beside it shows the app for the account chosen in it.
         readonly property Item page: window.displayingCalendar ? calendar.item : shell.item
-        // The window buttons keep the rail on every page: its top is their room.
+        // Mail has no rail: its sidebar holds the accounts, Calendar, Settings and More. The
+        // calendar and the settings keep it as their way back to the mail.
         readonly property bool railShown: window.mailReady && !!shell.item
-            && (chrome.buttonsInset > 0 || window.settingsOpen || (page?.railShown ?? true))
+            && (window.settingsOpen || window.displayingCalendar && (chrome.buttonsInset > 0 || (page?.railShown ?? true)))
         readonly property real pageLeft: railShown ? Theme.railWidth : 0
         AppRail {
             id: windowRail
@@ -863,6 +864,7 @@ Window {
                 updates: updateFlow
                 windowHandlesClose: true
                 appRail: windowRail
+                buttonsRoom: stage.railShown ? 0 : chrome.buttonsInset
                 frameWidth: stage.width - themeEditor.dockWidth
                 workspaceActive: !window.displayingCalendar && !window.settingsOpen && !window.adding
                 calendarPending: window.calendarPending

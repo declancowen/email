@@ -935,6 +935,7 @@ ColumnLayout {
             replyAllFirst: root.replyAllFirst
             onReplyClicked: root.composeRequested("reply", messageId)
             onReplyAllClicked: root.composeRequested("replyAll", messageId)
+            onForwardClicked: root.composeRequested("forward", messageId)
             onEditDraftClicked: root.draftEditRequested(message)
             onDiscardDraftClicked: root.draftDiscardRequested(message)
             replying: messageId === root.replyMessage

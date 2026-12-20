@@ -94,7 +94,6 @@ T.Control {
     // Draws the focused look without input, for the gallery: focus.
     property string forceState: ""
 
-    readonly property bool hasModes: canReplyAll || canReplyList || canForward
     readonly property bool showFocus: body.activeFocus || fields.activeRow.input.activeFocus || forceState === "focus" || focusHeld
     // The body, to focus it when the reply opens.
     readonly property alias editor: body
@@ -212,17 +211,6 @@ T.Control {
         acceptedButtons: Qt.AllButtons
     }
 
-    component ModeSwitch: Segmented {
-        label: qsTr("Reply mode")
-        options: [{ value: "reply", label: qsTr("Reply") }].concat(
-            root.canReplyAll ? [{ value: "replyAll", label: qsTr("Reply all") }] : [],
-            root.canReplyList ? [{ value: "replyList", label: qsTr("Reply to list") }] : [],
-            root.canForward ? [{ value: "forward", label: qsTr("Forward"), disabled: root.forwardOffline && root.mode !== "forward",
-                                 reason: qsTr("Connect to the internet to forward this message.") }] : [])
-        value: root.mode
-        onActivated: v => root.mode = v
-    }
-
     // Esc: the drop target first, then the reply closes.
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Escape && dropTarget.active)
@@ -251,18 +239,29 @@ T.Control {
     contentItem: ColumnLayout {
         spacing: 0
 
-        // The From line: the same columns as To under it.
-        ComposeField {
-            visible: root.showFrom
+        // The cowen reply header: what the box does (the button that opened it decides: Reply,
+        // Reply all, Forward) and from which address, then Close.
+        RowLayout {
             Layout.fillWidth: true
-            label: qsTr("From")
-            labelFor: fromSelect.trigger
-            labelWidth: fields.labelWidth
-            leftPadding: 18
-            rightPadding: 12
-
+            Layout.preferredHeight: 48
+            Layout.leftMargin: 16
+            Layout.rightMargin: 10
+            spacing: 10
+            Icon {
+                name: "pencil"
+                size: 18
+                color: Theme.fgSubtle
+            }
+            Label {
+                style: Theme.text.control
+                font.weight: 500
+                color: Theme.fg
+                text: (root.mode === "forward" ? qsTr("Forward") : root.mode === "replyAll" ? qsTr("Reply all")
+                       : root.mode === "replyList" ? qsTr("Reply to list") : qsTr("Reply")) + " " + qsTr("from")
+            }
             Select {
                 id: fromSelect
+                visible: root.showFrom
                 variant: "inline"
                 label: qsTr("From")
                 // Room for a name and its address.
@@ -271,16 +270,33 @@ T.Control {
                 value: root.fromAddress
                 onActivated: address => { if (address !== root.fromAddress) root.fromChanged(address) }
             }
+            Label {
+                visible: !root.showFrom
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                style: Theme.text.control
+                font.weight: 500
+                color: Theme.fg
+                elide: Text.ElideRight
+                text: root.fromAddress
+            }
+            Item { Layout.fillWidth: root.showFrom }
+            IconButton {
+                objectName: "replyClose"
+                size: "sm"
+                onCard: true
+                icon.name: "x"
+                text: qsTr("Close reply")
+                onClicked: root.closeRequested()
+            }
         }
+        Separator {}
         RecipientFields {
             id: fields
             Layout.fillWidth: true
             inline: true
-            labelWidth: root.showFrom ? 40 : 28
+            labelWidth: 28
             recipients: root.recipients
-            trailing: ModeSwitch { visible: root.hasModes && !root.narrow }
-            showBelowTo: root.hasModes && root.narrow
-            belowTo: ModeSwitch {}
             onRecipientEntered: (text, field) => root.recipientEntered(text, field)
             onRecipientRemoved: index => root.recipientRemoved(index)
             onSuggestionAccepted: (index, field) => root.suggestionAccepted(index, field)
@@ -314,7 +330,7 @@ T.Control {
                 // given, so it cannot also set the implicit width. The height follows contentHeight, as
                 // the Qt styles do; implicitContentHeight gave a polish loop.
                 implicitWidth: leftPadding + rightPadding
-                implicitHeight: Math.max(root.mode === "forward" && length === 0 ? 52 : 72, Math.round(contentHeight + topPadding + bottomPadding))
+                implicitHeight: Math.max(160, Math.round(contentHeight + topPadding + bottomPadding))
                 placeholderText: root.mode === "forward" ? qsTr("Add a message") : ""
 
                 Label {
@@ -493,14 +509,40 @@ T.Control {
             Layout.topMargin: 4
         }
 
-        // .hb-reply__foot: height 48px, padding 0 10px 0 12px, gap 2px.
+        // The cowen reply foot: Send and the draft's status on the left, the tools on the right.
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: false
-            Layout.preferredHeight: 48
-            Layout.leftMargin: 12
+            Layout.preferredHeight: 56
+            Layout.leftMargin: 16
             Layout.rightMargin: 10
             spacing: 2
+            SendButton {
+                id: sendButton
+                canSend: root.canSend && root.sendReason === ""
+                reason: root.sendReason
+                sending: root.sending
+                canSendLater: root.canSendLater
+                canArchive: root.canSendAndArchive
+                onSendClicked: root.send()
+                onSendLaterChosen: when => root.send(when)
+                onSendAndArchiveClicked: root.send(null, true)
+            }
+            // .hb-reply__status: 400 12px/16px, fg-subtle (danger when saving failed), margin 0 8px 0 4px.
+            Label {
+                Layout.leftMargin: 10
+                Layout.rightMargin: 8
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                Layout.maximumWidth: Math.ceil(implicitWidth)
+                style: Theme.text.caption
+                color: root.statusError ? Theme.danger : Theme.fgSubtle
+                elide: Text.ElideRight
+                text: root.status
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
+            }
+            Item { Layout.fillWidth: true }
             IconButton {
                 visible: root.canAttach
                 size: "sm"
@@ -544,33 +586,6 @@ T.Control {
                 icon.name: "more"
                 text: qsTr("More")
                 onClicked: root.moreClicked(replyMore)
-            }
-            // .hb-reply__status: 400 12px/16px, fg-subtle (danger when saving failed), margin 0 8px 0 4px.
-            Label {
-                Layout.leftMargin: 4
-                Layout.rightMargin: 8
-                Layout.fillWidth: true
-                Layout.minimumWidth: 0
-                Layout.maximumWidth: Math.ceil(implicitWidth)
-                style: Theme.text.caption
-                color: root.statusError ? Theme.danger : Theme.fgSubtle
-                elide: Text.ElideRight
-                text: root.status
-                Accessible.role: Accessible.StaticText
-                Accessible.name: text
-            }
-            Item { Layout.fillWidth: true }
-            SendButton {
-                id: sendButton
-                Layout.leftMargin: 8
-                canSend: root.canSend && root.sendReason === ""
-                reason: root.sendReason
-                sending: root.sending
-                canSendLater: root.canSendLater
-                canArchive: root.canSendAndArchive
-                onSendClicked: root.send()
-                onSendLaterChosen: when => root.send(when)
-                onSendAndArchiveClicked: root.send(null, true)
             }
         }
     }

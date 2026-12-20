@@ -11,9 +11,10 @@ import Hyperbox.Ui
 AppFrame {
     id: root
 
-    // Islands: the list and the reader are islands on the chrome, beside the sidebar.
+    // Islands: the list and the reader share one card on the chrome, beside the sidebar.
     islands: Theme.islands && !compact
     island: [pane, addedPane, summaryPane].find(p => p.visible) ?? null
+    cardStart: list
 
     readonly property alias readerActions: actions
     readonly property alias messageStack: stack
@@ -57,6 +58,8 @@ AppFrame {
     property Item previousWorkspaceFocus
     // The app rail in Main.qml: the shell moves the focus to it (F6, L, back from Settings).
     property Item appRail: null
+    // The macOS window buttons' room at the top of the window's first pane.
+    property real buttonsRoom: 0
     // The rail shows beside the shell, except on a narrow window's list and thread pages (S10).
     readonly property bool railShown: !compact || page === 0
     // The rail's sidebar button: "Collapse sidebar" while the panel shows.
@@ -476,7 +479,11 @@ AppFrame {
         list.currentIndex = to
         inbox.checkRange(from, to)
     }
-    KeyAction { action: "workspace.search"; enabled: root.mailKeys; onActivated: list.search.input.forceActiveFocus() }
+    KeyAction { action: "workspace.search"; enabled: root.mailKeys; onActivated: root.focusSearch() }
+    function focusSearch(reason = Qt.ShortcutFocusReason) {
+        if (compact) showPage(1, reason)
+        list.search.input.forceActiveFocus(reason)
+    }
     KeyAction { action: "workspace.next"; enabled: root.mailKeys; onActivated: root.next() }
     KeyAction { action: "workspace.previous"; enabled: root.mailKeys; onActivated: root.previous() }
 
@@ -961,11 +968,9 @@ AppFrame {
     // window's list page. -1 elsewhere.
     readonly property real cornerActionsCenter: compact && page === 1 ? list.y + list.actionsCenter : -1
     readonly property bool docked: widthClass === "expanded"
-    // Under rail-width + list-width-min + reader-width-min (1048 px), plus sidebar-width while the
-    // sidebar docks open (1288 px), the list and the reader may go to their tight widths, and the
-    // reader padding to 24 px. The docked sidebar counts: width-expanded (1212 px) leaves out the
-    // rail, and from there to 1288 px the reader ran past the window's edge.
-    readonly property bool tight: frameWidth < Theme.railWidth + (docked && sidebarExpanded ? Theme.sidebarWidth : 0) + Theme.listWidthMin + Theme.readerWidthMin
+    // Under list-width-min + reader-width-min, plus sidebar-width while the sidebar docks open, the
+    // list and the reader may go to their tight widths, and the reader padding to 24 px.
+    readonly property bool tight: frameWidth < (docked && sidebarExpanded ? Theme.sidebarWidth : 0) + Theme.listWidthMin + Theme.readerWidthMin
     readonly property real readerMinimumWidth: compact ? 0 : tight ? Theme.readerWidthTight : Theme.readerWidthMin
     readonly property real windowMinimumWidth: Theme.widthCompact
 
@@ -1386,6 +1391,14 @@ AppFrame {
                 // The header gives up its space as the account name flies to the list.
                 headerReveal: root.docked && root.scopeFlightNeeded ? dockMotion.progress : 1
                 titleHidden: scopeFlight.visible
+                buttonsRoom: root.buttonsRoom
+                onScopeRequested: index => root.chooseAccount(index)
+                onCollapseRequested: root.toggleSidebar(Qt.MouseFocusReason)
+                onSearchRequested: root.focusSearch(Qt.MouseFocusReason)
+                onCalendarRequested: root.calendarRequested(Qt.MouseFocusReason)
+                onSettingsRequested: root.openSettings(Qt.MouseFocusReason)
+                onAddAccountRequested: root.addAccount()
+                onMoreRequested: button => root.openGlobalMore(button, null)
                 onComposeClicked: root.compose.newMessage("sidebar")
                 onMailboxActivated: (account, key, folderName) => {
                     root.go(account, key, folderName)
@@ -1555,6 +1568,14 @@ AppFrame {
                 selectedFolder: root.folder
                 unified: root.newTotal
                 outbox: root.sidebarOutbox
+                buttonsRoom: root.buttonsRoom
+                onScopeRequested: index => { overlay.finishChoice(); root.chooseAccount(index) }
+                onCollapseRequested: root.toggleSidebar(Qt.MouseFocusReason)
+                onSearchRequested: { overlay.finishChoice(); root.focusSearch(Qt.MouseFocusReason) }
+                onCalendarRequested: { overlay.finishChoice(); root.calendarRequested(Qt.MouseFocusReason) }
+                onSettingsRequested: { overlay.finishChoice(); root.openSettings(Qt.MouseFocusReason) }
+                onAddAccountRequested: { overlay.finishChoice(); root.addAccount() }
+                onMoreRequested: button => root.openGlobalMore(button, null)
                 onComposeClicked: { overlay.finishChoice(); root.compose.newMessage("sidebar") }
                 onMailboxActivated: (account, key, folderName) => { overlay.finishChoice(); root.go(account, key, folderName) }
                 onAccountToggled: (index, open) => root.setOpen(root.nav.accounts[index].id, open)
@@ -1710,16 +1731,21 @@ AppFrame {
         island: root.islands
         Layout.topMargin: root.islandGap
         Layout.bottomMargin: root.islandGap
-        Layout.rightMargin: root.islandGap
+        Layout.leftMargin: root.islandGap
         // Compact: the list page, full width, with the way back to Mailboxes (artboard Narrow).
         // Medium under 1024 px: it may go to list-width-tight.
         visible: !root.compact || root.page === 1
         Layout.minimumWidth: root.compact ? 0 : root.tight ? Theme.listWidthTight : Theme.listWidthMin
         Layout.maximumWidth: root.compact ? Number.POSITIVE_INFINITY : list.chosenWidth
-        back: root.compact ? qsTr("Mailboxes") : ""
+        // With the sidebar hidden, the list's first button shows it again (the rail is gone).
+        readonly property bool first: root.compact || !(root.docked && root.sidebarExpanded)
+        back: root.compact ? qsTr("Mailboxes") : first ? qsTr("Show sidebar") : ""
+        backIcon: root.compact ? "chevron-left" : "sidebar"
+        backKbd: root.compact ? "Esc" : Keymap.hint("workspace.toggleSidebar")
+        topRoom: first ? root.buttonsRoom : 0
         // A compact window's list page fills the window: the window buttons sit over its title.
         cornerRoom: root.compact ? WindowFrame.buttonsRoom : 0
-        onBackClicked: navigation.back()
+        onBackClicked: root.compact ? navigation.back() : root.toggleSidebar(Qt.MouseFocusReason)
         onThreadOpened: (index, previousIndex) => {
             // A click or Enter on a row (docs/adr/0026); the arrows move the cursor only.
             if (!root.draftsView && !root.outboxView) Analytics.count(inbox.searching ? "search_result_open" : "thread_open", "list")
