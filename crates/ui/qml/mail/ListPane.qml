@@ -755,8 +755,6 @@ T.Control {
                 id: rowsScroller
                 flickable: rows
                 overscroll: true
-                // Mailbox edges follow the fingers, then return on the existing quick spring.
-                edgeResistance: 10
                 trackStartPull: root.pullToRefresh && root.visible && root.enabled
                 // Consume the intent even while busy: finishing a refresh during a long pull
                 // must not immediately start another. Reversal alone is not a new gesture.

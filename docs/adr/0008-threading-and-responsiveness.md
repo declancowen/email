@@ -44,9 +44,13 @@ Date: 2026-11-11. Status: accepted. Task: HB-098 (architect). Extends 0006 (loca
 On macOS, every WheelScroller uses AppKit pixel deltas and momentum by default. A
 60 px touchpad gesture moves content 60 px; the GTK multiplier and generated glide
 remain for platforms without native momentum. A native lift adds no generated
-glide. Mail lists, full readers and peeks use the same path. Mail edge resistance
-is separate from rebound timing: an 80 px pull moves 8 px, a 400 px pull 40 px; the
-spring keeps its existing return timing.
+glide. Mail lists, full readers and peeks use the same path.
+
+Edge motion keeps upstream's resistance of 20: an 80 px pull moves 4 px and a 400 px
+pull moves 20 px. Held stretch and rebound are bounded to 32 px in either direction.
+Excess held distance is discarded at that limit so a reversal responds immediately.
+The spring keeps its existing return timing; pull-to-refresh intent is measured
+separately and keeps its threshold.
 
 ### Dev switches (never in the UI, never default)
 - `HYPERBOX_DATA_DIR=<folder>`: the app uses that folder in place of the mail data in the profile's home folder (`~/.hyperbox`).

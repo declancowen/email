@@ -74,9 +74,9 @@ Item {
     // numbers): the stretch is the finger travel / stiffness, and a rebound from x0 at speed v0 is
     // (x0 + v0 · amplitude · t) · e^(−stiffness / period · t).
     readonly property real stiffness: 20
-    // Direct finger resistance is separate from the spring's return timing. A mailbox can
-    // follow an edge pull more closely without making its rebound take longer.
-    property real edgeResistance: stiffness
+    // Keep upstream's resistance, and bound held travel as well as release motion. Discard
+    // excess distance at the limit so reversing the fingers responds at once.
+    readonly property real stretchLimit: 32
     readonly property real reboundPeriod: 1.6
     readonly property real reboundAmplitude: 0.31
 
@@ -225,7 +225,7 @@ Item {
         if (!overscroll || !elastic || Theme.motionScale === 0 || dy === 0) return false
         if (bounce.running) {
             bounce.stop()
-            stretch = shift.y * edgeResistance * touchpadFactor
+            stretch = shift.y * stiffness * touchpadFactor
         }
         let beyond = dy
         if (stretch === 0) {
@@ -257,8 +257,9 @@ Item {
     // `value` is in content px, the finger travel times touchpadFactor; AppKit divides the
     // finger travel.
     function setStretch(value) {
-        stretch = value
-        shift.y = value / touchpadFactor / edgeResistance
+        const limit = stretchLimit * touchpadFactor * stiffness
+        stretch = clamp(value, -limit, limit)
+        shift.y = stretch / touchpadFactor / stiffness
     }
     // The fingers lifted: the content goes back from where it is on the screen.
     function springBack() {
@@ -295,7 +296,7 @@ Item {
                 shift.y = 0
                 stop()
             } else {
-                shift.y = y
+                shift.y = root.clamp(y, -root.stretchLimit, root.stretchLimit)
             }
         }
     }

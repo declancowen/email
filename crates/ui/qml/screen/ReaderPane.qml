@@ -299,7 +299,6 @@ ColumnLayout {
             id: scroller
             flickable: scroll
             overscroll: true
-            edgeResistance: 10
             onUsed: root.used()
         }
         // Reader zoom: a pinch scales the column on the GPU around the fingers while they move;

@@ -151,7 +151,7 @@ Item {
             } },
             { what: "the bounce at the top", until: () => root.peak > 0 && root.stretched() === 0, then: () => {
                 check(elastic.contentY === 0, `the glide ends at the top, got ${elastic.contentY}`)
-                check(root.peak > 1, `the content bounces past the top, peak ${root.peak}`)
+                check(root.peak > 1 && root.peak <= 32, `the bounce stays within 32 px, peak ${root.peak}`)
             } },
             { what: "back to the start from far down", then: () => {
                 view.contentY = 15000

@@ -52,12 +52,12 @@ Item {
                   scroller.elastic = true
                   test.begin(scroller.minY())
                   test.wheel(80)
-                  check(offset() >= 6 && offset() <= 12, "an 80 px top pull has visible travel: " + offset())
+                  check(offset() >= 3 && offset() <= 6, "an 80 px top pull has visible travel: " + offset())
                   test.end()
               } },
             { what: "top release still returns promptly", until: () => Math.abs(offset()) < 0.5,
               then: () => {
-                  check(Date.now() - test.released < 650, "less resistance does not slow the rebound")
+                  check(Date.now() - test.released < 650, "the restored resistance keeps the quick rebound")
                   test.begin(scroller.minY() + 300)
                   test.before = view.contentY
                   test.wheel(60)
@@ -68,7 +68,7 @@ Item {
                   test.begin(scroller.minY() + 50)
                   test.wheel(130)
                   check(view.contentY === scroller.minY(), "the crossing event reaches the top")
-                  check(offset() >= 6 && offset() <= 12, "its excess visibly stretches the top immediately")
+                  check(offset() >= 3 && offset() <= 6, "its excess visibly stretches the top immediately")
                   test.end()
               } },
             { what: "crossing the bottom keeps its excess too", until: () => Math.abs(offset()) < 0.5,
@@ -76,7 +76,7 @@ Item {
                   test.begin(scroller.maxY() - 50)
                   test.wheel(-130)
                   check(view.contentY === scroller.maxY(), "the crossing event reaches the bottom")
-                  check(offset() <= -6 && offset() >= -12, "the bottom pull follows the fingers too: " + offset())
+                  check(offset() <= -3 && offset() >= -6, "the bottom pull follows the fingers too: " + offset())
                   test.end()
               } },
             { what: "bottom release still returns promptly", until: () => Math.abs(offset()) < 0.5,
@@ -85,7 +85,7 @@ Item {
                   test.begin(scroller.minY())
                   test.wheel(80)
                   test.wheel(-40)
-                  check(offset() >= 3 && offset() <= 6, "reversing unwinds the stretch")
+                  check(offset() >= 1.5 && offset() <= 3, "reversing unwinds the stretch")
                   test.wheel(-60)
                   check(Math.abs(offset()) < 0.5 && view.contentY > scroller.minY(), "the rest of a reversal scrolls into the list")
                   test.end()
@@ -93,12 +93,12 @@ Item {
                   test.wheel(80)
                   test.end()
               } },
-            { what: "fingers can interrupt a rebound continuously", until: () => offset() > 1 && offset() < 7,
+            { what: "fingers can interrupt a rebound continuously", until: () => offset() > 0.5 && offset() < 3.5,
               then: () => {
                   test.before = offset()
                   test.wheel(0, Qt.ScrollBegin)
                   test.wheel(10)
-                  check(offset() > test.before && offset() < test.before + 3,
+                  check(offset() > test.before && offset() < test.before + 1.5,
                       "interrupting a rebound has no position jump: " + test.before + " to " + offset())
                   test.end()
               } },
@@ -106,7 +106,7 @@ Item {
               then: () => {
                   test.begin(scroller.minY())
                   test.wheel(400)
-                  check(offset() >= 30 && offset() <= 48, "a long pull does not drag the mailbox excessively: " + offset())
+                  check(Math.abs(offset() - 20) < 0.1, "a long pull does not drag the mailbox excessively: " + offset())
                   test.end()
               } },
             { what: "the interrupted spring settles", until: () => Math.abs(offset()) < 0.5,
@@ -116,7 +116,7 @@ Item {
                   scroller.elastic = true
                   test.begin(scroller.minY())
                   test.wheel(80)
-                  check(offset() >= 6 && offset() <= 12, "the open-email edge follows the same finger distance")
+                  check(offset() >= 3 && offset() <= 6, "the open-email edge follows the same finger distance")
                   test.end()
               } },
             { what: "the reader keeps native in-bounds movement", until: () => Math.abs(offset()) < 0.5,
@@ -129,7 +129,7 @@ Item {
                   test.end()
                   test.begin(scroller.maxY() - 50)
                   test.wheel(-130)
-                  check(offset() <= -6 && offset() >= -12, "an open email follows its bottom edge pull too")
+                  check(offset() <= -3 && offset() >= -6, "an open email follows its bottom edge pull too")
                   test.end()
               } },
             { what: "the reader edge settles", until: () => Math.abs(offset()) < 0.5,
