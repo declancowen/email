@@ -147,6 +147,10 @@ Window {
         property string accountStyle: "bar"
         // How a thread opens from the list: full | center | side (AppShell `readerMode`).
         property string readerMode: "full"
+        function normalizeReaderMode() {
+            if (!["full", "side", "center"].includes(readerMode)) readerMode = "full"
+        }
+        onReaderModeChanged: normalizeReaderMode()
         // The snippet line in the list (View options, Previews).
         property bool previews: true
         property bool dimReadThreads: true
@@ -166,7 +170,10 @@ Window {
         onModeChanged: window.applyTheme()
         onThemeChanged: window.applyTheme()
         onThemeLightChanged: window.applyTheme()
-        Component.onCompleted: if (layout !== "inverted") layout = "islands"
+        Component.onCompleted: {
+            if (layout !== "inverted") layout = "islands"
+            normalizeReaderMode()
+        }
     }
     ThemeState { id: appTheme; appearance: appearanceSettings }
     LabelPreferences { id: labelPrefs }
@@ -969,7 +976,7 @@ Window {
                 density: appearanceSettings.density
                 previews: appearanceSettings.previews
                 accountStyle: appearanceSettings.accountStyle
-                readerMode: appearanceSettings.readerMode === "split" ? "side" : appearanceSettings.readerMode
+                readerMode: appearanceSettings.readerMode
                 onDensityRequested: v => appearanceSettings.density = v
                 onPreviewsRequested: on => appearanceSettings.previews = on
                 dimReadThreads: appearanceSettings.dimReadThreads

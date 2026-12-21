@@ -300,6 +300,7 @@ ColumnLayout {
             id: scroller
             flickable: scroll
             overscroll: true
+            edgeResistance: 4
             nativeTouchpad: root.nativePeekScrolling && Qt.platform.os === "osx"
             onUsed: root.used()
         }

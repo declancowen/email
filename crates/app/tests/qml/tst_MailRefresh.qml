@@ -16,6 +16,7 @@ Item {
     property real endedAngle: 0
     property double started: 0
     property double sampled: 0
+    property real selectedThread: -1
     AppShell { id: shell; anchors.fill: parent; frameWidth: test.width }
     ListModel { id: empty }
     ListPane {
@@ -61,6 +62,11 @@ Item {
                   Theme.motionScale = 1
                   test.button = test.find(shell, "refreshMailButton")
                   test.glyph = test.find(test.button, "refreshMailIcon")
+                  test.selectedThread = shell.threads.threadId(0)
+                  shell.threads.toggleChecked(0)
+              } },
+            { what: "pull after selection layout settles", until: () => shell.selecting && test.button.enabled,
+              then: () => {
                   test.started = Date.now()
                   test.pullTop()
                   test.check(refresh.count === 1, "a deliberate pull at the top requests a refresh through platform input")
@@ -88,6 +94,7 @@ Item {
               then: () => {
                   test.check(test.glyph.rotation === 360, "sync ends on a complete turn, not a reset")
                   test.check(test.button.enabled, "refresh enables when the turn ends")
+                  test.check(shell.threads.checkedCount === 1 && JSON.parse(shell.threads.selectionJson).ids[0] === test.selectedThread, "manual refresh preserves checked thread identity")
                   test.sampled = Date.now()
               } },
             { what: "the stopped icon stays still", layout: false, until: () => Date.now() - test.sampled > 150,

@@ -140,7 +140,8 @@ Item {
                 check(root.stretched() < 20, `it springs back after the lift, got ${root.stretched()}`)
             } },
             { what: "a fast swipe up that glides into the top", until: () => root.stretched() === 0, then: () => {
-                elastic.contentY = 100
+                // The direct swipe stays inside; its momentum then reaches the edge.
+                elastic.contentY = 150
                 peakWatch.target = elastic.contentItem.transform[0]
                 root.peak = 0
                 finger(0, Qt.ScrollBegin, elasticScroller)

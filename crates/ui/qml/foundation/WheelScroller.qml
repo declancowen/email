@@ -74,6 +74,9 @@ Item {
     // numbers): the stretch is the finger travel / stiffness, and a rebound from x0 at speed v0 is
     // (x0 + v0 · amplitude · t) · e^(−stiffness / period · t).
     readonly property real stiffness: 20
+    // Direct finger resistance is separate from the spring's return timing. A mailbox can
+    // follow an edge pull more closely without making its rebound take longer.
+    property real edgeResistance: stiffness
     readonly property real reboundPeriod: 1.6
     readonly property real reboundAmplitude: 0.31
 
@@ -222,15 +225,22 @@ Item {
         if (!overscroll || !elastic || Theme.motionScale === 0 || dy === 0) return false
         if (bounce.running) {
             bounce.stop()
-            stretch = shift.y * stiffness * touchpadFactor
+            stretch = shift.y * edgeResistance * touchpadFactor
         }
+        let beyond = dy
         if (stretch === 0) {
-            const past = (dy > 0 && flickable.contentY <= minY()) || (dy < 0 && flickable.contentY >= maxY())
-            if (!past || maxY() <= minY()) return false
+            if (maxY() <= minY()) return false
+            const edge = dy > 0 ? minY() : maxY()
+            const to = flickable.contentY - dy
+            if (dy > 0 ? to >= edge : to <= edge) return false
+            // Keep the part of this event that crosses the edge, instead of clamping it away.
+            const inside = flickable.contentY - edge
+            beyond -= inside
             stop()
             samples = []
+            if (inside !== 0) moveBy(inside)
         }
-        const next = stretch + dy
+        const next = stretch + beyond
         if (stretch !== 0 && Math.sign(next) !== Math.sign(stretch)) {
             // Back past the end: the rest scrolls the content.
             setStretch(0)
@@ -248,7 +258,7 @@ Item {
     // finger travel.
     function setStretch(value) {
         stretch = value
-        shift.y = value / touchpadFactor / stiffness
+        shift.y = value / touchpadFactor / edgeResistance
     }
     // The fingers lifted: the content goes back from where it is on the screen.
     function springBack() {

@@ -470,6 +470,7 @@ impl qobject::ThreadListModel {
                         rust.local_error = None;
                         rust.matches = counts.threads as usize;
                         rust.kept.clear();
+                        rust.selected_extra.clear();
                         model
                             .as_mut()
                             .apply(fresh, counts, remaining_local > 0, number);

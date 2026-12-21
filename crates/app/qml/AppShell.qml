@@ -1021,17 +1021,19 @@ AppFrame {
     readonly property real readerMinimumWidth: compact ? 0 : tight ? Theme.readerWidthTight : Theme.readerWidthMin
     readonly property real windowMinimumWidth: Theme.widthCompact
 
-    // How a thread opens from the list (Settings › Appearance › Reading view; cowen's reading
-    // view): full (in the list's place), center (a modal over it), side (beside it) or split
-    // (always beside it, Hyperbox's two panes). A compact window always pages.
+    // How a thread opens from the list: full replaces it; center and side float over it.
+    // An old/unknown mode falls back to full, never to an attached split reader.
     property string readerMode: "full"
-    readonly property bool single: !compact && readerMode !== "split"
+    readonly property string readingMode: ["center", "side"].includes(readerMode) ? readerMode : "full"
+    readonly property bool single: !compact
     // A thread is open in a single-column mode: a click or Enter on a row opens it, Back, Esc or
     // the backdrop closes it.
     property bool threadOpen: false
     readonly property bool peekShown: single && threadOpen
-    readonly property bool centerPeek: peekShown && readerMode === "center"
-        && (outboxView || (!addedWanted && !showSummary))
+    readonly property bool floatingPeek: peekShown && readingMode !== "full"
+        && (outboxView || !addedWanted)
+    readonly property bool centerPeek: floatingPeek && readingMode === "center"
+    readonly property bool sidePeek: floatingPeek && readingMode === "side"
     readonly property real sideReaderWidth: Math.round((width - navWidth - 2 * islandGap) * 0.56)
     function closeThread() {
         if (!threadOpen) return
@@ -1816,10 +1818,10 @@ AppFrame {
         // Compact: the list page, full width, with the way back to Mailboxes (artboard Narrow).
         // Medium under 1024 px: it may go to list-width-tight.
         // Single column: the list fills the card; a full-page thread takes its place.
-        visible: (!root.compact || root.page === 1) && !(root.peekShown && root.readerMode === "full")
+        visible: (!root.compact || root.page === 1) && !(root.peekShown && root.readingMode === "full")
         Layout.fillWidth: root.single
-        Layout.rightMargin: root.single && !(root.peekShown && root.readerMode === "side") ? root.islandGap : 0
-        edgeLine: !root.single || (root.peekShown && root.readerMode === "side")
+        Layout.rightMargin: root.single ? root.islandGap : 0
+        edgeLine: !root.single
         Layout.minimumWidth: root.compact ? 0 : root.tight ? Theme.listWidthTight : Theme.listWidthMin
         Layout.maximumWidth: root.compact || root.single ? Number.POSITIVE_INFINITY : list.chosenWidth
         // The list is the first pane: the sidebar is hidden, or a page of its own.
@@ -1850,7 +1852,7 @@ AppFrame {
             companyLogos: root.companyLogos
         }
         selecting: root.selecting
-        showCurrentThread: !root.single || (root.peekShown && root.readerMode === "side")
+        showCurrentThread: !root.single || root.sidePeek
         titleIcon: inbox.searching ? "search" : root.mailboxIcon
         selectionEnabled: !root.draftsView && !root.outboxView && listView.count > 0
         selectedCount: inbox.checkedCount
@@ -2226,14 +2228,15 @@ AppFrame {
     // the reader's width rule, so the panes never shift.
     Rectangle {
         id: summaryPane
+        parent: root.floatingPeek ? peekPaneRow : root.paneRow
         enabled: root.mailContentActive
-        Layout.topMargin: root.islandGap
-        Layout.bottomMargin: root.islandGap
-        Layout.rightMargin: root.islandGap
+        Layout.topMargin: root.floatingPeek ? 0 : root.islandGap
+        Layout.bottomMargin: root.floatingPeek ? 0 : root.islandGap
+        Layout.rightMargin: root.floatingPeek ? 0 : root.islandGap
         visible: root.readerSlot && root.showSummary && !root.addedWanted
         Layout.fillWidth: true
         Layout.fillHeight: true
-        Layout.minimumWidth: root.readerMinimumWidth
+        Layout.minimumWidth: root.floatingPeek ? 0 : root.readerMinimumWidth
         Layout.preferredWidth: root.readerMinimumWidth
         // Islands: the frame draws the island ground under it.
         color: root.islands ? "transparent" : Theme.canvas
@@ -2260,19 +2263,17 @@ AppFrame {
     OutboxReader {
         id: outboxReader
         density: root.density
-        nativePeekScrolling: root.peekShown && root.readerMode !== "full"
+        nativePeekScrolling: root.floatingPeek
         enabled: root.mailContentActive
         visible: root.readerSlot && root.outboxView
-        parent: root.centerPeek && root.outboxView ? peekFrame : root.paneRow
-        anchors.fill: parent === peekFrame ? peekFrame : undefined
-        Layout.topMargin: root.islandGap
-        Layout.bottomMargin: root.islandGap
-        Layout.rightMargin: root.islandGap
-        Layout.leftMargin: root.peekShown && root.readerMode === "full" ? root.islandGap : 0
-        readonly property bool sidePeek: root.peekShown && root.readerMode === "side"
-        Layout.fillWidth: !sidePeek
-        Layout.minimumWidth: sidePeek ? 0 : root.readerMinimumWidth
-        Layout.preferredWidth: sidePeek ? root.sideReaderWidth : root.readerMinimumWidth
+        parent: root.floatingPeek && root.outboxView ? peekPaneRow : root.paneRow
+        Layout.topMargin: root.floatingPeek ? 0 : root.islandGap
+        Layout.bottomMargin: root.floatingPeek ? 0 : root.islandGap
+        Layout.rightMargin: root.floatingPeek ? 0 : root.islandGap
+        Layout.leftMargin: root.peekShown && root.readingMode === "full" ? root.islandGap : 0
+        Layout.fillWidth: true
+        Layout.minimumWidth: root.floatingPeek ? 0 : root.readerMinimumWidth
+        Layout.preferredWidth: root.readerMinimumWidth
         readerPad: 20
         toolbar.back: root.compact || root.peekShown
         message: root.outboxMessage
@@ -2298,29 +2299,25 @@ AppFrame {
         onActivated: root.compose.deleteOutbox(outboxReader.message.id)
     }
 
-    // The reader keeps its place when no Thread is open (an empty reader, as the SearchEmpty
-    // artboard shows), so the panes never shift.
+    // An explicit reader uses the full mail surface or the shared floating peek frame.
     ReaderPane {
         id: pane
-        nativePeekScrolling: root.peekShown && root.readerMode !== "full"
+        nativePeekScrolling: root.floatingPeek
         enabled: root.mailContentActive
         zoomable: root.thread !== null
         onUsed: root.readerUsed()
         onZoomStepped: steps => root.zoomReaderTo(stack.stepZoom(steps))
         onZoomRequested: scale => pane.endPinch(root.zoomReaderTo(stack.textZoom * scale))
-        Layout.topMargin: root.islandGap
-        Layout.bottomMargin: root.islandGap
-        Layout.rightMargin: root.islandGap
-        Layout.leftMargin: root.peekShown && root.readerMode === "full" ? root.islandGap : 0
+        Layout.topMargin: root.floatingPeek ? 0 : root.islandGap
+        Layout.bottomMargin: root.floatingPeek ? 0 : root.islandGap
+        Layout.rightMargin: root.floatingPeek ? 0 : root.islandGap
+        Layout.leftMargin: root.peekShown && root.readingMode === "full" ? root.islandGap : 0
         visible: root.readerSlot && !root.addedWanted && !root.showSummary && !root.outboxView
-        // A centre peek shows the pane in its modal; it comes back to the row when it closes.
-        parent: root.centerPeek && !root.outboxView ? peekFrame : root.paneRow
-        anchors.fill: parent === peekFrame ? peekFrame : undefined
-        // Side: 56 % of the card beside the list (cowen's side peek).
-        readonly property bool sidePeek: root.peekShown && root.readerMode === "side"
-        Layout.fillWidth: !sidePeek
-        Layout.minimumWidth: sidePeek ? 0 : root.readerMinimumWidth
-        Layout.preferredWidth: sidePeek ? root.sideReaderWidth : root.readerMinimumWidth
+        // Both peeks use the floating frame; the list keeps its full width behind it.
+        parent: root.floatingPeek && !root.outboxView ? peekPaneRow : root.paneRow
+        Layout.fillWidth: true
+        Layout.minimumWidth: root.floatingPeek ? 0 : root.readerMinimumWidth
+        Layout.preferredWidth: root.readerMinimumWidth
         readerPad: 20
         readerTopPad: 24
         // The open thread's newest message, once its cards show (not the last thread's).
@@ -2564,31 +2561,39 @@ AppFrame {
         }
     }
 
-    // The centre peek (cowen): the thread in a modal over the list, on a backdrop that closes it.
+    // A peek floats over the unchanged list, centred or at the right. Outside taps close it.
     Item {
         id: peekLayer
         parent: root
         anchors.fill: parent
         z: 3
-        visible: root.centerPeek
+        visible: root.floatingPeek
         Rectangle {
             anchors.fill: parent
-            color: Qt.alpha("black", 0.45)
+            color: Qt.alpha("black", root.centerPeek ? 0.45 : 0)
             TapHandler { onTapped: root.closeThread() }
         }
         Rectangle {
             id: peekFrame
             anchors.fill: parent
-            anchors.leftMargin: Math.round(parent.width * (parent.width >= 1280 ? 0.2 : 0.14))
-            anchors.rightMargin: anchors.leftMargin
-            anchors.topMargin: 32
-            anchors.bottomMargin: 32
+            anchors.leftMargin: root.sidePeek ? parent.width - root.sideReaderWidth - 8
+                : Math.round(parent.width * (parent.width >= 1280 ? 0.2 : 0.14))
+            anchors.rightMargin: root.sidePeek ? 8 : anchors.leftMargin
+            anchors.topMargin: root.sidePeek ? 8 : 32
+            anchors.bottomMargin: anchors.topMargin
             radius: Theme.radiusLg
             color: Theme.island
             border.color: Theme.line
             clip: true
             // Clicks on the frame stay in it.
             TapHandler {}
+            // Keep ReaderPane's ColumnLayout managed by a layout in both destinations. Moving
+            // that layout directly under a Rectangle leaves its scrolling page at height zero.
+            RowLayout {
+                id: peekPaneRow
+                anchors.fill: parent
+                spacing: 0
+            }
         }
     }
 }

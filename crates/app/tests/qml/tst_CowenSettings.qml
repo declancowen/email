@@ -18,6 +18,7 @@ Item {
     readonly property var tabs: find(main.contentItem, item => item.objectName === "workspaceTabs")
     property real clickedThread: -1
     property real readerThread: -1
+    property real mailListWidth: 0
     function check(ok, why) { if (!ok) console.error("FAIL: " + why) }
     function find(item, match) {
         if (!item || !item.visible) return null
@@ -88,17 +89,47 @@ Item {
             { what: "the left arrow returns to the first tabs", until: () => find(main.contentItem, item => item.objectName === "tabViewport").contentX === 0,
               then: appearance },
             { what: "reading settings are ready", until: () => !!named("readerModeControl") && !settings.pages.stack.busy,
+              then: () => settings.appearance.readerMode = "split" },
+            { what: "the removed split mode falls back to full screen", until: () => shell.readingMode === "full", then: () => {
+                check(settings.appearance.readerMode === "full", "the obsolete saved reader mode is normalized")
+                check(!shell.readerArea.visible && !shell.threadOpen, "an obsolete mode never opens an attached reader")
+                settings.appearance.readerMode = "unknown-mode"
+                check(settings.appearance.readerMode === "full", "unknown saved modes normalize too")
+            } },
+            { what: "choose the side peek", until: () => !!named("readerModeControl") && !settings.pages.stack.busy,
               then: () => choose("readerModeControl", qsTr("Side peek")) },
             { what: "side peek is kept", until: () => shell.readerMode === "side", then: () => {
                 check(settings.appearance.readerMode === "side", "the side peek setting is saved")
                 main.closeSettings()
             } },
-            { what: "open the side reader", until: () => !main.settingsOpen && shell.visible, then: openThread },
+            { what: "open the side reader", until: () => !main.settingsOpen && shell.visible, then: () => {
+                test.mailListWidth = shell.listPane.width
+                openThread()
+            } },
             { what: "the side reader opens", until: () => shell.peekShown && shell.readerMode === "side", then: () => {
                 check(shell.listPane.visible && !shell.centerPeek, "side peek keeps the mail list visible")
-                shell.readerActions.showThread(shell.currentThread, shell.readerArea.toolbar.moreButton, 0,
-                                              shell.readerArea.toolbar.moreButton.height, false)
+                check(shell.sidePeek && shell.readerArea.parent !== shell.paneRow, "side peek floats outside the pane row")
+                check(Math.abs(shell.listPane.width - test.mailListWidth) <= 1, "opening side peek does not squeeze the list")
+                const frame = shell.readerArea.parent.parent
+                check(frame.radius === Theme.radiusLg && frame.x + frame.width <= shell.width - 7,
+                      "the side reader has its own rounded frame inside the right edge")
+                const reader = shell.readerArea
+                check(reader.flickable.height > reader.height / 2
+                      && Math.abs(reader.flickable.y - reader.toolbar.height) <= 1
+                      && Math.abs(reader.flickable.y + reader.flickable.height - reader.height) <= 1,
+                      "the floating reader lays out its visible scrolling body under the toolbar")
+                shell.threads.toggleChecked(shell.listPane.currentIndex)
             } },
+            { what: "selection inside a peek cannot restore an attached summary", until: () => shell.summaryPane.visible,
+              then: () => {
+                check(shell.sidePeek && shell.summaryPane.parent !== shell.paneRow,
+                      "the selection summary uses the same floating frame")
+                check(Math.abs(shell.listPane.width - test.mailListWidth) <= 1, "the summary does not squeeze the list")
+                shell.threads.clearChecked()
+            } },
+            { what: "the reader returns inside its floating frame", until: () => shell.readerArea.visible && shell.readerArea.flickable.height > 100,
+              then: () => shell.readerActions.showThread(shell.currentThread, shell.readerArea.toolbar.moreButton, 0,
+                                              shell.readerArea.toolbar.moreButton.height, false) },
             { what: "the side menu stays in the reader", until: () => shell.readerActions.menu.opened, then: () => {
                 const menu = shell.readerActions.menu
                 check(menu.boundsItem === shell.readerArea, "the reader owns its context menu")
@@ -107,14 +138,18 @@ Item {
                 menu.close()
             } },
             { what: "the side menu closes", until: () => !shell.readerActions.menu.visible, then: () => {
-                shell.closeThread()
-                appearance()
+                events.mouseClick(shell.listPane, 8, shell.listPane.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
             } },
+            { what: "an outside tap closes the floating reader", until: () => !shell.threadOpen,
+              then: appearance },
             { what: "choose centre peek", until: () => !!named("readerModeControl") && !settings.pages.stack.busy,
               then: () => { choose("readerModeControl", qsTr("Centre peek")); main.closeSettings() } },
             { what: "open the centre reader", until: () => !main.settingsOpen && shell.visible, then: openThread },
             { what: "the centre reader opens", until: () => shell.centerPeek, then: () => {
                 check(settings.appearance.readerMode === "center", "the centre peek setting is saved")
+                check(shell.readerArea.parent !== shell.paneRow, "centre peek shares the floating frame")
+                check(shell.readerArea.flickable.height > shell.readerArea.height / 2,
+                      "the centre reader also lays out its scrolling body")
                 shell.closeThread()
                 appearance()
             } },

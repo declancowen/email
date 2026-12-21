@@ -826,7 +826,7 @@ Item {
                             { value: "side", label: qsTr("Side peek") },
                             { value: "center", label: qsTr("Centre peek") }
                         ]
-                        value: root.appearance.readerMode === "split" ? "side" : root.appearance.readerMode ?? "full"
+                        value: ["side", "center"].includes(root.appearance.readerMode) ? root.appearance.readerMode : "full"
                         onActivated: v => root.appearance.readerMode = v
                     }
                 }

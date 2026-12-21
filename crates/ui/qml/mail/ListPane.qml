@@ -334,7 +334,10 @@ T.Control {
                         checked: root.allSelected
                         mixed: root.selecting && !checked
                         text: checked ? qsTr("Clear all selected threads") : qsTr("Select all threads")
-                        onClicked: root.selectAllRequested()
+                        onClicked: {
+                            root.keyboardCursor = false
+                            root.selectAllRequested()
+                        }
                     }
                     // .hb-listpane__back: margin -4px 0 -4px -6px.
                     IconButton {
@@ -752,6 +755,8 @@ T.Control {
                 id: rowsScroller
                 flickable: rows
                 overscroll: true
+                // Mailbox edges follow the fingers, then return on the existing quick spring.
+                edgeResistance: 4
                 trackStartPull: root.pullToRefresh && root.visible && root.enabled
                 // Consume the intent even while busy: finishing a refresh during a long pull
                 // must not immediately start another. Reversal alone is not a new gesture.
@@ -805,6 +810,7 @@ T.Control {
                     return -1
                 }
                 function press(position) {
+                    root.keyboardCursor = false
                     from = -1
                     dragged = false
                     if (root.plainRows) return
@@ -1017,11 +1023,14 @@ T.Control {
                 multiselect: root.selecting
                 checkAvailable: !root.plainRows
                 checked: root.selecting && (model.checked ?? false)
-                focused: (ListView.isCurrentItem && (root.selecting || (root.keyboardCursor && rows.activeFocus)))
+                focused: (ListView.isCurrentItem && root.keyboardCursor && rows.activeFocus)
                     || (root.contextThread >= 0 && model.threadId === root.contextThread)
                 highlighted: root.showCurrentThread && ListView.isCurrentItem && !root.selecting
                 // A drag over the checkboxes ends with no click: the drag set the rows.
-                onCheckClicked: if (!checkDrag.dragged) root.toggleRequested(index)
+                onCheckClicked: {
+                    root.keyboardCursor = false
+                    if (!checkDrag.dragged) root.toggleRequested(index)
+                }
                 // The list's motion is the rows' own, never a ListView transition or delayRemove:
                 // with either, Qt 6.12 parks rows that an insert pushes out and can take one back
                 // for another index, so a new search answer showed rows of the last one on top of

@@ -58,8 +58,8 @@ T.Button {
     topPadding: 0
     bottomPadding: 0
     // Separate adjacent hover/current fills without shrinking the 28 px click target.
-    topInset: 2
-    bottomInset: 2
+    topInset: 1
+    bottomInset: 1
     spacing: 8
     hoverEnabled: true
     focusPolicy: Qt.TabFocus
@@ -149,7 +149,7 @@ T.Button {
 
     // Pressed over current over hover, as the CSS rules are ordered. Instant in, faded out (S6).
     background: Rectangle {
-        implicitHeight: 24
+        implicitHeight: 26
         radius: Theme.radiusMd
         color: control.showActive ? (control.onIsland ? Theme.surfacePressed : Theme.navPressed)
             : control.current ? (control.onIsland ? Theme.surfaceSelected : Theme.navSelected)
