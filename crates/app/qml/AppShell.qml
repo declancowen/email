@@ -2263,7 +2263,6 @@ AppFrame {
     OutboxReader {
         id: outboxReader
         density: root.density
-        nativePeekScrolling: root.floatingPeek
         enabled: root.mailContentActive
         visible: root.readerSlot && root.outboxView
         parent: root.floatingPeek && root.outboxView ? peekPaneRow : root.paneRow
@@ -2302,7 +2301,6 @@ AppFrame {
     // An explicit reader uses the full mail surface or the shared floating peek frame.
     ReaderPane {
         id: pane
-        nativePeekScrolling: root.floatingPeek
         enabled: root.mailContentActive
         zoomable: root.thread !== null
         onUsed: root.readerUsed()

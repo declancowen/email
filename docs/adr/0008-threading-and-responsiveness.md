@@ -39,6 +39,15 @@ Date: 2026-11-11. Status: accepted. Task: HB-098 (architect). Extends 0006 (loca
 - Before: Qt's Flickable turned one notch into a kinetic flick of 72 px with a 250 ms tail (measured: 57 px after 64 ms, 72 px after 260 ms), and HTML mail had its own wheel code (24 px lines). A mouse drag also moved the list and the reader: now only touch drags them (`acceptedButtons: Qt.NoButton`).
 - `ScrollBar` (Hyperbox.Ui): a thin overlay bar (6 px thumb in line-strong, fg-subtle on hover; the design's `scrollbar-width: thin`), shown while the view scrolls and 700 ms after, while hovered or dragged; it fades out over duration-slow.
 
+### macOS native scroll distance (2026-12-21)
+
+On macOS, every WheelScroller uses AppKit pixel deltas and momentum by default. A
+60 px touchpad gesture moves content 60 px; the GTK multiplier and generated glide
+remain for platforms without native momentum. A native lift adds no generated
+glide. Mail lists, full readers and peeks use the same path. Mail edge resistance
+is separate from rebound timing: an 80 px pull moves 8 px, a 400 px pull 40 px; the
+spring keeps its existing return timing.
+
 ### Dev switches (never in the UI, never default)
 - `HYPERBOX_DATA_DIR=<folder>`: the app uses that folder in place of the mail data in the profile's home folder (`~/.hyperbox`).
 - `HYPERBOX_OFFLINE=1`: no Account loop starts and the keyring is not used; actions stay in the folder's queue. `hyperbox-bench` with `HYPERBOX_DATA_DIR` is always offline. `design/review/bench.py --data <folder>` runs the bench on a fresh copy of the folder and deletes the copy after.

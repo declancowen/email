@@ -48,6 +48,8 @@ Item {
               then: () => {
                   Theme.motionScale = 0
                   scroller.elastic = false
+                  // Exercise the GTK distance path here; native distance is covered below.
+                  scroller.nativeTouchpad = false
                   check(pane.listView.contentHeight < pane.listView.height, "the mailbox fits without scrolling")
                   test.begin()
                   test.wheel(35); test.wheel(44)

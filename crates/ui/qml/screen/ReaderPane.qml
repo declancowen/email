@@ -18,7 +18,6 @@ ColumnLayout {
     property alias toolbar: toolbar
     // The scrolling page, for content that depends on what is on screen (HTML mail views).
     readonly property alias flickable: scroll
-    property bool nativePeekScrolling: false
     // The person used the page: a press anywhere on it (not a right press), or a scroll.
     signal used()
     // Pinch and Ctrl+wheel over the page ask the owner for a text zoom.
@@ -300,8 +299,7 @@ ColumnLayout {
             id: scroller
             flickable: scroll
             overscroll: true
-            edgeResistance: 4
-            nativeTouchpad: root.nativePeekScrolling && Qt.platform.os === "osx"
+            edgeResistance: 10
             onUsed: root.used()
         }
         // Reader zoom: a pinch scales the column on the GPU around the fingers while they move;

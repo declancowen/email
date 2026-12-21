@@ -29,18 +29,19 @@ Item {
         id: view
         anchors.fill: parent
         contentHeight: 20000
-        WheelScroller { id: scroller; flickable: view }
+        WheelScroller { id: scroller; flickable: view; nativeTouchpad: false }
         T.ScrollBar.vertical: ScrollBar { id: bar; scrolling: scroller.scrolling }
     }
 
-    // The same list with overscroll, as ListPane and ReaderPane set it, as on macOS. Not visible:
+    // GTK/manual momentum stays explicit here; native Mac distance/momentum has its own tests.
+    // The same list with overscroll, as on macOS. Not visible:
     // it takes no real wheel event; the steps hand it fingers.
     Flickable {
         id: elastic
         anchors.fill: parent
         visible: false
         contentHeight: 20000
-        WheelScroller { id: elasticScroller; flickable: elastic; overscroll: true; elastic: true }
+        WheelScroller { id: elasticScroller; flickable: elastic; nativeTouchpad: false; overscroll: true; elastic: true }
     }
     // With overscroll, on Linux (the platform's default).
     Flickable {
@@ -48,7 +49,7 @@ Item {
         anchors.fill: parent
         visible: false
         contentHeight: 20000
-        WheelScroller { id: firmScroller; flickable: firm; overscroll: true; elastic: false }
+        WheelScroller { id: firmScroller; flickable: firm; nativeTouchpad: false; overscroll: true; elastic: false }
     }
     // The stretch on screen, and the largest since `peak` was reset.
     function stretched() { return elastic.contentItem.transform[0].y }

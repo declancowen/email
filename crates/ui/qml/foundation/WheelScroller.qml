@@ -5,8 +5,8 @@ import Hyperbox.Ui
 // - a touchpad moves the content with the fingers, 2.5 px per pixel of finger travel (GTK 4's
 //   factor, so it keeps pace with GTK apps on the same desktop), and glides on when they lift
 //   fast (exponential friction, as GTK); a new swipe during a glide adds to its speed, as in GTK;
-//   fingers that stop before they lift do not glide. On macOS a view can use the original
-//   AppKit pixel deltas and their momentum instead;
+//   fingers that stop before they lift do not glide. macOS uses AppKit's original pixel
+//   deltas and momentum instead, with no multiplier or second generated glide;
 // - a mouse wheel moves one step per notch (GTK's step: the view height to the power 2/3, scaled
 //   by the desktop's wheel lines), eased over duration-fast; more notches extend the same move;
 //   with Smooth scrolling off (`Theme.smoothScrolling`), each notch and reading key moves at once,
@@ -48,7 +48,7 @@ Item {
     onEnabledChanged: if (!enabled) endStartPull()
     onVisibleChanged: if (!visible) endStartPull()
     // AppKit supplies the scroll distance and momentum for a precise wheel gesture.
-    property bool nativeTouchpad: false
+    property bool nativeTouchpad: Qt.platform.os === "osx"
     property bool nativeTouchpadMoved: false
     onNativeTouchpadChanged: {
         glide.stop()
