@@ -852,6 +852,8 @@ macos_check_installed() {
 # its quarantine. Sets `gatekeeper` when quarantine stays and Gatekeeper rejects the app.
 macos_unquarantine() {
     gatekeeper=no
+    # Trusted, notarized releases keep their quarantine and pass through Gatekeeper normally.
+    spctl --assess --type execute "$app" >/dev/null 2>&1 && return 0
     xattr -p com.apple.quarantine "$app/Contents/MacOS/hyperbox" >/dev/null 2>&1 || return 0
     if xattr -dr com.apple.quarantine "$app" 2>/dev/null; then
         ok "Removed the download quarantine, so Email opens with no Gatekeeper prompt."
