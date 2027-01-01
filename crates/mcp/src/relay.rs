@@ -50,36 +50,36 @@ fn relay(home: &Path, key: &str, start: Command) -> Result<(), String> {
     let stream = connect(home, start)?;
     let mut hello = stream
         .try_clone()
-        .map_err(|e| format!("Hyperbox did not answer: {e}"))?;
+        .map_err(|e| format!("Email did not answer: {e}"))?;
     hello
         .write_all(format!("{HELLO} {key}\n").as_bytes())
-        .map_err(|e| format!("Hyperbox did not answer: {e}"))?;
+        .map_err(|e| format!("Email did not answer: {e}"))?;
     let mut answer = String::new();
     BufReader::new(
         stream
             .try_clone()
-            .map_err(|e| format!("Hyperbox did not answer: {e}"))?,
+            .map_err(|e| format!("Email did not answer: {e}"))?,
     )
     .take(64)
     .read_line(&mut answer)
-    .map_err(|e| format!("Hyperbox did not answer: {e}"))?;
+    .map_err(|e| format!("Email did not answer: {e}"))?;
     match answer.trim_end() {
         OK => {}
         OFF => {
             return Err(
-                "agent access is off. Turn on “Allow agents to connect” in Hyperbox › \
+                "agent access is off. Turn on “Allow agents to connect” in Email › \
                  Settings › AI, then start the agent again."
                     .into(),
             );
         }
         BAD_KEY => {
             return Err(
-                "Hyperbox does not know this key: it is wrong, or the agent was \
-                 removed or got a new key. Make a new command in Hyperbox › Settings › AI."
+                "Email does not know this key: it is wrong, or the agent was \
+                 removed or got a new key. Make a new command in Email › Settings › AI."
                     .into(),
             );
         }
-        _ => return Err("Hyperbox did not answer as expected.".into()),
+        _ => return Err("Email did not answer as expected.".into()),
     }
     forward(stream)
 }
@@ -91,7 +91,7 @@ fn relay(home: &Path, key: &str, start: Command) -> Result<(), String> {
 fn forward(stream: Stream) -> Result<(), String> {
     let mut to_hyperbox = stream
         .try_clone()
-        .map_err(|e| format!("Hyperbox did not answer: {e}"))?;
+        .map_err(|e| format!("Email did not answer: {e}"))?;
     std::thread::spawn(move || {
         let _ = std::io::copy(&mut std::io::stdin().lock(), &mut to_hyperbox);
         let _ = to_hyperbox.shutdown(std::net::Shutdown::Write);
@@ -112,7 +112,7 @@ fn forward(stream: Stream) -> Result<(), String> {
                 }
             }
             Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
-            Err(e) => return Err(format!("the connection to Hyperbox ended: {e}")),
+            Err(e) => return Err(format!("the connection to Email ended: {e}")),
         }
     }
 }
@@ -130,7 +130,7 @@ fn forward(stream: Stream) -> Result<(), String> {
     let closed = Arc::new(AtomicBool::new(false));
     let mut to_hyperbox = stream
         .try_clone()
-        .map_err(|e| format!("Hyperbox did not answer: {e}"))?;
+        .map_err(|e| format!("Email did not answer: {e}"))?;
     {
         let (pending, closed) = (Arc::clone(&pending), Arc::clone(&closed));
         std::thread::spawn(move || {
@@ -172,7 +172,7 @@ fn forward(stream: Stream) -> Result<(), String> {
                 }
             }
             Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
-            Err(e) => return Err(format!("the connection to Hyperbox ended: {e}")),
+            Err(e) => return Err(format!("the connection to Email ended: {e}")),
         }
     }
 }
@@ -236,7 +236,7 @@ fn connect(home: &Path, mut start: Command) -> Result<Stream, String> {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
-        .map_err(|e| format!("Hyperbox is not running, and it did not start: {e}"))?;
+        .map_err(|e| format!("Email is not running, and it did not start: {e}"))?;
     let deadline = Instant::now() + START_WAIT;
     loop {
         if let Some(stream) = open() {
@@ -244,7 +244,7 @@ fn connect(home: &Path, mut start: Command) -> Result<Stream, String> {
         }
         if Instant::now() > deadline {
             return Err(
-                "Hyperbox did not start in time. Open Hyperbox, then start the agent \
+                "Email did not start in time. Open Email, then start the agent \
                  again."
                     .into(),
             );

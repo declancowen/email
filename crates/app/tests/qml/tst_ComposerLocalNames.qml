@@ -43,7 +43,7 @@ Item {
             { what: "the three files are in the draft", until: () => files().length === 3 && files().every(f => f.state === "ready")
                   && chip(0)?.previewable && chip(0).opacity === 1, then: () => {
                 check(files()[2].name === "Trip photos.zip" && files()[2].size > 0, "the folder is a zip: " + JSON.stringify(files()[2]))
-                check(flow.toast.message === "Hyperbox attached Trip photos as Trip photos.zip",
+                check(flow.toast.message === "Email attached Trip photos as Trip photos.zip",
                       "the zip toast: " + flow.toast.message)
                 check(Format.fileName("ملاحظات الاجتماع.txt") === "\u200e\u2068ملاحظات الاجتماع\u2069.txt"
                       && Format.fileName("Lease 2027 v2.pdf") === "Lease 2027 v2.pdf", "file names keep the extension on the right")

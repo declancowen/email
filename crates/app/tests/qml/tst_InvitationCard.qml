@@ -104,25 +104,25 @@ Item {
             { what: "the engine has Yes", until: () => named("invitationAnswer").value === "yes",
               then: () => click(option("Maybe")) },
             { what: "Maybe shows while it goes", until: () => answers.length === 5 && named("invitationAnswer").value === "maybe",
-              then: () => fake.answerFailed("Hyperbox could not read or save its calendar data. Try again.", true) },
+              then: () => fake.answerFailed("Email could not read or save its calendar data. Try again.", true) },
             { what: "an answer that did not go shows the answer from before",
               until: () => named("invitationAnswer").value === "yes",
               then: () => {
                   check(named("invitationAnswer").enabled, "the answer works again")
-                  check(find(named("invitationStatus"), i => i.text === "Hyperbox could not read or save its calendar data. Try again."), "the words")
+                  check(find(named("invitationStatus"), i => i.text === "Email could not read or save its calendar data. Try again."), "the words")
                   click(option("No"))
               } },
             { what: "the answer goes again", until: () => answers.length === 6,
               then: () => {
                   check(answers[5] === "no", answers)
-                  check(!find(view, i => i.text === "Hyperbox could not read or save its calendar data. Try again."), "the words of the last failure go")
-                  fake.answerFailed("Hyperbox cannot write an answer to this invitation.", false)
+                  check(!find(view, i => i.text === "Email could not read or save its calendar data. Try again."), "the words of the last failure go")
+                  fake.answerFailed("Email cannot write an answer to this invitation.", false)
               } },
             { what: "a refused answer says why and locks the answer",
               until: () => !named("invitationAnswer").enabled,
               then: () => {
                   check(named("invitationAnswer").value === "yes", "the answer from before")
-                  check(find(named("invitationStatus"), i => i.text === "Hyperbox cannot write an answer to this invitation."), "the words")
+                  check(find(named("invitationStatus"), i => i.text === "Email cannot write an answer to this invitation."), "the words")
                   test.shown = invitation({ method: "reply", outcome: "answer", id: -1,
                       answers: [{ name: "Omar Farouk", email: "omar@example.org", answer: "yes" }], tally: { yes: 2, maybe: 0, no: 0, none: 1 } })
               } },

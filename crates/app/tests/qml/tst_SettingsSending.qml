@@ -137,7 +137,7 @@ Item {
               then: () => { test.key(Qt.Key_End); test.key(Qt.Key_Return) } },
             { what: "the alias's sent mail has a signature", until: () => test.sending.current.address === "help@example.com"
                     && !test.sending.addressSelect.list.visible
-                    && test.sending.noSignatureRow.description === "Hyperbox found one in your sent mail. It can start from that.",
+                    && test.sending.noSignatureRow.description === "Email found one in your sent mail. It can start from that.",
               then: () => test.click(test.sending.makeButton) },
             { what: "Make a signature opens the window for the alias", until: () => test.win.visible,
               then: () => {
@@ -150,10 +150,10 @@ Item {
             { what: "the address list opens again", until: () => test.sending.addressSelect.list.opened,
               then: () => { test.key(Qt.Key_Home); test.key(Qt.Key_Return) } },
             { what: "the account's address has nothing in its sent mail", until: () => test.sending.current.address === test.first.address
-                    && test.sending.noSignatureRow.description === "Hyperbox can start from your name and company.",
+                    && test.sending.noSignatureRow.description === "Email can start from your name and company.",
               then: () => {
                   // A signature of the first form, as the composer's editor kept it.
-                  MailService.saveSignature(test.first.id, test.first.address, JSON.stringify({ html: "<p><b>Sam</b> at Hyperbox</p>", forNew: true, forReplies: true, aboveQuote: true }))
+                  MailService.saveSignature(test.first.id, test.first.address, JSON.stringify({ html: "<p><b>Sam</b> at Email</p>", forNew: true, forReplies: true, aboveQuote: true }))
               } },
             { what: "the signature shows as mail shows it", until: () => test.sending.signaturePreview.visible && test.sending.signaturePreview.ready,
               then: () => {
@@ -167,7 +167,7 @@ Item {
               then: () => test.click(test.sending.repliesSwitch) },
             { what: "Replies and forwards off", until: () => test.addresses()[0].signature?.forReplies === false,
               then: () => {
-                  check(test.addresses()[0].signature.stored.html === "<p><b>Sam</b> at Hyperbox</p>", "the switches leave the first form as it was")
+                  check(test.addresses()[0].signature.stored.html === "<p><b>Sam</b> at Email</p>", "the switches leave the first form as it was")
                   test.click(test.sending.editButton)
               } },
             { what: "Edit opens the window", until: () => test.win.visible,

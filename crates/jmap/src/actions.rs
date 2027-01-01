@@ -153,7 +153,7 @@ fn set_error(refusal: &Value) -> Error {
     let kind = refusal["type"].as_str().unwrap_or("");
     if kind == "rateLimit" {
         return Error::Server {
-            message: "the JMAP server asked Hyperbox to wait".into(),
+            message: "the JMAP server asked Email to wait".into(),
             retry_after: None,
         };
     }

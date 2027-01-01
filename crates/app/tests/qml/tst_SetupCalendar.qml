@@ -96,7 +96,7 @@ Item {
             { what: "not found (K3): the calendar address", until: () => flow.settled && flow.calendarUrlField.visible && flow.calendarUrlField.input.activeFocus,
               then: () => {
                   check(flow.sceneTitle.text === "No calendar found", "the K3 title, got " + flow.sceneTitle.text)
-                  check(flow.sceneBody.text.startsWith("Hyperbox could not find a calendar for fastmail.com."), "the K3 words, got " + flow.sceneBody.text)
+                  check(flow.sceneBody.text.startsWith("Email could not find a calendar for fastmail.com."), "the K3 words, got " + flow.sceneBody.text)
                   check(flow.backButton.text === "Skip the calendar", "Skip")
                   check(flow.primaryButton.text === "Connect" && !flow.primaryButton.enabled, "Connect waits for an address")
                   type("https://www.north.example/")

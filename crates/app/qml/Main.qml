@@ -20,8 +20,8 @@ Window {
     visible: false
     // The macOS shell uses this area for its own controls and tabs.
     title: Platform.nativeMenuBar && chrome.active ? ""
-        : displayingCalendar && !settingsOpen ? calendar.item?.windowTitle ?? qsTr("Unified Calendar · Hyperbox")
-        : shell.item && !settingsOpen ? shell.item.windowTitle : qsTr("Hyperbox")
+        : displayingCalendar && !settingsOpen ? calendar.item?.windowTitle ?? qsTr("Unified Calendar · Email")
+        : shell.item && !settingsOpen ? shell.item.windowTitle : qsTr("Email")
 
     minimumWidth: shell.item ? shell.item.windowMinimumWidth : 640
 
@@ -376,7 +376,7 @@ Window {
         : trayUnified ? qsTr("%Ln New in Unified Inbox", "", badgeCount)
         : qsTr("%Ln New in Inbox", "", badgeCount)
     // A dev build names its profile, so its item and the release app's are told apart.
-    readonly property string trayName: AppInfo.profile ? qsTr("Hyperbox %1").arg(AppInfo.profile) : qsTr("Hyperbox")
+    readonly property string trayName: AppInfo.profile ? qsTr("Email %1").arg(AppInfo.profile) : qsTr("Email")
     readonly property string trayDescription: badgeCount === 0 ? qsTr("%1, inbox clear").arg(trayName)
         : trayUnified ? qsTr("%1, %Ln new in Unified Inbox", "", badgeCount).arg(trayName)
         : qsTr("%1, %Ln new in Inbox", "", badgeCount).arg(trayName)
@@ -417,7 +417,7 @@ Window {
         if (desktop.liveProfile && desktop.backgroundReady && !Tray.available
                 && !desktop.backgroundAllowed && !notificationPrefs.explainedDenial && shell.item && lookingAtMail) {
             notificationPrefs.explainedDenial = true
-            shell.item.compose.showToast({ message: qsTr("Your desktop does not let Hyperbox run in the background. Closing the window quits Hyperbox") })
+            shell.item.compose.showToast({ message: qsTr("Your desktop does not let Email run in the background. Closing the window quits Email") })
         }
     }
 
@@ -535,10 +535,10 @@ Window {
             const compose = shell.item.compose
             if (compose.sheet.visible) return
             if (updateFlow.startToast === "updated")
-                compose.showToast({ message: qsTr("Hyperbox is updated to %1").arg(updateFlow.version), action: qsTr("What is new") },
+                compose.showToast({ message: qsTr("Email is updated to %1").arg(updateFlow.version), action: qsTr("What is new") },
                                   () => updateFlow.aboutRequested("notes"))
             else
-                compose.showToast({ message: qsTr("Hyperbox %1 did not install").arg(updatePrefs.restartVersion), action: qsTr("Details"), tone: "error" },
+                compose.showToast({ message: qsTr("Email %1 did not install").arg(updatePrefs.restartVersion), action: qsTr("Details"), tone: "error" },
                                   () => updateFlow.aboutRequested("restart"))
             updateFlow.startToastShown()
         }

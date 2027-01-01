@@ -1,9 +1,9 @@
 #!/bin/sh
-# Hyperbox installer: curl -fsSL https://github.com/declancowen/email/releases/latest/download/install.sh | sh
+# Email installer: curl -fsSL https://github.com/declancowen/email/releases/latest/download/install.sh | sh
 #
 # It installs the AppImage for your user, as ~/Applications/Hyperbox.AppImage (the usual place
 # for AppImages, a folder you can write to, so the app updates itself in place), links
-# ~/.local/bin/hyperbox to it, and adds Hyperbox to your launcher. It looks only at that file: an
+# ~/.local/bin/hyperbox to it, and adds Email to your launcher. It looks only at that file: an
 # older one is updated, the same one repaired, a newer one left as it is. AppImages in other
 # places are the person's; it does not look for them. Run it again to update or repair;
 # `sh -s -- --uninstall` removes it. With the AUR package installed, it stops; `--force` installs
@@ -16,7 +16,7 @@
 #   HYPERBOX_RELEASE_BASE_URL   a mirror of https://github.com/declancowen/email/releases, with
 #                               the same layout: latest/download/<file>, download/vX.Y.Z/<file>
 #   HYPERBOX_INSTALL_DIR        the AppImage's folder (default ~/Applications); on macOS
-#                               the folder of Hyperbox.app (default /Applications)
+#                               the folder of Email.app (default /Applications)
 #   HYPERBOX_BIN_DIR            where the `hyperbox` link goes (default ~/.local/bin)
 #   NO_COLOR=1                  no colors and no animation
 # Use the same HYPERBOX_INSTALL_DIR and HYPERBOX_BIN_DIR for --uninstall.
@@ -36,14 +36,14 @@ MARKER="X-Hyperbox-AppImage=true"
 
 usage() {
     cat <<EOF
-Install Hyperbox: hyper fast email client for the modern human, written in Rust.
+Install Email: a native email client, written in Rust and Qt.
 
   curl -fsSL https://github.com/declancowen/email/releases/latest/download/install.sh | sh
   curl -fsSL https://github.com/declancowen/email/releases/latest/download/install.sh | sh -s -- [options]
 
 Options:
   --version X.Y.Z   install this release, not the latest (the app then updates itself)
-  --uninstall       remove Hyperbox; your mail, settings and secrets stay
+  --uninstall       remove Email; your mail, settings and secrets stay
   --force           install, also when the AUR package (hyperbox-bin) is installed
   -h, --help        show this help
 
@@ -52,7 +52,7 @@ Environment:
   HYPERBOX_RELEASE_BASE_URL   a mirror of https://github.com/declancowen/email/releases
                               (latest/download/<file>, download/vX.Y.Z/<file>)
   HYPERBOX_INSTALL_DIR        the AppImage's folder (default ~/Applications);
-                              on macOS the folder of Hyperbox.app (default /Applications)
+                              on macOS the folder of Email.app (default /Applications)
   HYPERBOX_BIN_DIR            where the hyperbox link goes (default ~/.local/bin)
   NO_COLOR=1                  no colors and no animation
 Give --uninstall the same HYPERBOX_INSTALL_DIR and HYPERBOX_BIN_DIR.
@@ -129,8 +129,8 @@ header() {
     fi
     printf '\n'
     printf '   %s┌───────┐%s\n' "$accent" "$reset"
-    printf '   %s│ ┌───┐ │%s  %sHyperbox%s installer\n' "$accent" "$reset" "$bold" "$reset"
-    printf '   %s└─┴───┴─┘%s  %shyperbox.email%s\n' "$accent" "$reset" "$dim" "$reset"
+    printf '   %s│ ┌───┐ │%s  %sEmail%s installer\n' "$accent" "$reset" "$bold" "$reset"
+    printf '   %s└─┴───┴─┘%s  %sgithub.com/declancowen/email%s\n' "$accent" "$reset" "$dim" "$reset"
     printf '\n'
 }
 
@@ -140,10 +140,10 @@ header() {
 # keeps its even hexagon. A terminal under 80 columns gets the name in text.
 intro() {
     printf '%s' "$hide"
+    # The inherited pixel wordmark spells the upstream product; use the Email text title.
     wide=0
-    [ "$cols" -lt 80 ] || wide=1
     awk -v depth="$depth" -v wide="$wide" \
-        -v tag1="Hyper fast email client" -v tag2="for the modern human," \
+        -v tag1="Native email client" -v tag2="for your desktop," \
         -v tag3="written in Rust." '
         function sq(x) { return x * x }
         # The nearest of the 256 colors: of the cube colors around it, the one with the least
@@ -211,11 +211,11 @@ intro() {
             return s
         }
         function textrow(r, f) {
-            if (r == 1) return "\033[1m" typed("Hyperbox", f, 7)
+            if (r == 1) return "\033[1m" typed("Email", f, 7)
             if (r == 2) return "\033[2m" typed(tag1, f, 10)
             if (r == 3) return "\033[2m" typed(tag2, f, 12)
             if (r == 4) return "\033[2m" typed(tag3, f, 14)
-            if (r == 6) return col(38, 138, 128, 255) typed("hyperbox.email", f, 16)
+            if (r == 6) return col(38, 138, 128, 255) typed("github.com/declancowen/email", f, 16)
             return ""
         }
         $1 == "P" { pr[$2] = $3; pg[$2] = $4; pb[$2] = $5 }
@@ -628,7 +628,7 @@ dir_path() {
         *) p="$PWD/$p" ;;
     esac
     case "$p" in
-        *[\"\`\$\\%*?[{}^]* | *]*) err "$1 has a character Hyperbox cannot use in a path: $p" "Choose a folder without \" \` \$ \\ % * ? [ ] { } ^." ;;
+        *[\"\`\$\\%*?[{}^]* | *]*) err "$1 has a character Email cannot use in a path: $p" "Choose a folder without \" \` \$ \\ % * ? [ ] { } ^." ;;
     esac
     printf '%s\n' "$p"
 }
@@ -638,23 +638,34 @@ version_ge() {
     printf '%s\n%s\n' "$2" "$1" | sort -t. -k1,1n -k2,2n -k3,3n -C
 }
 
-# find_asset PLATFORM EXT: the release's file for this system, from the names in its SHA256SUMS
-# ($tmp/SHA256SUMS), in $asset with its SHA-256 in $expected. Each file names its version,
-# Hyperbox-X.Y.Z-PLATFORM.EXT, so the latest release's file also names the version this installs
-# (in $label and $release_version); the releases before that name it Hyperbox-PLATFORM.EXT.
+# find_asset PLATFORM EXT: use only an asset listed in SHA256SUMS. macOS releases now
+# use Email; earlier Hyperbox DMGs remain installable. The other platforms keep their IDs.
 find_asset() {
-    asset=$(awk -v p="$1" -v e="$2" '{ f = $2; sub(/^\*/, "", f) }
-        f ~ ("^Hyperbox-[0-9]+\\.[0-9]+\\.[0-9]+-" p "\\." e "$") { print f; exit }' "$tmp/SHA256SUMS")
-    if [ -n "$asset" ]; then
-        found=${asset#Hyperbox-}
-        release_version=${found%%-*}
-        label="Hyperbox $release_version"
-    else
-        asset="Hyperbox-$1.$2"
-        release_version=$version
+    case "$1" in
+        macos-*) prefixes="Email Hyperbox"; asset_title=Email ;;
+        *) prefixes=Hyperbox; asset_title=Email ;;
+    esac
+    asset=""
+    release_version=$version
+    for prefix in $prefixes; do
+        asset=$(awk -v n="$prefix" -v p="$1" -v e="$2" '{ f = $2; sub(/^\*/, "", f) }
+            f ~ ("^" n "-[0-9]+\\.[0-9]+\\.[0-9]+-" p "\\." e "$") { print f; exit }' "$tmp/SHA256SUMS")
+        if [ -n "$asset" ]; then
+            found=${asset#*-}
+            release_version=${found%%-*}
+            label="$asset_title $release_version"
+            break
+        fi
+    done
+    if [ -z "$asset" ]; then
+        for prefix in $prefixes; do
+            asset=$(awk -v f="$prefix-$1.$2" '$2 == f || $2 == "*" f { print f; exit }' "$tmp/SHA256SUMS")
+            [ -z "$asset" ] || break
+        done
     fi
     expected=$(awk -v f="$asset" '$2 == f || $2 == "*" f { print $1; exit }' "$tmp/SHA256SUMS")
-    [ -n "$expected" ] || err "The release has no Hyperbox-$1.$2." "Pick another version, or see https://github.com/$REPO/releases"
+    [ -n "$asset" ] && [ -n "$expected" ] ||
+        err "The release has no download for $1.$2." "Pick another version, or see https://github.com/$REPO/releases"
 }
 
 # --- main -------------------------------------------------------------------------------------
@@ -684,19 +695,19 @@ main() {
     case "$(uname -s)" in
         Linux) os=linux ;;
         Darwin) os=macos ;;
-        *) err "This installer does not run on $(uname -s)." "It installs Hyperbox on Linux and macOS. On Windows, run this in PowerShell: irm https://github.com/declancowen/email/releases/latest/download/install.ps1 | iex" ;;
+        *) err "This installer does not run on $(uname -s)." "It installs Email on Linux and macOS. On Windows, run this in PowerShell: irm https://github.com/declancowen/email/releases/latest/download/install.ps1 | iex" ;;
     esac
     case "$(uname -m)" in
         x86_64 | amd64) arch=x86_64 ;;
         aarch64 | arm64) arch=aarch64 ;;
-        *) err "Hyperbox has no build for $(uname -m)." "It runs on x86_64 and aarch64 Linux and on Macs. Tell us what you use: https://github.com/$REPO/issues" ;;
+        *) err "Email has no build for $(uname -m)." "It runs on x86_64 and aarch64 Linux and on Macs. Tell us what you use: https://github.com/$REPO/issues" ;;
     esac
     # A shell under Rosetta says x86_64 on Apple silicon: the hardware gets the native build.
     if [ "$os" = macos ] && [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ]; then
         arch=aarch64
     fi
     if [ "$(id -u)" = 0 ]; then
-        err "Do not run this as root: Hyperbox installs for your user." \
+        err "Do not run this as root: Email installs for your user." \
             "Run it again as yourself, without sudo. It asks before it uses sudo."
     fi
     if [ -n "$version" ]; then
@@ -714,9 +725,9 @@ main() {
 }
 
 # macOS: the DMG of the release for the Mac's architecture, checked against SHA256SUMS, mounted,
-# and its Hyperbox.app copied to /Applications (or ~/Applications when /Applications is not yours), with
+# and its Email.app copied to /Applications (or ~/Applications when /Applications is not yours), with
 # ~/.local/bin/hyperbox linked to the binary. The app then updates itself. As on Linux, it looks
-# only at that Hyperbox.app: an older one is updated, the same one repaired (its signature checked,
+# only at that Email.app: an older one is updated, the same one repaired (its signature checked,
 # nothing downloaded), a newer one left as it is.
 macos_main() {
     case "$arch" in
@@ -725,7 +736,7 @@ macos_main() {
     esac
     if [ -w /Applications ]; then apps_dir=/Applications; else apps_dir="$HOME/Applications"; fi
     apps_dir=$(dir_path HYPERBOX_INSTALL_DIR "${HYPERBOX_INSTALL_DIR:-$apps_dir}") || exit 1
-    app="$apps_dir/Hyperbox.app"
+    app="$apps_dir/Email.app"
     bin_dir=$(dir_path HYPERBOX_BIN_DIR "${HYPERBOX_BIN_DIR:-$HOME/.local/bin}") || exit 1
     link="$bin_dir/hyperbox"
     case "$action" in
@@ -740,10 +751,10 @@ macos_install() {
     while [ "${releases%/}" != "$releases" ]; do releases=${releases%/}; done
     if [ -n "$version" ]; then
         base="$releases/download/v$version"
-        label="Hyperbox $version"
+        label="Email $version"
     else
         base="$releases/latest/download"
-        label="the latest Hyperbox"
+        label="the latest Email"
     fi
     mkdir -p "$apps_dir" || err "Cannot make $apps_dir." "Check that you can write to its parent folder."
     tmp=$(mktemp -d "${TMPDIR:-/tmp}/hyperbox-install.XXXXXX")
@@ -754,7 +765,7 @@ macos_install() {
     spin_start "Finding $label"
     if ! fetch "$base/SHA256SUMS" "$tmp/SHA256SUMS" 2>"$tmp/error"; then
         if [ -n "$version" ]; then
-            err "Cannot download Hyperbox $version." "Check the version on https://github.com/$REPO/releases and your network, then run this again."
+            err "Cannot download Email $version." "Check the version on https://github.com/$REPO/releases and your network, then run this again."
         fi
         err "Cannot download the list of files from $releases." "Check your network, then run this again."
     fi
@@ -767,7 +778,7 @@ macos_install() {
         ok "$label is installed already; checking the rest."
     else
         if macos_running; then
-            err "Hyperbox is running." "Quit it first (Hyperbox > Quit, or Cmd+Q), then run this again."
+            err "Email is running." "Quit it first (Email > Quit, or Cmd+Q), then run this again."
         fi
         download "$base/$asset" "$tmp/$asset" ||
             err "The download did not finish." "Check your network, then run this again: it starts from the beginning."
@@ -787,12 +798,14 @@ macos_install() {
         mkdir -p "$mount_dir"
         hdiutil attach -nobrowse -readonly -quiet -mountpoint "$mount_dir" "$tmp/$asset" ||
             err "Cannot open the disk image." "Run this again. If it happens again, tell us: https://github.com/$REPO/issues"
-        [ -d "$mount_dir/Hyperbox.app" ] || err "The disk image has no Hyperbox.app." "Tell us: https://github.com/$REPO/issues"
-        rm -rf "$tmp/Hyperbox.app"
-        ditto "$mount_dir/Hyperbox.app" "$tmp/Hyperbox.app"
+        source_app="$mount_dir/Email.app"
+        [ -d "$source_app" ] || source_app="$mount_dir/Hyperbox.app"
+        [ -d "$source_app" ] || err "The disk image has no Email.app." "Tell us: https://github.com/$REPO/issues"
+        rm -rf "$tmp/Email.app"
+        ditto "$source_app" "$tmp/Email.app"
         macos_unmount
         rm -rf "$app"
-        mv "$tmp/Hyperbox.app" "$app"
+        mv "$tmp/Email.app" "$app"
         ok "Installed $app"
     fi
     macos_unquarantine
@@ -804,16 +817,16 @@ macos_install() {
         *) where="Open $app" ;;
     esac
     if [ "$fancy" = yes ]; then
-        ready_card "Hyperbox is installed." "$where, or run: hyperbox" \
+        ready_card "Email is installed." "$where, or run: hyperbox" \
             "It updates itself. Run this installer again to repair it."
     else
-        say "${bold}Hyperbox is installed.${reset} $where, or run: hyperbox"
+        say "${bold}Email is installed.${reset} $where, or run: hyperbox"
         note "It updates itself. Run this installer again to repair it."
     fi
     if [ "$gatekeeper" = yes ]; then
         printf '\n'
         warn "This build is not notarized by Apple, so the first open asks you to allow it:"
-        note "open Hyperbox once, click Done, then System Settings > Privacy & Security > Open Anyway."
+        note "open Email once, click Done, then System Settings > Privacy & Security > Open Anyway."
     fi
     printf '\n'
 }
@@ -829,20 +842,19 @@ macos_check_installed() {
     [ -d "$app" ] && [ -n "$release_version" ] || return 0
     installed=$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist" 2>/dev/null) || installed=""
     [ -n "$installed" ] && ! version_ge "$release_version" "$installed" || return 0
-    say "Hyperbox $installed is installed at $app, newer than $release_version. ${bold}Nothing to do.${reset}"
+    say "Email $installed is installed at $app, newer than $release_version. ${bold}Nothing to do.${reset}"
     printf '\n'
     exit 0
 }
 
-# Hyperbox is signed with its own certificate, not notarized by Apple, so Gatekeeper blocks a copy
-# that carries the download quarantine (a DMG from the browser). curl sets none; a copy that has
-# one (dragged from such a DMG, then repaired here) is the release this run checked, so the
-# installer takes the quarantine off. Sets `gatekeeper` when it stays.
+# Legacy unnotarized builds may carry download quarantine from a browser. curl sets none;
+# a copy repaired here is checked against the release, and this existing repair path removes
+# its quarantine. Sets `gatekeeper` when quarantine stays and Gatekeeper rejects the app.
 macos_unquarantine() {
     gatekeeper=no
     xattr -p com.apple.quarantine "$app/Contents/MacOS/hyperbox" >/dev/null 2>&1 || return 0
     if xattr -dr com.apple.quarantine "$app" 2>/dev/null; then
-        ok "Removed the download quarantine, so Hyperbox opens with no Gatekeeper prompt."
+        ok "Removed the download quarantine, so Email opens with no Gatekeeper prompt."
     elif ! spctl --assess --type execute "$app" >/dev/null 2>&1; then
         gatekeeper=yes
     fi
@@ -855,7 +867,7 @@ macos_unmount() {
 
 macos_uninstall() {
     if have pgrep && pgrep -f -- "^$app/Contents/MacOS/hyperbox( |\$)" >/dev/null 2>&1; then
-        err "Hyperbox is running." "Quit it first (Hyperbox > Quit, or Cmd+Q), then run this again."
+        err "Email is running." "Quit it first (Email > Quit, or Cmd+Q), then run this again."
     fi
     removed=0
     if [ -d "$app" ]; then
@@ -868,12 +880,12 @@ macos_uninstall() {
         ok "Removed $link"
     fi
     if [ "$removed" = 0 ]; then
-        say "Hyperbox was not installed in $apps_dir; nothing to remove."
+        say "Email was not installed in $apps_dir; nothing to remove."
         printf '\n'
         return
     fi
     printf '\n'
-    ok "${bold}Hyperbox is removed.${reset}"
+    ok "${bold}Email is removed.${reset}"
     note "Your mail, settings and secrets stay. To remove them too (this cannot be undone):"
     cmd "rm -rf ~/.hyperbox"
     note "The secrets are in Keychain Access, under $APP_ID."
@@ -911,10 +923,10 @@ linux_install() {
     while [ "${releases%/}" != "$releases" ]; do releases=${releases%/}; done
     if [ -n "$version" ]; then
         base="$releases/download/v$version"
-        label="Hyperbox $version"
+        label="Email $version"
     else
         base="$releases/latest/download"
-        label="the latest Hyperbox"
+        label="the latest Email"
     fi
     mkdir -p "$install_dir" || err "Cannot make $install_dir." "Check that you can write to its parent folder."
     # A folder next to the AppImage: the download goes in place with one rename, and a large
@@ -927,7 +939,7 @@ linux_install() {
     spin_start "Finding $label"
     if ! fetch "$base/SHA256SUMS" "$tmp/SHA256SUMS" 2>"$tmp/error"; then
         if [ -n "$version" ]; then
-            err "Cannot download Hyperbox $version." "Check the version on https://github.com/$REPO/releases and your network, then run this again."
+            err "Cannot download Email $version." "Check the version on https://github.com/$REPO/releases and your network, then run this again."
         fi
         err "Cannot download the list of files from $releases." "Check your network, then run this again."
     fi
@@ -976,26 +988,26 @@ linux_install() {
     session_help
     printf '\n'
     if [ "$fancy" = yes ]; then
-        name="Hyperbox${app_version:+ $app_version}"
+        name="Email${app_version:+ $app_version}"
         if [ "$registered" = yes ]; then
             ready_card "$name is ready." "Start it from your launcher, or run: hyperbox" \
                 "It updates itself. Run this installer again to repair it."
         else
-            ready_card "$name is installed." "Run: hyperbox" "The first start adds Hyperbox to your launcher." \
+            ready_card "$name is installed." "Run: hyperbox" "The first start adds Email to your launcher." \
                 "It updates itself. Run this installer again to repair it."
         fi
     else
         if [ "$registered" = yes ]; then
-            say "${bold}Hyperbox is ready.${reset} Start it from your launcher, or run: hyperbox"
+            say "${bold}Email is ready.${reset} Start it from your launcher, or run: hyperbox"
         else
-            say "${bold}Hyperbox is installed.${reset} Run: hyperbox"
-            note "The first start adds Hyperbox to your launcher."
+            say "${bold}Email is installed.${reset} Run: hyperbox"
+            note "The first start adds Email to your launcher."
         fi
         note "It updates itself. Run this installer again to repair it."
     fi
     if [ "$aur" = yes ]; then
         printf '\n'
-        warn "Two copies of Hyperbox are installed now: the AUR package and this AppImage. Keep only one."
+        warn "Both upstream Hyperbox and Email are installed now: the AUR package and this AppImage. Keep only one."
         note "To remove the AUR package: sudo pacman -R hyperbox-bin"
         note "To remove this one: curl -fsSL https://github.com/declancowen/email/releases/latest/download/install.sh | sh -s -- --uninstall"
     fi
@@ -1008,13 +1020,13 @@ linux_install() {
 move_old_copy() {
     [ -n "$old_app" ] && [ -f "$old_app" ] && [ ! -L "$old_app" ] && [ ! -e "$app" ] || return 0
     if running "$old_app"; then
-        err "Hyperbox is running from $old_app." \
-            "Quit it first (tray menu > Quit, or Ctrl+Q), then run this again: it moves Hyperbox to $install_dir."
+        err "Email is running from $old_app." \
+            "Quit it first (tray menu > Quit, or Ctrl+Q), then run this again: it moves Email to $install_dir."
     fi
     mkdir -p "$install_dir" || err "Cannot make $install_dir." "Check that you can write to its parent folder."
     mv "$old_app" "$app" || err "Cannot move $old_app to $app." "Check that you can write to $install_dir."
     rmdir "${old_app%/*}" 2>/dev/null || true
-    ok "Moved Hyperbox to $app"
+    ok "Moved Email to $app"
 }
 
 # running PATH: a Hyperbox runs from the AppImage at PATH. The running app's command line starts
@@ -1034,11 +1046,11 @@ check_aur() {
     fi
     [ "$aur" = yes ] || return 0
     if [ "$force" = yes ]; then
-        warn "Hyperbox is installed with pacman (hyperbox-bin) already."
+        warn "Upstream Hyperbox is installed with pacman (hyperbox-bin) already."
         say "--force: installing the AppImage too."
         return 0
     fi
-    say "Hyperbox is installed with pacman (hyperbox-bin). Update it with:"
+    say "Upstream Hyperbox is installed with pacman (hyperbox-bin). Update it with:"
     cmd "yay -Syu hyperbox-bin"
     say "${bold}Nothing to do.${reset}"
     note "To install the AppImage anyway (two copies, two updaters), add --force:"
@@ -1053,7 +1065,7 @@ check_installed() {
     [ -f "$app" ] && [ -n "$release_version" ] || return 0
     installed=$(appimage_version "$app")
     [ -n "$installed" ] && ! version_ge "$release_version" "$installed" || return 0
-    say "Hyperbox $installed is installed at $app, newer than $release_version. ${bold}Nothing to do.${reset}"
+    say "Email $installed is installed at $app, newer than $release_version. ${bold}Nothing to do.${reset}"
     printf '\n'
     exit 0
 }
@@ -1073,14 +1085,14 @@ check_glibc() {
             "Use a glibc distribution, or build from source: https://github.com/$REPO"
     fi
     version_ge "$glibc" "$GLIBC_MIN" ||
-        err "Hyperbox needs glibc $GLIBC_MIN or later; this system has $glibc." \
+        err "Email needs glibc $GLIBC_MIN or later; this system has $glibc." \
             "Ubuntu 22.04, Debian 12, Fedora 36 and later have it."
 }
 
 install_link() {
     mkdir -p "$bin_dir"
     if [ -e "$link" ] && [ ! -L "$link" ]; then
-        warn "$link is another install of Hyperbox (not a link); it stays."
+        warn "$link is another install of Email (not a link); it stays."
         note "Remove it to use this one from a terminal: rm $link"
         return
     fi
@@ -1111,7 +1123,7 @@ fuse_help() {
         else cmd "the package \"fuse3\" (it gives fusermount3)"
         fi
     fi
-    note "Then run this installer again: it checks the libraries and adds Hyperbox to your"
+    note "Then run this installer again: it checks the libraries and adds Email to your"
     note "launcher. Without FUSE (slower start):"
     note "APPIMAGE_EXTRACT_AND_RUN=1 hyperbox"
 }
@@ -1144,14 +1156,14 @@ inspect() {
                 [ -f "$f" ] && ldd "$f" 2>/dev/null
             done | sed -n 's/^[[:space:]]*\(.*\) => not found$/\1/p' | sort -u)
             if [ -n "$missing" ]; then
-                warn "This system misses libraries that Hyperbox needs:"
+                warn "This system misses libraries that Email needs:"
                 printf '%s\n' "$missing" | sed 's/^/      /'
                 if have apt-get; then note "Find their packages with: apt-file search <name>"
                 elif have dnf; then note "Find their packages with: dnf provides <name>"
                 elif have zypper; then note "Find their packages with: zypper search --provides <name>"
                 elif have pacman; then note "Find their packages with: pacman -F <name>"
                 fi
-                note "Install them, or Hyperbox will not start."
+                note "Install them, or Email will not start."
             else
                 ok "Libraries: all found."
             fi
@@ -1184,18 +1196,18 @@ register() {
     if [ -z "$app_version" ] || ! version_ge "$app_version" "$REGISTER_SINCE"; then
         return
     fi
-    spin_start "Adding Hyperbox to your launcher"
+    spin_start "Adding Email to your launcher"
     status=0
     "$app" --register >"$tmp/register" 2>&1 || status=$?
     case "$status" in
-        0) registered=yes; ok "Added Hyperbox to your launcher." ;;
+        0) registered=yes; ok "Added Email to your launcher." ;;
         2)
-            warn "Your launcher has the entry of another Hyperbox install; it stays:"
+            warn "Your launcher has the entry of another Email install; it stays:"
             note "$entry"
             note "Remove it, then run this installer again, to use this one."
             ;;
         *)
-            warn "Cannot add Hyperbox to your launcher:"
+            warn "Cannot add Email to your launcher:"
             sed 's/^/      /' "$tmp/register"
             note "The first start tries again."
             ;;
@@ -1217,7 +1229,7 @@ appimagelauncher_help() {
 # launch starts the AppImage, which then hands over to the running Hyperbox: seconds, not ms.
 gapplication_help() {
     have gapplication && return 0
-    warn "gapplication (GLib) is missing: Hyperbox starts, but opening it while it runs is slower."
+    warn "gapplication (GLib) is missing: Email starts, but opening it while it runs is slower."
     if have apt-get; then cmd "sudo apt install libglib2.0-bin"
     elif have dnf; then cmd "sudo dnf install glib2"
     elif have zypper; then cmd "sudo zypper install glib2-tools"
@@ -1267,7 +1279,7 @@ names_app() {
 
 linux_uninstall() {
     if running "$app" || { [ -n "$old_app" ] && running "$old_app"; }; then
-        err "Hyperbox is running." "Quit it first (tray menu > Quit, or Ctrl+Q), then run this again."
+        err "Email is running." "Quit it first (tray menu > Quit, or Ctrl+Q), then run this again."
     fi
     removed=0
     if [ -e "$app" ]; then
@@ -1319,12 +1331,12 @@ linux_uninstall() {
         ok "Removed the waiting updates in /var/tmp/velopack/Hyperbox"
     fi
     if [ "$removed" = 0 ]; then
-        say "Hyperbox was not installed by this installer; nothing to remove."
+        say "Email was not installed by this installer; nothing to remove."
         printf '\n'
         return
     fi
     printf '\n'
-    ok "${bold}Hyperbox is removed.${reset}"
+    ok "${bold}Email is removed.${reset}"
     note "Your mail, settings and secrets stay. To remove them too (this cannot be undone):"
     note "  data:       rm -rf \"$HOME/.hyperbox\""
     note "  Qt cache:   rm -rf \"${XDG_CACHE_HOME:-$HOME/.cache}/Hyperbox\""

@@ -385,10 +385,7 @@ mod tests {
     #[test]
     fn no_preset_turns_on_privacy_and_presets_set_the_hyperbox_group() {
         let mut access = Access::new(&columns());
-        assert!(
-            access.hyperbox.is_empty(),
-            "a new agent has no Hyperbox box"
-        );
+        assert!(access.hyperbox.is_empty(), "a new agent has no Email box");
         access.later = [Action::Read].into();
         access.set_preset(Preset::All, &columns());
         assert!(access.allows(AccountId(1), Action::Signatures));
@@ -430,7 +427,7 @@ mod tests {
             .insert(2, [Action::Read, Action::Appearance].into());
         assert!(
             !access.allows(AccountId(2), Action::Appearance),
-            "a Hyperbox box stored in an account allows nothing"
+            "an Email box stored in an account allows nothing"
         );
         assert!(!access.any(&[Action::Appearance]));
         access.hyperbox.insert(Action::Appearance);

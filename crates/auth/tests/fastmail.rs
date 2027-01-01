@@ -41,7 +41,7 @@ async fn registers(server: &MockServer, answer: ResponseTemplate) {
 fn registered() -> ResponseTemplate {
     ResponseTemplate::new(201).set_body_json(json!({
         "client_id": CLIENT_ID,
-        "client_name": "Hyperbox",
+        "client_name": "Email",
         "redirect_uris": ["http://127.0.0.1/"],
         "token_endpoint_auth_method": "none",
     }))
@@ -100,7 +100,7 @@ async fn a_device_registers_once_and_keeps_the_client_id_in_discovered() {
         json!(["authorization_code", "refresh_token"])
     );
     assert_eq!(body["response_types"], json!(["code"]));
-    assert_eq!(body["client_name"], "Hyperbox");
+    assert_eq!(body["client_name"], "Email");
     let scopes: Vec<&str> = body["scope"].as_str().unwrap().split(' ').collect();
     for scope in [
         "openid",

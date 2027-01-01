@@ -85,7 +85,7 @@ pub async fn resolve(answer: &mut Value, workspace: Option<&Path>) -> Report {
     let made = tokio::time::timeout(LIMIT, make_all(asks, workspace, &mut notes))
         .await
         .unwrap_or_else(|_| {
-            notes.push("The images took longer than 30 s; Hyperbox used none of them.".into());
+            notes.push("The images took longer than 30 s; Email used none of them.".into());
             BTreeMap::new()
         });
     if let Some(html) = answer.get("html").and_then(Value::as_str) {
@@ -173,7 +173,7 @@ async fn from_site(site: &str) -> Result<Vec<u8>, String> {
     crate::site::look(&domain)
         .await
         .logo
-        .ok_or_else(|| "the website shows no logo Hyperbox can use".into())
+        .ok_or_else(|| "the website shows no logo Email can use".into())
 }
 
 /// A public image: `https:` only, redirects only on its own host, at most 1 MiB; an SVG is
@@ -184,7 +184,7 @@ async fn fetch_image(url: &str) -> Result<Vec<u8>, String> {
         return Err("only https: addresses are fetched".into());
     }
     let host = url.host_str().ok_or("the address has no host")?.to_owned();
-    let client = client(&host, true).ok_or("Hyperbox could not start the download")?;
+    let client = client(&host, true).ok_or("Email could not start the download")?;
     let (bytes, _) = fetch(&client, url, MAX_IMAGE_BYTES, false).await?;
     raster_or_drawn(bytes)
 }

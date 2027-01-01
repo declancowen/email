@@ -67,7 +67,7 @@ jobs:
         run: |
           draft() {
             gh release create "v$1" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
-              --title "Hyperbox $1" --generate-notes \
+              --title "Email $1" --generate-notes \
               --notes "Download the installers below from https://github.com/$GITHUB_REPOSITORY/releases/tag/v$1. Linux: the AppImage (x86_64; aarch64 is a beta); macOS: the DMG (arm64 for Apple silicon, x86_64 for Intel); Windows: Setup.exe or the portable zip (x86_64; arm64 is a beta). Check the files against SHA256SUMS. An installed app updates itself."
           }
           if [ "$GITHUB_EVENT_NAME" = push ]; then
@@ -107,7 +107,7 @@ jobs:
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git tag -a "v$next" -m "Hyperbox $next"
+            git tag -a "v$next" -m "Email $next"
             git push origin "v$next"
             draft "$next"
             secrets=true
@@ -438,7 +438,7 @@ jobs:
           QMAKE: ${{ env.QT_ROOT_DIR }}/bin/qmake
         run: packaging/macos/build.sh && sccache --show-stats
       - name: Smoke check
-        run: packaging/macos/smoke.sh "dist/macos/Hyperbox-$VERSION-macos-${{ matrix.arch }}.dmg"
+        run: packaging/macos/smoke.sh "dist/macos/Email-$VERSION-macos-${{ matrix.arch }}.dmg"
       - name: The release files
         run: |
           mkdir files

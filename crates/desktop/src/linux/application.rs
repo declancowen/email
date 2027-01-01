@@ -111,7 +111,7 @@ mod tests {
         assert_eq!(request(Launch::Open, &HashMap::new()).token, "");
     }
 
-    /// The browser page's "Open Hyperbox" link: the desktop entry handles the app's scheme, and
+    /// The browser page's "Open Email" link: the desktop entry handles the app's scheme, and
     /// the link's `Open` brings the window with the click's token, so Wayland lets it come to
     /// the front.
     #[test]

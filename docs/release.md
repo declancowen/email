@@ -1,6 +1,6 @@
-# Make a release
+# Make an Email release
 
-The release workflow (`.github/workflows/release.yml`, [ADR 0017](adr/0017-distribution-and-updates.md)) makes a release in one run: it tags the next version, builds Hyperbox once for each architecture, each on a native runner (Linux x86_64 and aarch64, macOS arm64 and x86_64, Windows x64 and ARM64). Each Linux build job runs **one** cargo build in an Ubuntu 22.04 container (24.04 for aarch64, see below) with Qt 6.12.0 from Qt's own builds (`packaging/appimage/build.sh`). linuxdeploy puts Qt and Qt WebEngine next to the binary in an AppDir, and the job makes all of the architecture's files from that one AppDir:
+The release workflow (`.github/workflows/release.yml`, [ADR 0017](adr/0017-distribution-and-updates.md)) makes a release in one run: it tags the next version, builds Email once for each architecture, each on a native runner (Linux x86_64 and aarch64, macOS arm64 and x86_64, Windows x64 and ARM64). Each Linux build job runs **one** cargo build in an Ubuntu 22.04 container (24.04 for aarch64, see below) with Qt 6.12.0 from Qt's own builds (`packaging/appimage/build.sh`). linuxdeploy puts Qt and Qt WebEngine next to the binary in an AppDir, and the job makes all of the architecture's files from that one AppDir:
 
 | File | For |
 | --- | --- |
@@ -282,14 +282,14 @@ The job `build-macos` runs `packaging/macos/build.sh` on a Mac runner (`macos-15
 
 | File | For |
 | --- | --- |
-| `Hyperbox-X.Y.Z-macos-<arch>.dmg` | The disk image people download: `Hyperbox.app` and a link to Applications, each in a frosted well on the app icon's lilac background (`packaging/macos/dmg/`, drawn by `background.py`; the icon positions are in `settings.py`; `dmgbuild` lays the window out without Finder scripting, so it also works on a headless Mac). The mounted volume shows `hyperbox-volume.icns`. The icons come from `crates/desktop/data/icons/macos/build.py` (on a Mac with Xcode 26 or later; its outputs are committed). The volume icon's drive is a 3D render, `macos/volume/drive.png`, made by `macos/volume/render.py` in Blender (`blender -b --factory-startup -P …/render.py`); it is committed too. |
-| `Hyperbox-X.Y.Z-macos-<arch>-full.nupkg`, `…-delta.nupkg`, `releases.macos-<arch>.json`, `assets.macos-<arch>.json` | The app's own updates (Velopack, channel `macos-<arch>`): `UpdateMac` in the bundle replaces `Hyperbox.app` when the app quits. |
+| `Email-X.Y.Z-macos-<arch>.dmg` | The disk image people download: `Email.app` and a link to Applications, each in a frosted well on the disk image background (`packaging/macos/dmg/`, drawn by `background.py`; the icon positions are in `settings.py`; `dmgbuild` lays the window out without Finder scripting, so it also works on a headless Mac). The mounted volume shows `hyperbox-volume.icns`. The icons come from `crates/desktop/data/icons/macos/build.py` (on a Mac with Xcode 26 or later; its outputs are committed). The app and volume icons use the inbox-stack mark and the light/dark theme colors. |
+| `Hyperbox-X.Y.Z-macos-<arch>-full.nupkg`, `…-delta.nupkg`, `releases.macos-<arch>.json`, `assets.macos-<arch>.json` | The app's own updates (Velopack, channel `macos-<arch>`): `UpdateMac` in the bundle replaces `Email.app` when the app quits. |
 
-Steps of `build.sh`: `bundle.py` makes `Hyperbox.app` (Info.plist, the icon, the binary); `macdeployqt` copies Qt, the plugins and the QML modules into it; `vpk pack` adds the updater and makes the packages; the finished app comes out of vpk's portable zip into the DMG. `smoke.sh` checks that the DMG is unsigned or notarized, mounts it, checks the signature, that no library points outside the bundle, that the updater is in place, and that the demo starts and runs for 8 s on the offscreen platform.
+Steps of `build.sh`: `bundle.py` makes `Email.app` (Info.plist, the icon, the binary); `macdeployqt` copies Qt, the plugins and the QML modules into it; `vpk pack` adds the updater and makes the packages; the finished app comes out of vpk's portable zip into the DMG. `smoke.sh` checks that the DMG is unsigned or notarized, mounts it, checks the signature, that no library points outside the bundle, that the updater is in place, and that the demo starts and runs for 8 s on the native macOS platform.
 
 **Signing.** The `release` environment holds the certificate as `APPLE_CERTIFICATE_P12` (a base64 `.p12`) and `APPLE_CERTIFICATE_PASSWORD`. The job signs the bundle with it, with the hardened runtime and `packaging/macos/hyperbox.entitlements` (the QML engine's JIT, Qt's frameworks from the bundle). The DMG gets a signature only when it is notarized: macOS checks a signed disk image when the Finder opens it, and refuses one it does not trust ("Not Opened": 0.1.30 shipped a self-signed DMG that no browser download could open). An unsigned DMG is not checked. `smoke.sh` fails a signed DMG that carries no notarization ticket (`stapler validate`; GitHub's runners turn Gatekeeper off, so `spctl` there accepts everything).
 
-- **Now: Hyperbox's self-signed certificate** ("Hyperbox Code Signing", 2026-12-06, valid until 2046). macOS does not trust it, so the first open still needs Open Anyway (docs/install.md). What it gives: every release has the same designated requirement (`certificate root = H"6801c945…"`), so the keychain items, the notification permission and the login item stay with the app after an update. An ad hoc signature is a new identity in each build, and macOS asks for all of them again. The owner keeps the private key and its password outside the repo; a new key is a new identity, and every Mac asks once more.
+- **Upstream Hyperbox signing history: self-signed certificate** ("Hyperbox Code Signing", 2026-12-06, valid until 2046). macOS does not trust it, so the first open still needs Open Anyway (docs/install.md). What it gives: every release has the same designated requirement (`certificate root = H"6801c945…"`), so the keychain items, the notification permission and the login item stay with the app after an update. An ad hoc signature is a new identity in each build, and macOS asks for all of them again. The owner keeps the private key and its password outside the repo; a new key is a new identity, and every Mac asks once more.
 - **Later: a Developer ID Application certificate** in the same two secrets, with `APPLE_ID`, `APPLE_TEAM_ID` and `APPLE_APP_PASSWORD` (an app-specific password): the job also notarizes the app and the DMG and staples the ticket, and macOS opens the app with no question. The Apple Developer Program is the owner's open point (ADR 0017). The change of certificate changes the identity once.
 - **No certificate** (a fork): an ad hoc signature, with a warning in the run.
 
@@ -297,7 +297,7 @@ To make a self-signed certificate (`openssl` on any machine): a key and an X.509
 
 **The oldest macOS.** Qt 6.12 runs on macOS 12 and later, but the ICU that the binary links statically comes from Homebrew's `icu4c` bottle, which is built for the macOS of the build machine: the runner's `macos-15` gives macOS 15 and later (`MACOSX_DEPLOYMENT_TARGET` and `LSMinimumSystemVersion` say 15.0). A DMG built on a newer Mac runs only on that macOS and later.
 
-**On a Mac by hand** (the Mac mini, or a laptop): Rust, `brew install icu4c sccache dotnet@10` (and `DOTNET_ROOT=/opt/homebrew/opt/dotnet@10/libexec`; vpk 1.3.39-g8d2844f needs the .NET 10 runtime), Qt 6.12.0 from Qt's builds (`aqt install-qt mac desktop 6.12.0 clang_64 -m qtwebengine qtpdf qtwebchannel qtpositioning qtmultimedia qtshadertools`; Homebrew's qtwebengine does not match its qtdeclarative), `dotnet tool install -g vpk --version 1.3.39-g8d2844f`, `python3 -m venv ~/.local/share/hyperbox-tools && ~/.local/share/hyperbox-tools/bin/pip install dmgbuild` and that venv's `bin` on `PATH`, then `QMAKE=~/Qt/6.12.0/macos/bin/qmake HYPERBOX_VERSION=0.0.1-dev packaging/macos/build.sh` (vpk refuses a version below 0.0.1, so the workspace's `0.0.0-dev` placeholder does not work here). The DMG is in `dist/macos/`. A dev build runs without a DMG: `python3 tools/hb.py run` makes the dev app bundle (`target/debug/Hyperbox Devel.app`) and starts it.
+**On a Mac by hand** (the Mac mini, or a laptop): Rust, `brew install icu4c sccache dotnet@10` (and `DOTNET_ROOT=/opt/homebrew/opt/dotnet@10/libexec`; vpk 1.3.39-g8d2844f needs the .NET 10 runtime), Qt 6.12.0 from Qt's builds (`aqt install-qt mac desktop 6.12.0 clang_64 -m qtwebengine qtpdf qtwebchannel qtpositioning qtmultimedia qtshadertools`; Homebrew's qtwebengine does not match its qtdeclarative), `dotnet tool install -g vpk --version 1.3.39-g8d2844f`, `python3 -m venv ~/.local/share/hyperbox-tools && ~/.local/share/hyperbox-tools/bin/pip install dmgbuild` and that venv's `bin` on `PATH`, then `QMAKE=~/Qt/6.12.0/macos/bin/qmake HYPERBOX_VERSION=0.0.1-dev packaging/macos/build.sh` (vpk refuses a version below 0.0.1, so the workspace's `0.0.0-dev` placeholder does not work here). The DMG is in `dist/macos/`. A dev build runs without a DMG: `python3 tools/hb.py run` makes the dev app bundle (`target/debug/Email Devel.app`) and starts it.
 
 **Intel Macs** (`HYPERBOX_MAC_ARCH=x86_64`, built on Apple silicon). Qt's macOS frameworks hold both architectures, and `build.sh` keeps the one it builds (`lipo -thin`); Rust builds with `--target x86_64-apple-darwin`. Homebrew has no Intel macOS bottles any more, so the ICU comes from `packaging/macos/icu.sh`: ICU 79.1 from its source release (SHA-256 pinned), built static for x86_64 under Rosetta (about 10 min, once; the Mac mini keeps it in `~/hyperbox-icu/79.1-x86_64`, GitHub's Macs in the Actions cache). The Mac needs Rosetta (`softwareupdate --install-rosetta --agree-to-license`; the Mac mini has it since 2026-12-17), and `smoke.sh` starts the Intel app under it.
 
@@ -327,9 +327,9 @@ The Windows release builds on Linux (docs/adr/0028); no Windows machine is neces
 - A run test of the Windows ARM64 build on an ARM device (it ships as a beta).
 
 
-### Releases from the email fork
+### Email releases from this fork
 
-The fork at `declancowen/email` ships the native Rust/Qt desktop app. It bundles Qt;
+Email at `declancowen/email` is a fork of upstream Hyperbox and ships the native Rust/Qt desktop app. It bundles Qt;
 it is not an Electron shell or a hosted web page. The first release is `0.0.1`.
 The Release workflow accepts that exact version, and its default patch bump uses
 this repository's published releases instead of tags inherited from upstream.
@@ -360,3 +360,12 @@ configured identity fingerprint as `APPLE_SIGN_IDENTITY`, the local Keychain
 notarization profile as `APPLE_NOTARY_PROFILE`, and `HYPERBOX_VERSION=0.0.1` when
 building the first release. No private key, certificate archive or password
 belongs in git. The bundled inbox-stack icon retains its Heroicons MIT notice.
+
+
+The visible product and macOS bundle are named **Email** (`Email.app`), with the
+first Apple silicon disk image named `Email-0.0.1-macos-arm64.dmg`. The developer
+bundle is `Email Devel.app`. The durable bundle identifier
+`email.hyperbox.Hyperbox`, executable `hyperbox`, icon catalog name `Hyperbox`,
+profile/data locations, Keychain identity, URI schemes and Velopack pack ID
+`Hyperbox` stay unchanged. Update channels and `Hyperbox-*.nupkg` filenames retain
+their existing identities; `--packTitle Email` provides the visible bundle name.

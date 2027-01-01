@@ -191,7 +191,7 @@ Item {
                 reply.sendButton.menu.close()
             } },
             { what: "one scheduled row and its clock toast", until: () => test.scheduled.length === 1 && test.toast.visible && !compose.replying,
-              then: () => test.check(test.toast.message.startsWith("Hyperbox sends it") && test.toast.action === "Undo",
+              then: () => test.check(test.toast.message.startsWith("Email sends it") && test.toast.action === "Undo",
                                      "the clock toast, got " + test.toast.message) },
             { what: "nothing more comes", until: () => driver.waited >= 600, then: () => {
                 test.check(test.scheduled.length === 1 && test.refusals === 0 && !test.toast.error,

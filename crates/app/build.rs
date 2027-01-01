@@ -404,13 +404,13 @@ fn windows_resources(app_dir: &std::path::Path) {
            BEGIN\n\
              BLOCK \"040904B0\"\n\
              BEGIN\n\
-               VALUE \"CompanyName\", \"Hyperbox\"\n\
-               VALUE \"FileDescription\", \"Hyperbox\"\n\
+               VALUE \"CompanyName\", \"Email\"\n\
+               VALUE \"FileDescription\", \"Email\"\n\
                VALUE \"FileVersion\", \"{version}\"\n\
                VALUE \"InternalName\", \"hyperbox\"\n\
                VALUE \"LegalCopyright\", \"GPL-3.0-or-later\"\n\
                VALUE \"OriginalFilename\", \"hyperbox.exe\"\n\
-               VALUE \"ProductName\", \"Hyperbox\"\n\
+               VALUE \"ProductName\", \"Email\"\n\
                VALUE \"ProductVersion\", \"{version}\"\n\
              END\n\
            END\n\

@@ -727,7 +727,7 @@ impl qobject::Composer {
                         {
                             String::new()
                         } else {
-                            "Hyperbox can add its files once the message is in Sent".to_string()
+                            "Email can add its files once the message is in Sent".to_string()
                         };
                         ("[]".to_string(), error)
                     }
@@ -843,7 +843,7 @@ impl qobject::Composer {
                 Ok(Some(value)) => (value.to_string(), String::new()),
                 Ok(None) => (
                     String::new(),
-                    "Hyperbox can attach it once it is in Sent".to_string(),
+                    "Email can attach it once it is in Sent".to_string(),
                 ),
                 Err(e) => {
                     log::warn!("forward as attachment: {e}");
@@ -852,7 +852,7 @@ impl qobject::Composer {
                             "Connect to the internet to forward this message as an attachment."
                         }
                         Error::NotFound(_) => "This message is no longer on the server.",
-                        _ => "Hyperbox could not download the message. Try again.",
+                        _ => "Email could not download the message. Try again.",
                     };
                     (String::new(), text.to_string())
                 }

@@ -856,7 +856,7 @@ pub(super) mod tests {
         let err = added.unwrap_err();
         assert!(matches!(err, SignInError::AlreadyAdded(_)), "{err:?}");
         assert_eq!(err.state(), "duplicate");
-        assert_eq!(err.text(), "This account is already in Hyperbox.");
+        assert_eq!(err.text(), "This account is already in Email.");
         assert_eq!(s.accounts().len(), 1);
         assert_eq!(test.refresh_token(id).as_deref(), Some("saved"));
     }
@@ -1076,7 +1076,7 @@ pub(super) mod tests {
         assert!(s.accounts().is_empty());
     }
 
-    /// The browser came back and Google gave the grant; the person cancels while Hyperbox reads
+    /// The browser came back and Google gave the grant; the person cancels while Email reads
     /// the address. Nothing is saved, so the UI's `cancelled` is true.
     #[test]
     fn a_cancel_after_the_grant_saves_nothing() {
@@ -1231,7 +1231,7 @@ pub(super) mod tests {
             (
                 SignInError::NotSetUp(ClientError::NotSetUp { file: file.clone() }),
                 "noClient",
-                "Put the Hyperbox Google client in /home/me/.config/hyperbox/google.env",
+                "Put the Email Google client in /home/me/.config/hyperbox/google.env",
             ),
             (
                 SignInError::NotSetUp(ClientError::Exposed {
@@ -1299,7 +1299,7 @@ pub(super) mod tests {
         let failed = SignInError::Failed(Error::Auth("401 from the profile".into()));
         assert_eq!(
             failed.text(),
-            "Hyperbox could not finish the sign-in. Try again."
+            "Email could not finish the sign-in. Try again."
         );
         assert!(failed.details().contains("401 from the profile"));
         let keyring = SignInError::Keyring(Error::Storage("the keyring failed: locked".into()));

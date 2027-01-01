@@ -182,7 +182,7 @@ fn refused(refusal: Option<&Value>) -> Error {
     let kind = refusal.and_then(|r| r["type"].as_str()).unwrap_or("");
     if kind == "rateLimit" {
         return Error::Server {
-            message: "the JMAP server asked Hyperbox to wait".into(),
+            message: "the JMAP server asked Email to wait".into(),
             retry_after: None,
         };
     }

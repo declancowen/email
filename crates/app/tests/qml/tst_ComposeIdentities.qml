@@ -77,7 +77,7 @@ Item {
               then: () => {
                   const id = test.gmail.id
                   MailService.setSenderName(id, "Sam Rivera")
-                  MailService.saveIdentity(id, "help@example.com", "Hyperbox help")
+                  MailService.saveIdentity(id, "help@example.com", "Email help")
                   // The first form, as the composer's editor kept it.
                   MailService.saveSignature(id, "sam@example.com", JSON.stringify({ html: "<p>Sam</p>", forNew: true, forReplies: true, aboveQuote: true }))
                   MailService.saveSignature(id, "help@example.com", JSON.stringify({ v: 2, design: "plain", fields: { name: "Help team" },
@@ -86,7 +86,7 @@ Item {
             { what: "the account has its name, alias and signatures", until: () => test.updates === 4,
               then: () => {
                   const addresses = test.gmail.addresses
-                  check(addresses.length === 2 && addresses[0].name === "Sam Rivera" && addresses[1].name === "Hyperbox help",
+                  check(addresses.length === 2 && addresses[0].name === "Sam Rivera" && addresses[1].name === "Email help",
                         "own address first, then the alias: " + JSON.stringify(addresses))
                   check(addresses[0].signature.design === "custom", "the first form reads as Custom")
                   check(addresses[1].signature.text === "Help team", "the text of the designed one")
@@ -113,7 +113,7 @@ Item {
             { what: "the From list opens", until: () => sheet.fromSelect.list && sheet.fromSelect.list.opened,
               then: () => {
                   const labels = sheet.fromSelect.options.map(o => o.label + "|" + o.hint)
-                  check(labels.includes("Hyperbox help|help@example.com"), "the alias is in From with its name: " + labels)
+                  check(labels.includes("Email help|help@example.com"), "the alias is in From with its name: " + labels)
                   key(Qt.Key_Home); key(Qt.Key_Down); key(Qt.Key_Return)
               } },
             { what: "From is the alias, and the block is the alias's", until: () => sheet.fromAddress === "help@example.com" && !sheet.fromSelect.list.visible
@@ -149,7 +149,7 @@ Item {
               then: () => Composer.readOutbox(test.outbox.find(m => m.subject === "Friday").id) },
             { what: "it is from the alias, with the dash line in its text", until: () => test.read !== null,
               then: () => {
-                  check(test.read.from === "Hyperbox help <help@example.com>", "From is the alias with its name, got " + test.read.from)
+                  check(test.read.from === "Email help <help@example.com>", "From is the alias with its name, got " + test.read.from)
                   check(test.read.text === "See you at 8.\n\n-- \nHelp team\n", "the text part: " + JSON.stringify(test.read.text))
                   toast.dismiss()
               } },
@@ -180,7 +180,7 @@ Item {
               } },
             { what: "it is from the alias, the signature after the quote", until: () => test.read !== null,
               then: () => {
-                  check(test.read.from === "Hyperbox help <help@example.com>", "From is the alias, got " + test.read.from)
+                  check(test.read.from === "Email help <help@example.com>", "From is the alias, got " + test.read.from)
                   check(test.read.text.startsWith("Sure.\n\nOn "), "the quote comes first: " + JSON.stringify(test.read.text))
                   check(test.read.text.endsWith("\n\n-- \nHelp team\n"), "the signature is last: " + JSON.stringify(test.read.text))
                   toast.dismiss()

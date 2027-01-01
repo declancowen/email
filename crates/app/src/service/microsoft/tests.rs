@@ -554,7 +554,7 @@ fn microsofts_trace_and_client_ids_stay_out_of_text_details_and_log() {
 }
 
 /// "Need admin approval" in the browser is not the person's no: the sign-in says
-/// that the admin must allow Hyperbox, and Details has the admin-consent page to give them.
+/// that the admin must allow Email, and Details has the admin-consent page to give them.
 #[test]
 fn a_sign_in_that_needs_admin_approval_gives_the_admin_page() {
     let test = Test::start("ms-admin", LONG, |_, _, _, _| {});
@@ -572,7 +572,7 @@ fn a_sign_in_that_needs_admin_approval_gives_the_admin_page() {
     let error = signed_in.unwrap_err();
     assert_eq!(
         error.text_for(Issuer::Microsoft),
-        "Your organization's admin must allow Hyperbox first."
+        "Your organization's admin must allow Email first."
     );
     assert!(
         error.details().contains("adminconsent?client_id="),

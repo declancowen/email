@@ -109,7 +109,7 @@ AppFrame {
         id: draftRetention
         objectName: "mailWorkspaceDraftError"
         property int requestReason: Qt.TabFocusReason
-        title: qsTr("Hyperbox could not keep this draft")
+        title: qsTr("Email could not keep this draft")
         body: qsTr("Your draft is still open. Check the sending account and available storage, then try again.")
         cancelText: qsTr("Keep editing")
         confirmText: qsTr("Retry and switch")
@@ -447,7 +447,7 @@ AppFrame {
     readonly property bool mailKeys: visible && mailContentActive && !overlay.visible && !actions.menusOpen && !globalMenusOpen
         && !compose.sheet.visible && !compose.inlineEditing && !list.search.input.activeFocus
         && !stack.senderOpen
-    // Reader zoom (Hyperbox UI "Reader zoom"): the nearest step to `zoom`; the item at the top of
+    // Reader zoom (Email UI "Reader zoom"): the nearest step to `zoom`; the item at the top of
     // the pane keeps its place while the pages lay out again. False when the zoom stays.
     function zoomReaderTo(zoom) {
         readerUsed()
@@ -864,9 +864,9 @@ AppFrame {
         : mailbox === "inbox" ? (scope < 0 && !singleAccount ? qsTr("Unified Inbox") : qsTr("Inbox"))
         : ({ outbox: qsTr("Outbox"), scheduled: qsTr("Scheduled"), starred: qsTr("Starred"), sent: qsTr("Sent"), drafts: qsTr("Drafts"), archive: qsTr("Archive"),
              spam: qsTr("Spam"), trash: qsTr("Trash") })[mailbox] ?? ""
-    // "Inbox · Work · Hyperbox", "Starred · Hyperbox" (sidebar.md "See where I am").
+    // "Inbox · Work · Email", "Starred · Email" (sidebar.md "See where I am").
     readonly property string windowTitle: [inbox.searching ? qsTr("Search") : mailboxTitle]
-        .concat(scopeAccount && !singleAccount ? [scopeAccount.name] : []).concat(["Hyperbox"]).join(" · ")
+        .concat(scopeAccount && !singleAccount ? [scopeAccount.name] : []).concat(["Email"]).join(" · ")
 
     // Opens a mailbox: the list shows it from its top, with no search; the scope follows.
     function go(account, key, folderName) {
@@ -1002,7 +1002,7 @@ AppFrame {
         }
     }
 
-    // The width class (the Hyperbox UI README "Layout"): expanded from width-expanded
+    // The width class (the Email UI README "Layout"): expanded from width-expanded
     // (the sidebar docks), medium from width-medium (the rail, the list and the reader; the
     // sidebar opens over the list), compact below it (one page at a time: the nav stack).
     // The window's width: Main.qml puts the shell beside the rail.
@@ -1194,7 +1194,7 @@ AppFrame {
         onActivated: navigation.back()
     }
 
-    // Push and pop (the Hyperbox UI README "Layout"): stills of the two pages move over the
+    // Push and pop (the Email UI README "Layout"): stills of the two pages move over the
     // canvas while the real pages already sit in place under them. Push: the new page comes in
     // from push-offset at full opacity, over the old one that moves left and fades. Pop: the top
     // page moves right and fades; the page under it comes back from -push-offset and fades in.
@@ -1786,7 +1786,7 @@ AppFrame {
         if (!mailSearch.failedSearch.length) return searchState.capped ? searched + " · " + qsTr("First 200 server matches per account") : searched
         const issue = mailSearch.failedSearch[0]
         const details = issue.state === "auth" ? qsTr("Sign in to %1 to search its mail.").arg(issue.name)
-            : issue.state === "wait" ? qsTr("%1 asked Hyperbox to wait until %2.").arg(issue.name).arg(new Date(issue.retryAt).toLocaleTimeString(Format.locale, Locale.ShortFormat))
+            : issue.state === "wait" ? qsTr("%1 asked Email to wait until %2.").arg(issue.name).arg(new Date(issue.retryAt).toLocaleTimeString(Format.locale, Locale.ShortFormat))
             : issue.state === "unsupported" ? (issue.reason || qsTr("%1 does not support this search.").arg(issue.name))
             : issue.state === "offline" ? qsTr("%1 is offline.").arg(issue.name)
             : qsTr("Could not search %1.").arg(issue.name)
@@ -1927,7 +1927,7 @@ AppFrame {
         // Search over what is downloaded (old-mail.md S2, S4).
         footerIcon: inbox.searching && root.searchOffline ? "wifi-off" : ""
         footerTip: inbox.searching && inbox.missingBodies > 0
-            ? qsTr("Hyperbox downloads message text in the background: %1 messages left.").arg(inbox.missingBodies.toLocaleString(Format.locale, "f", 0)) : ""
+            ? qsTr("Email downloads message text in the background: %1 messages left.").arg(inbox.missingBodies.toLocaleString(Format.locale, "f", 0)) : ""
         footerTone: root.outboxView ? (root.outboxFailed > 0 ? "danger" : "")
             : !inbox.searching && root.fixStatus !== "" ? "danger"
             : !inbox.searching && (status.viewStatus === "Offline" || status.viewStatus === "Sync failed") ? "warning" : ""
@@ -2201,7 +2201,7 @@ AppFrame {
             body: calendars ? qsTr("Your %1 mail and %n calendars are on this computer.", "", root.addedCalendars.length).arg(root.addedAccount)
                 : ready ? qsTr("Your %1 mail is on this computer. Pick a thread, or add another account.").arg(root.addedAccount)
                 : waiting === "offline" ? qsTr("Your mail downloads when you reconnect. Then pick a thread to read it here.")
-                : waiting === "busy" ? qsTr("%1 asked Hyperbox to wait. Your mail downloads when syncing goes on.").arg(account)
+                : waiting === "busy" ? qsTr("%1 asked Email to wait. Your mail downloads when syncing goes on.").arg(account)
                 : waiting === "signIn" ? qsTr("Open the account in Settings to sign in again.")
                 : waiting === "failed" ? qsTr("Your mail downloads when the sync works again. Retry is above the list.")
                 : qsTr("Mail shows up in the list as it downloads, newest first.")

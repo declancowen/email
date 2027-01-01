@@ -35,7 +35,7 @@ Item {
         width: 600
         tint: true
         tone: "danger"
-        text: "Gmail could not deliver to sara@example.com. Hyperbox kept the message in the Outbox."
+        text: "Gmail could not deliver to sara@example.com. Email kept the message in the Outbox."
         action: "Try again"
         secondaryAction: "Edit"
         onAnnounced: text => test.heard.push(text)
@@ -46,7 +46,7 @@ Item {
         y: 120
         width: 600
         tone: "danger"
-        text: "Gmail could not deliver to sara@example.com. Hyperbox kept the message in the Outbox."
+        text: "Gmail could not deliver to sara@example.com. Email kept the message in the Outbox."
         action: "Try again"
         secondaryAction: "Edit"
         onAnnounced: text => test.plainHeard.push(text)
@@ -69,7 +69,7 @@ Item {
                   check(mine.contentWidth < theirs.contentWidth - 40,
                         "balanced lines, narrower than the plain banner's first line: " + mine.contentWidth + " / " + theirs.contentWidth)
                   tinted.text = tinted.text
-                  tinted.text = "Gmail signed you out. Sign in and Hyperbox sends it."
+                  tinted.text = "Gmail signed you out. Sign in and Email sends it."
               } },
             { what: "something new is heard", then: () => {
                   check(test.heard.length === 2 && test.heard[1].startsWith("Gmail signed you out"), "heard the new text once: " + test.heard)

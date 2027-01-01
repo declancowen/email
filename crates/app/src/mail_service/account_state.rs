@@ -254,7 +254,7 @@ fn account_state(
         {
             (
                 "blocked",
-                format!("{name} mail is paused. Hyperbox needs your approval or your admin’s."),
+                format!("{name} mail is paused. Email needs your approval or your admin’s."),
                 None,
             )
         }
@@ -263,11 +263,7 @@ fn account_state(
         Some(AccountState::Offline(Error::Server {
             retry_after: Some(secs),
             ..
-        })) => (
-            "busy",
-            format!("{name} asked Hyperbox to wait."),
-            Some(*secs),
-        ),
+        })) => ("busy", format!("{name} asked Email to wait."), Some(*secs)),
         Some(AccountState::Offline(Error::Server { .. })) => {
             ("busy", format!("{name} is busy."), None)
         }
@@ -427,7 +423,7 @@ mod tests {
         });
         let entry = account_state(&gmail(), Some(&quota), &HashMap::new(), 1_000);
         assert_eq!(entry["state"], "busy");
-        assert_eq!(entry["reason"], "Gmail asked Hyperbox to wait.");
+        assert_eq!(entry["reason"], "Gmail asked Email to wait.");
         assert_eq!(entry["retryAt"], 61_000);
         assert_eq!(entry["retryEvery"], 60);
         // The server's own words (with its status line) never reach the banner.
@@ -585,7 +581,7 @@ mod tests {
         );
         assert_eq!(
             entry["reason"],
-            "Work mail is paused. Hyperbox needs your approval or your admin’s."
+            "Work mail is paused. Email needs your approval or your admin’s."
         );
         assert_eq!(
             entry["blocked"],

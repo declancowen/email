@@ -202,7 +202,7 @@ async fn run<T: Threading + 'static, R>(spec: Spec<T, R>, tell: &Tell<T>) -> Res
     let name = spec.backend.name();
     let folder = if spec.tools {
         Some(run_folder().map_err(|_| {
-            tell.line("Hyperbox could not make the run's folder.".into());
+            tell.line("Email could not make the run's folder.".into());
             AiError::Failed(FailKind::CouldNotStart)
         })?)
     } else {
@@ -273,7 +273,7 @@ impl<T: Threading> Clone for Tell<T> {
 }
 
 /// What a window says after a failed run, by the backend's name; `thing` is what the run
-/// makes ("signature": "Codex gave no signature Hyperbox can use").
+/// makes ("signature": "Codex gave no signature Email can use").
 pub fn error_text(backend: &str, error: &AiError, thing: &str) -> String {
     match error {
         AiError::NotInstalled => {
@@ -288,10 +288,10 @@ pub fn error_text(backend: &str, error: &AiError, thing: &str) -> String {
         AiError::Overloaded { .. } => "The AI service is busy. Try again in a minute.".into(),
         AiError::Timeout { .. } => format!("{backend} took too long to answer. Try again."),
         AiError::Failed(FailKind::Outdated) => {
-            format!("{backend} is too old for Hyperbox. Update it, then try again.")
+            format!("{backend} is too old for Email. Update it, then try again.")
         }
         AiError::NoAnswer | AiError::InvalidAnswer(_) | AiError::Failed(FailKind::BadOutput) => {
-            format!("{backend} gave no {thing} Hyperbox can use. Try again.")
+            format!("{backend} gave no {thing} Email can use. Try again.")
         }
         _ => format!("{backend} stopped with an error. Try again."),
     }
@@ -362,7 +362,7 @@ mod tests {
         );
         assert_eq!(
             error_text("Codex", &AiError::NoAnswer, "reply"),
-            "Codex gave no reply Hyperbox can use. Try again."
+            "Codex gave no reply Email can use. Try again."
         );
         for e in [
             AiError::NotInstalled,

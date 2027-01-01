@@ -666,7 +666,7 @@ fn response_error(answer: Answer) -> Error {
             if has_reason("accessNotConfigured") || has_reason("SERVICE_DISABLED") =>
         {
             Error::Rejected(
-                "Enable Google Calendar API in the Google Cloud project for Hyperbox, then retry"
+                "Enable Google Calendar API in the Google Cloud project for Email, then retry"
                     .into(),
             )
         }

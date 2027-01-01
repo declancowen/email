@@ -118,10 +118,10 @@ ReaderPane {
         visible: root.scheduled
         Layout.fillWidth: true
         icon: "clock"
-        text: [qsTr("Hyperbox sends this message %1 when it is open. If Hyperbox is closed then, it sends the message the next time it opens.")
+        text: [qsTr("Email sends this message %1 when it is open. If Email is closed then, it sends the message the next time it opens.")
                 .arg(root.message ? Format.sendTime(root.message.sendAt, false) : ""),
             // "Cancel if someone replies" (the send menu).
-            root.message?.cancelOnReply ? qsTr("Hyperbox cancels it if someone replies first.") : ""
+            root.message?.cancelOnReply ? qsTr("Email cancels it if someone replies first.") : ""
         ].filter(line => line !== "").join("\n")
     }
     // C15: the server refused it for good.
@@ -132,7 +132,7 @@ ReaderPane {
         icon: "alert"
         readonly property string reason: (root.message?.reason ?? "").trim().replace(/\.$/, "")
         text: reason !== "" ? qsTr("Could not send: %1. Edit the draft or try again.").arg(reason)
-            : qsTr("Hyperbox could not send this message. Edit the draft or try again.")
+            : qsTr("Email could not send this message. Edit the draft or try again.")
         secondaryAction: qsTr("Retry")
         action: qsTr("Edit draft")
         primary: true

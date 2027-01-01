@@ -1044,7 +1044,7 @@ impl Graph {
             Listed::Found(id) => Ok(Some(id)),
             Listed::Missing => Ok(None),
             Listed::Limit => Err(error::rejected(
-                "Hyperbox cannot find this event in Outlook. Refresh the calendar, then try again.",
+                "Email cannot find this event in Outlook. Refresh the calendar, then try again.",
             )),
         }
     }
@@ -1130,7 +1130,7 @@ impl Graph {
             .collect();
         let (master, mapped) = master_item(server);
         let mut master = master.ok_or_else(|| {
-            error::rejected("Outlook has a newer copy of this event that Hyperbox cannot show")
+            error::rejected("Outlook has a newer copy of this event that Email cannot show")
         })?;
         let mut overrides = Vec::new();
         if let Some(mapped) = mapped {

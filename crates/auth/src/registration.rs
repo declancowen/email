@@ -95,7 +95,7 @@ async fn register(profile: &'static OAuthProfile, endpoint: &Url) -> Result<Stri
     }
     let name = profile.name;
     let request = json!({
-        "client_name": "Hyperbox",
+        "client_name": "Email",
         "redirect_uris": [REDIRECT_URI],
         "token_endpoint_auth_method": "none",
         "grant_types": ["authorization_code", "refresh_token"],

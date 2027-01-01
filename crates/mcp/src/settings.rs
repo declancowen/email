@@ -181,7 +181,7 @@ pub const KEYS: &[Key] = &[
         stored: "markExternal",
         kind: Kind::Bool,
         default: "false",
-        about: "Recipients outside my_domains show in the warning color, and Hyperbox asks before \
+        about: "Recipients outside my_domains show in the warning color, and Email asks before \
                 it sends to them.",
     },
     Key {
@@ -200,7 +200,7 @@ pub const KEYS: &[Key] = &[
         stored: "blockRemoteImages",
         kind: Kind::NotBool,
         default: "false",
-        about: "Senders can see when Hyperbox loads their images.",
+        about: "Senders can see when Email loads their images.",
     },
     Key {
         name: "gravatar",
@@ -209,7 +209,7 @@ pub const KEYS: &[Key] = &[
         stored: "gravatar",
         kind: Kind::Bool,
         default: "false",
-        about: "Sender photos: Hyperbox sends a hash of each sender address to Gravatar.",
+        about: "Sender photos: Email sends a hash of each sender address to Gravatar.",
     },
     Key {
         name: "company_logos",
@@ -218,7 +218,7 @@ pub const KEYS: &[Key] = &[
         stored: "companyLogos",
         kind: Kind::Bool,
         default: "false",
-        about: "Sender photos: Hyperbox sends sender domains to Logo.dev.",
+        about: "Sender photos: Email sends sender domains to Logo.dev.",
     },
     Key {
         name: "notify_about",

@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import Hyperbox.Ui
 
 // .pv: the public booking page as people see it, at its real type size: the link in an address
-// bar, the host, the event types on the page, "Booked with Hyperbox".
+// bar, the host, the event types on the page, "Booked with Email".
 Surface {
     id: root
     level: Theme.shadow.card
@@ -106,7 +106,7 @@ Surface {
             Layout.bottomMargin: 18
             style: Theme.text.caption
             color: Theme.fgSubtle
-            text: qsTr("Booked with Hyperbox")
+            text: qsTr("Booked with Email")
         }
     }
 }

@@ -74,6 +74,12 @@ pub fn set_identity(app: std::pin::Pin<&mut cxx_qt_lib::QGuiApplication>) {
         .set_organization_domain(&QString::from(hyperbox_core::DOMAIN));
     app.as_mut()
         .set_application_name(&QString::from(hyperbox_core::profile::FOLDER));
+    let display_name = if hyperbox_core::profile::RELEASE {
+        "Email".to_owned()
+    } else {
+        format!("Email {}", hyperbox_core::profile::NAME)
+    };
+    app.set_application_display_name(&QString::from(display_name));
 }
 
 /// Names the app for the desktop: the Wayland app ID and X11 class, so the desktop matches the

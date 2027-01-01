@@ -26,7 +26,7 @@ def make(binary, app, version, dev=None):
     contents = app / 'Contents'
     (contents / 'MacOS').mkdir(parents=True)
     (contents / 'Resources').mkdir()
-    name = 'Hyperbox' if dev is None else f'Hyperbox {dev}'
+    name = 'Email' if dev is None else f'Email {dev}'
     bundle_id = APP_ID if dev is None else f'{APP_ID}.{dev}'
     scheme = 'hyperbox' if dev is None else f'hyperbox-{dev.lower()}'.replace('_', '-')
     plist = (HERE / 'Info.plist').read_text()

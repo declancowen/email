@@ -154,7 +154,7 @@ Item {
               then: () => {
                   check(test.pages.windowControl.value === "90", "the Select shows 90 days")
                   const note = test.findBy(test.pages.accountList.parent.parent.parent, c => c.note !== undefined && c.note !== "")
-                  check(note && note.note === "Hyperbox uses 90 days from its next start. You do not need to do anything.", "a note says when it applies: " + (note && note.note))
+                  check(note && note.note === "Email uses 90 days from its next start. You do not need to do anything.", "a note says when it applies: " + (note && note.note))
                   check(test.shell.blockRemoteImages, "remote images are blocked by default")
                   test.pages.openSection("Privacy")
               } },

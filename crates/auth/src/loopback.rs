@@ -217,9 +217,9 @@ fn render(page: &Page) -> (&'static str, String) {
 fn fill(page: &str, provider: &str) -> String {
     // Only Google sign-ins offer an app password as the other way in.
     let next = if provider == "Google" {
-        "Go back to Hyperbox to sign in again, or to use an app password."
+        "Go back to Email to sign in again, or to use an app password."
     } else {
-        "Go back to Hyperbox for the next step."
+        "Go back to Email for the next step."
     };
     page.replace(NEXT, next)
         .replace(SCHEME, hyperbox_core::profile::URL_SCHEME)
@@ -410,7 +410,7 @@ mod tests {
             panic!("not a refusal");
         };
         assert_eq!(refusal_code(&m), Some("access_denied"));
-        assert_eq!(refusal_code("Hyperbox needs access to Gmail"), None);
+        assert_eq!(refusal_code("Email needs access to Gmail"), None);
     }
 
     #[test]
@@ -418,7 +418,7 @@ mod tests {
         for page in [SIGNED_IN, REFUSED, WRONG_ACCOUNT] {
             let page = fill(page, "Google");
             let link = format!("href=\"{}://return\"", hyperbox_core::profile::URL_SCHEME);
-            assert!(page.contains(&link), "no Open Hyperbox link");
+            assert!(page.contains(&link), "no Open Email link");
             assert!(page.contains("You can close this tab."));
             for placeholder in [SCHEME, NEXT, PROVIDER] {
                 assert!(!page.contains(placeholder), "{placeholder} is left");
@@ -427,7 +427,7 @@ mod tests {
         let google = fill(REFUSED, "Google");
         assert!(google.contains("to sign in again, or to use an app password."));
         let microsoft = fill(REFUSED, "Microsoft");
-        assert!(microsoft.contains("Go back to Hyperbox for the next step."));
+        assert!(microsoft.contains("Go back to Email for the next step."));
         assert!(!microsoft.contains("app password"));
     }
 
@@ -543,7 +543,7 @@ mod tests {
         assert!(page.contains("<h1 id=\"title\">Wrong account</h1>"));
         assert!(page.contains(
             "You signed in as &lt;b&gt;&#123;expected}&lt;/b&gt;@example.com. Go back to \
-             Hyperbox and choose p@example.com on the Google page."
+             Email and choose p@example.com on the Google page."
         ));
         for placeholder in [GOT, EXPECTED, PROVIDER] {
             assert!(!page.contains(placeholder), "{placeholder} is left");

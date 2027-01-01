@@ -356,7 +356,7 @@ fn opened(qt: &CxxQtThread<qobject::Composer>, result: Result<String>) {
     let _ = qt.queue(move |c| match result {
         Ok(json) => c.draft_opened(QString::from(json.as_str())),
         Err(e) => c.draft_open_failed(QString::from(
-            format!("Hyperbox could not open the draft: {e}").as_str(),
+            format!("Email could not open the draft: {e}").as_str(),
         )),
     });
 }
@@ -388,10 +388,10 @@ impl qobject::Composer {
         ) {
             Ok(()) => "",
             Err(Unsaved::Saving) => {
-                "Hyperbox is still saving your draft. Wait a moment, then try again."
+                "Email is still saving your draft. Wait a moment, then try again."
             }
             Err(Unsaved::Failed) => {
-                "Hyperbox could not save a draft. Open it to see why, then try again."
+                "Email could not save a draft. Open it to see why, then try again."
             }
         };
         QString::from(problem)

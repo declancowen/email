@@ -214,7 +214,7 @@ Item {
             { what: "Privacy shows", until: () => test.settings.section === "Privacy" && test.pages.remoteImages.visible && !test.pages.stack.busy,
               then: () => {
                   check(!test.pages.remoteImages.checked && test.settings.privacy.blockRemoteImages && test.shell.blockRemoteImages, "remote images are blocked by default")
-                  check(!!test.findBy(test.pages.privacyPage ?? test.pages, c => c.text === "Hyperbox blocks them. A message offers “Show images”."), "the row says what happens")
+                  check(!!test.findBy(test.pages.privacyPage ?? test.pages, c => c.text === "Email blocks them. A message offers “Show images”."), "the row says what happens")
                   test.click(test.pages.remoteImages)
               } },
             { what: "Load remote images turns on", until: () => !test.settings.privacy.blockRemoteImages && !test.shell.blockRemoteImages,

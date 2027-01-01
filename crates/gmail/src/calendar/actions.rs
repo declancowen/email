@@ -303,9 +303,8 @@ impl GoogleCalendar {
             }));
         }
         Err(Error::Server {
-            message:
-                "Google Calendar changed this event while Hyperbox answered. Hyperbox tries again."
-                    .into(),
+            message: "Google Calendar changed this event while Email answered. Email tries again."
+                .into(),
             retry_after: None,
         })
     }

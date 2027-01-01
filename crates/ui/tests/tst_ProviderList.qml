@@ -48,7 +48,7 @@ Item {
             width: 320
             stacked: true
             icon: "info"
-            text: "If Google shows “Access blocked”, Google does not let Hyperbox sign in to this account."
+            text: "If Google shows “Access blocked”, Google does not let Email sign in to this account."
             action: "Use an app password"
         }
     }

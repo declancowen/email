@@ -1030,7 +1030,7 @@ mod tests {
     }
 
     /// The next sync brings the server's copy of each Message sent, once, as Gmail's sync gives
-    /// it: headers and a preview that is not Hyperbox's. Its body comes only to a reader, after
+    /// it: headers and a preview that is not Email's. Its body comes only to a reader, after
     /// a while; its files open from it.
     #[tokio::test(start_paused = true)]
     async fn the_next_sync_brings_the_sent_copies() {
@@ -1103,7 +1103,7 @@ mod tests {
         assert!(brought(&staged, &cursor).await.is_empty(), "it came once");
     }
 
-    /// Each sync brings the server copies of the drafts that Hyperbox keeps there: a new or
+    /// Each sync brings the server copies of the drafts that Email keeps there: a new or
     /// changed one, and the removal of one it took back.
     #[tokio::test]
     async fn the_copy_stages_echo_the_kept_drafts() {

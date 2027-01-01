@@ -118,10 +118,10 @@ Item {
                   test.click(test.control(test.settings.nav, "General"))
               } },
             { what: "General shows", until: () => test.settings.section === "General" && !test.settings.pages.stack.busy,
-              then: () => test.click(test.control(test.settings, "Start Hyperbox at login")) },
+              then: () => test.click(test.control(test.settings, "Start Email at login")) },
             { what: "the desktop declines the login request", until: () => portal.backgroundReady && portal.loginRequests === 1,
               then: () => {
-                  test.check(!test.control(test.settings, "Start Hyperbox at login").checked, "a denied login request restores the switch")
+                  test.check(!test.control(test.settings, "Start Email at login").checked, "a denied login request restores the switch")
                   main.close()
                   test.check(!main.visible && !portal.foreground && portal.firstClose === 1, "closing hides the window and explains once")
                   // On the real desktop the native bridge raises the window before issuing this action.

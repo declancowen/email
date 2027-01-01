@@ -57,9 +57,7 @@ impl std::fmt::Display for ExpandError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
             Self::Invalid => "The repeat rule of this event is not valid.",
-            Self::Unsupported => {
-                "This event repeats too often: Hyperbox shows only its first date."
-            }
+            Self::Unsupported => "This event repeats too often: Email shows only its first date.",
         })
     }
 }

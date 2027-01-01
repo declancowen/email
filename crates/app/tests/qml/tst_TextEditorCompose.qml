@@ -110,7 +110,7 @@ Item {
               } },
             { what: "an editor that quits with an error leaves the text as it was",
               until: () => !reply.bodyLocked && flow.toast.visible
-                  && flow.toast.message === "sh quit with an error, so Hyperbox kept the message as it was", then: () => {
+                  && flow.toast.message === "sh quit with an error, so Email kept the message as it was", then: () => {
                   check(replyText() === "Edited text", "the text from before the editor: " + replyText())
                   prefs.editorCommand = "no-such-editor-here"
               } },
@@ -119,7 +119,7 @@ Item {
                   key(Qt.Key_E, Qt.ControlModifier | Qt.ShiftModifier)
               } },
             { what: "it says it could not start", until: () => named("editorNotice")?.tone === "danger", then: () => {
-                  check(named("editorNotice").text === "Hyperbox could not start “no-such-editor-here”: it is not on this computer. Check the editor in Settings › Advanced.",
+                  check(named("editorNotice").text === "Email could not start “no-such-editor-here”: it is not on this computer. Check the editor in Settings › Advanced.",
                         "the banner names the program: " + named("editorNotice").text)
                   check(!reply.bodyLocked && !reply.editor.readOnly, "the text stays editable")
                   click(named("editorNotice").actionItem)
@@ -154,7 +154,7 @@ Item {
             { what: "a formatted text asks first", until: () => ask()?.opened === true, then: () => {
                   const ask = test.ask()
                   check(ask.title === "Write in sh as plain text?", "its title: " + ask.title)
-                  check(!!find(ask.contentItem, i => i.text === "sh edits plain text. This message loses its bold text. Hyperbox keeps the files you attached."),
+                  check(!!find(ask.contentItem, i => i.text === "sh edits plain text. This message loses its bold text. Email keeps the files you attached."),
                         "it says what plain text loses")
                   click(named("editorPlainCancel"))
               } },

@@ -9,7 +9,7 @@ import Hyperbox.Ui
 Item {
     id: root
 
-    readonly property var reasons: ["Gmail asked Hyperbox to wait.", "Gmail is busy."]
+    readonly property var reasons: ["Gmail asked Email to wait.", "Gmail is busy."]
     property int reason: 0
     property int seconds: 90
     readonly property bool busy: reason < reasons.length

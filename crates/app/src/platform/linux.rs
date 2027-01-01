@@ -62,7 +62,7 @@ impl Platform for Linux {
             service.spawn(async {
                 match serve(|request| launch(&request.token, &request.launch)).await {
                     Ok(Some(_connection)) => std::future::pending::<()>().await,
-                    Ok(None) => log::info!("another Hyperbox receives the desktop's launches"),
+                    Ok(None) => log::info!("another Email receives the desktop's launches"),
                     Err(e) => log::warn!("no launches from the desktop over D-Bus: {e}"),
                 }
             });

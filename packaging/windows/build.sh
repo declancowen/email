@@ -65,7 +65,7 @@ if [ -n "${WINDOWS_SIGN_PFX:-}" ]; then
   export WINDOWS_SIGN_PFX WINDOWS_SIGN_PASSWORD_FILE
   sign_args+=(--signTemplate "$PWD/packaging/windows/sign.sh {{file}}")
 fi
-vpk "[win]" pack --yes --packId Hyperbox --packTitle Hyperbox --packAuthors Hyperbox \
+vpk "[win]" pack --yes --packId Hyperbox --packTitle Email --packAuthors Email \
   --packVersion "$version" --channel "$channel" --packDir "$work/Hyperbox" \
   --mainExe hyperbox.exe --icon crates/desktop/data/icons/windows/hyperbox.ico \
   --runtime "$runtime" --shortcuts Desktop,StartMenuRoot --outputDir "$out" \

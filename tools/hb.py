@@ -17,7 +17,7 @@ They read QML from crates/*/qml (HYPERBOX_QML_SOURCE=1, debug builds), so a QML 
 no build: run the command again. They build the binary once if it is missing. Rust edits need
 `hb build`. Every cargo run is niced and uses 4 jobs, and prints its time.
 On macOS there is no bus, and `hb run` starts the binary inside its dev app bundle
-(target/debug/Hyperbox Devel.app), so notifications, the Keychain and the Dock work as installed.
+(target/debug/Email Devel.app), so notifications, the Keychain and the Dock work as installed.
 
 Every command first compares Qt's version with target/qt-version: after a Qt upgrade it cleans
 the packages that compile Qt's headers, so no build links C++ of two Qt versions.
@@ -149,7 +149,7 @@ def mac_bundle(path):
     """The debug binary in its own app bundle (packaging/macos/bundle.py): macOS gives notifications, the
     Keychain's app name and the Dock icon only to a bundle. Made again when the binary changed."""
     profile = profile_name()
-    app = path.parent / (f"Hyperbox {profile}.app" if profile else "Hyperbox.app")
+    app = path.parent / (f"Email {profile}.app" if profile else "Email.app")
     exe = app / "Contents" / "MacOS" / "hyperbox"
     if not exe.exists() or exe.stat().st_mtime < path.stat().st_mtime:
         cmd = [sys.executable, ROOT / "packaging/macos/bundle.py", path, app, "--version", "0.0.0-dev"]

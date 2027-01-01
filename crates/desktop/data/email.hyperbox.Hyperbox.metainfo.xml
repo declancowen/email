@@ -5,14 +5,14 @@
   <id>email.hyperbox.Hyperbox</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
-  <name>Hyperbox</name>
+  <name>Email</name>
   <summary>Hyper fast email client for the modern human, written in Rust</summary>
   <developer id="email.hyperbox">
-    <name>Hyperbox</name>
+    <name>Email</name>
   </developer>
   <description>
     <p>
-      Hyperbox is a free and open source mail and calendar app. Every account is in one window,
+      Email is a free and open source mail and calendar app. Every account is in one window,
       with a calendar and booking links beside your mail. Your mail stays on your computer.
     </p>
     <ul>

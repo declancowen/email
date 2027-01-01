@@ -83,7 +83,7 @@ pub struct AppHost {
     /// The Accounts that have a calendar (from the calendar store), refreshed on each calendar
     /// read.
     calendars: Mutex<HashSet<i64>>,
-    /// The files of drafts that an agent deleted, for their undo while Hyperbox runs.
+    /// The files of drafts that an agent deleted, for their undo while Email runs.
     discarded: Mutex<HashMap<String, DiscardedEditor>>,
     /// One read-and-write of the snippet list or a theme file at a time.
     settings: tokio::sync::Mutex<()>,
@@ -343,7 +343,7 @@ impl AppHost {
             .collect())
     }
 
-    /// A theme that goes stops being in use: Hyperbox's own theme takes its place, as when the
+    /// A theme that goes stops being in use: Email's own theme takes its place, as when the
     /// person deletes it in Settings. The settings before, for an undo.
     async fn stop_using(&self, id: &str) -> Result<Vec<(String, String, Value)>> {
         let keys = [
@@ -550,7 +550,7 @@ impl Host for AppHost {
                     Some(hyperbox_sync::AccountState::Idle) => "synced",
                     Some(hyperbox_sync::AccountState::Syncing) => "syncing",
                     Some(hyperbox_sync::AccountState::Offline(_)) => "offline",
-                    Some(hyperbox_sync::AccountState::SignInNeeded) => "needs sign-in in Hyperbox",
+                    Some(hyperbox_sync::AccountState::SignInNeeded) => "needs sign-in in Email",
                     Some(_) => "not syncing",
                     None => "not syncing",
                 };
@@ -817,9 +817,9 @@ impl Host for AppHost {
         if text.trim().is_empty() {
             result["text"] = Value::Null;
             result["note"] = json!(if pdf {
-                "The PDF has no text Hyperbox can read: it is a scan or it is locked."
+                "The PDF has no text Email can read: it is a scan or it is locked."
             } else {
-                "Hyperbox gives the text of text types and PDFs only."
+                "Email gives the text of text types and PDFs only."
             });
             return Ok(result);
         }
@@ -980,7 +980,7 @@ impl Host for AppHost {
         let subject = state["subject"].as_str().unwrap_or_default().to_owned();
         self.save_draft(key.clone(), 1, state, None).await?;
         Ok(Written {
-            result: json!({"draft": format!("drf_{key}"), "note": "Saved in Drafts. Nothing was sent: the person sends it from Hyperbox."}),
+            result: json!({"draft": format!("drf_{key}"), "note": "Saved in Drafts. Nothing was sent: the person sends it from Email."}),
             undo: None,
             title: Some(subject),
         })
@@ -1195,7 +1195,7 @@ impl Host for AppHost {
                 .await?
         };
         Ok(Written {
-            result: json!({"event": found.map(|id| Id::Event(id).to_string()), "note": "Hyperbox adds it to the calendar now and to the server when the account is online."}),
+            result: json!({"event": found.map(|id| Id::Event(id).to_string()), "note": "Email adds it to the calendar now and to the server when the account is online."}),
             undo: one_step(Step::EventDelete { calendar, uid }),
             title: Some(input.title.trim().to_owned()),
         })
@@ -1245,7 +1245,7 @@ impl Host for AppHost {
             Id::Event(n) => ("event", -1, n.to_string()),
             _ => {
                 return Err(Error::Invalid(
-                    "Hyperbox can show a thread, a draft or an event.".into(),
+                    "Email can show a thread, a draft or an event.".into(),
                 ));
             }
         };

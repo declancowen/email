@@ -28,7 +28,7 @@ ColumnLayout {
     readonly property var line: ({
         offline: ["wifi-off", qsTr("%1 is on the server. Connect to the internet to load it.").arg(older), ""],
         error: ["alert", qsTr("%1 did not load.").arg(older), qsTr("Try again")],
-        busy: ["clock", qsTr("%1 asked Hyperbox to wait. %2 loads at %3.").arg(provider).arg(older)
+        busy: ["clock", qsTr("%1 asked Email to wait. %2 loads at %3.").arg(provider).arg(older)
             .arg(new Date(retryAt).toLocaleTimeString(Format.locale, Locale.ShortFormat)), ""],
         signin: ["alert", qsTr("Sign in to %1 to load older mail.").arg(signInAccount), qsTr("Sign in")]
     })[state] ?? null

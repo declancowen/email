@@ -319,7 +319,7 @@ pub(crate) fn user_text(error: &Error) -> String {
         | Error::Invalid(m)
         | Error::Server { message: m, .. } => m.clone(),
         Error::Storage(_) | Error::Parse(_) => {
-            "Hyperbox could not read or save its calendar data. Try again.".into()
+            "Email could not read or save its calendar data. Try again.".into()
         }
         Error::CursorExpired(_) => "Google Calendar must refresh this week again.".into(),
         Error::SendUnconfirmed | Error::Blocked { .. } => error.to_string(),
@@ -387,7 +387,7 @@ fn caldav_status(
         Err(Error::Auth(_)) => ("password", String::new()),
         Err(Error::Offline(_)) => (
             "connectFailed",
-            "Hyperbox is offline. Connect to the internet to continue.".into(),
+            "Email is offline. Connect to the internet to continue.".into(),
         ),
         Err(Error::Server { .. }) => (
             "connectFailed",
@@ -395,7 +395,7 @@ fn caldav_status(
         ),
         Err(Error::Storage(_)) => (
             "connectFailed",
-            "Hyperbox could not save the calendar. Try again.".into(),
+            "Email could not save the calendar. Try again.".into(),
         ),
         Err(_) => ("noCalendar", String::new()),
     }
@@ -1285,7 +1285,7 @@ mod tests {
                 false,
                 (
                     "connectFailed",
-                    "Hyperbox is offline. Connect to the internet to continue.",
+                    "Email is offline. Connect to the internet to continue.",
                 ),
             ),
             (
@@ -1304,7 +1304,7 @@ mod tests {
                 true,
                 (
                     "connectFailed",
-                    "Hyperbox could not save the calendar. Try again.",
+                    "Email could not save the calendar. Try again.",
                 ),
             ),
             (

@@ -486,7 +486,7 @@ fn ai_html(input: &str, allowed: BTreeSet<String>) -> Result<String, AiError> {
         }
     });
     if foreign {
-        return Err(invalid("the design uses an image Hyperbox did not give"));
+        return Err(invalid("the design uses an image Email did not give"));
     }
     let policy = Policy {
         only_images: Some(allowed),
@@ -785,7 +785,7 @@ mod tests {
                     "<div data-hb=\"name\">x</div><img src=\"https://example.com/track.gif\">"
                 )
             },
-            "the design uses an image Hyperbox did not give",
+            "the design uses an image Email did not give",
         );
         refused(
             &|a| {
@@ -794,7 +794,7 @@ mod tests {
                     hosted('b')
                 ))
             },
-            "the design uses an image Hyperbox did not give",
+            "the design uses an image Email did not give",
         );
         refused(
             &|a| a["html"] = json!("<table><tr><td> </td></tr></table>"),

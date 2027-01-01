@@ -50,7 +50,7 @@ Item {
             { what: "the sheet opens again", until: () => compose.sheet.opened, then: () => write("two") },
             { what: "the second window opens", until: () => compose.windows.length === 2 && compose.windows.every(w => w.visible),
               then: () => main.close() },
-            { what: "closing the main window keeps Hyperbox open for the compose windows",
+            { what: "closing the main window keeps Email open for the compose windows",
               until: () => !main.visible,
               then: () => {
                   check(compose.windows.length === 2 && compose.windows.every(w => w.visible), "both windows stay")

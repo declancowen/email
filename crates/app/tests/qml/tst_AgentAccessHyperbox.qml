@@ -81,12 +81,12 @@ Item {
         // A real click on one Hyperbox box.
         click(box("appearance", "all"))
         check(app() === "appearance", "Appearance and themes is on: " + app())
-        check(box("app", "all").mixed, "the Hyperbox group box shows a dash")
+        check(box("app", "all").mixed, "the Email group box shows a dash")
         check(test.notes[test.notes.length - 1] === "", "one box leaves no note")
         // The group box turns on the three, with a note.
         click(box("app", "all"))
-        check(app() === "appearance,compose,privacy", "the group box turns on every Hyperbox box: " + app())
-        check(test.notes[test.notes.length - 1] === "3 actions are now on for Hyperbox", "the note: " + test.notes[test.notes.length - 1])
+        check(app() === "appearance,compose,privacy", "the group box turns on every Email box: " + app())
+        check(test.notes[test.notes.length - 1] === "3 actions are now on for Email", "the note: " + test.notes[test.notes.length - 1])
         check(table.preset === "custom", "with Privacy on, no preset matches")
     }
 
@@ -97,7 +97,7 @@ Item {
             { what: "Undo on the note puts the group back", until: () => !!test.find(table, "agentBulkUndo") && test.find(table, "agentBulkUndo").visible,
               then: () => {
                   test.click(test.find(table, "agentBulkUndo"))
-                  check(app() === "appearance", "Undo restores the Hyperbox boxes: " + app())
+                  check(app() === "appearance", "Undo restores the Email boxes: " + app())
                   // Everything: signatures, appearance, compose; never privacy; Later stays.
                   table.choosePreset("all")
                   check(has("1", "signatures") && has("2", "signatures"), "Everything turns on Change signatures in every account")

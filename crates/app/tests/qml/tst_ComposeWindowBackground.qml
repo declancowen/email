@@ -62,7 +62,7 @@ Item {
                 compose.windows[0].close()
             } },
             { what: "the compose window closes", until: () => compose.windows.length === 0 && !compose.windowPool[0].visible },
-            { what: "Hyperbox keeps running", until: () => driver.waited >= 300, then: () => {
+            { what: "Email keeps running", until: () => driver.waited >= 300, then: () => {
                 check(!test.ended && !test.quitAsked && !compose.quitting, "closing the last compose window did not quit")
                 test.Window.window.visible = true
                 compose.toast.dismiss()

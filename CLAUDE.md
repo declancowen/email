@@ -1,8 +1,8 @@
-# Hyperbox: instructions for Claude and every agent
+# Email: instructions for Claude and every agent
 
 This file is the shared memory of the team. Every agent reads it at the start. `AGENTS.md` points here. When a rule or a lesson matters to more than one task, the session that learns it adds it here (in its PR).
 
-**The name** (owner, 2026-11-28): the product is Hyperbox. Write "Hyperbox" in sentences; the lowercase `hyperbox` is the logo only. The domain is `hyperbox.email` and the app ID `email.hyperbox.Hyperbox`. Only external names keep the old name: the project folder (`~/code/projects/hushbox`), the D1 database `hushbox-booking`, the site repo `daedlock/hushbox-site` and the git history. Do not add the old name anywhere else (owner, 2026-11-30).
+**The name** (Declan, 2027-01-01): the fork's product name is Email. Use Email in the app, menus, installers and releases. Keep the existing bundle ID, executable, profile folders, keyring identifiers, URI schemes, QML module names and Velopack pack ID unchanged so existing data and updates continue to work. Hyperbox names in upstream services, licences and historical technical identifiers remain their original names.
 
 **The slogan** (owner, 2026-12-05): "Hyper fast email client for the modern human, written in Rust." It is the only slogan: use these words, unchanged, wherever a tagline goes (the README banner, the repo description, the landing page, package descriptions). Do not write other slogans ("Mail, unboxed." is not ours). The platforms (Linux, macOS and Windows) go in a separate line, not in the slogan.
 

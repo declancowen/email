@@ -49,7 +49,7 @@ Item {
                 main.close()
             } },
             { what: "the main window hides and the compose window stays", until: () => !main.visible, then: () => {
-                check(compose.windows.length === 1 && compose.windows[0].visible && !compose.quitting, "Hyperbox stays open")
+                check(compose.windows.length === 1 && compose.windows[0].visible && !compose.quitting, "Email stays open")
                 check(!compose.quitDialog.visible, "no question about the Outbox yet")
                 compose.outbox = []
                 compose.windows[0].form.bodyEditor.insert(compose.windows[0].form.bodyEditor.length, "-last")

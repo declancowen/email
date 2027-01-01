@@ -1,4 +1,4 @@
-# Hyperbox inbox-stack artwork
+# Email inbox-stack artwork
 
 The mark is the unmodified Heroicons 24px outline `inbox-stack` path, pinned to
 Tailwind Labs commit `616b7a4dbbf3d011760af8066262cd5c6b3868f3`:

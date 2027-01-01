@@ -93,7 +93,7 @@ impl fmt::Display for Blocked {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Blocked::AdminConsent => {
-                write!(f, "Your organization's admin must allow Hyperbox first.")
+                write!(f, "Your organization's admin must allow Email first.")
             }
             Blocked::SmtpAuthOff => {
                 write!(f, "Your organization turned off sending mail over SMTP.")

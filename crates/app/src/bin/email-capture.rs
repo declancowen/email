@@ -87,7 +87,9 @@ fn main() {
     hyperbox::install_wheel_debug();
     if let Some(mut app) = app.as_mut() {
         hyperbox::set_identity(app.as_mut());
-        app.set_application_name(&QString::from("Email Capture"));
+        app.as_mut()
+            .set_application_name(&QString::from("Email Capture"));
+        app.set_application_display_name(&QString::from("Email Capture"));
     }
     let mut engine = QQmlApplicationEngine::new();
     if let Some(mut engine) = engine.as_mut() {

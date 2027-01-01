@@ -1,10 +1,10 @@
-# Install
+# Install Email
 
-Hyperbox runs on Linux (x86_64; aarch64 in beta), on macOS (Apple silicon and Intel, macOS 15 and later) and on Windows (x64, Windows 10 version 1903 and later; ARM64 in beta). Each release is on the [releases page](https://github.com/declancowen/email/releases), with a `SHA256SUMS` file. The channels are in [ADR 0017](adr/0017-distribution-and-updates.md).
+Email runs on Linux (x86_64; aarch64 in beta), on macOS (Apple silicon and Intel, macOS 15 and later) and on Windows (x64, Windows 10 version 1903 and later; ARM64 in beta). Each release is on the [releases page](https://github.com/declancowen/email/releases), with a `SHA256SUMS` file. The channels are in [ADR 0017](adr/0017-distribution-and-updates.md).
 
-This guide's direct downloads and installers use the `declancowen/email` fork.
+This guide's direct downloads and installers use Email, the `declancowen/email` fork of upstream Hyperbox.
 AUR, Homebrew and Scoop packages listed here belong to upstream Hyperbox and do
-not install this fork. The first fork release is `0.0.1`.
+not install this fork. The first Email release is `0.0.1`. The executable, bundle identifier, data paths and Linux/Windows package filenames retain their existing `hyperbox`/`Hyperbox` identities. The macOS installer also accepts legacy Hyperbox DMGs, installs as `Email.app`, and leaves any separate `Hyperbox.app` untouched.
 
 ## One line (Linux and macOS)
 
@@ -36,7 +36,7 @@ Environment variables (all optional):
 | --- | --- |
 | `HYPERBOX_VERSION=X.Y.Z` | The same as `--version`. |
 | `HYPERBOX_RELEASE_BASE_URL` | A mirror of `https://github.com/declancowen/email/releases` with the same layout: `latest/download/<file>` and `download/vX.Y.Z/<file>`, each folder with its `SHA256SUMS`. A local folder works as `file:///path` (curl). |
-| `HYPERBOX_INSTALL_DIR` | The AppImage's folder (default `~/Applications`). It must be a folder you can write to, or the app cannot update itself. On macOS: the folder of `Hyperbox.app` (default `/Applications`, or `~/Applications` when `/Applications` is not yours). |
+| `HYPERBOX_INSTALL_DIR` | The AppImage's folder (default `~/Applications`). It must be a folder you can write to, or the app cannot update itself. On macOS: the folder of `Email.app` (default `/Applications`, or `~/Applications` when `/Applications` is not yours). |
 | `HYPERBOX_BIN_DIR` | Where the `hyperbox` link goes (default `~/.local/bin`). |
 | `NO_COLOR=1` | No colors and no animation. |
 
@@ -122,22 +122,22 @@ Your mail data and settings stay in `~/.hyperbox`.
 
 ## macOS
 
-Hyperbox for macOS is a disk image with `Hyperbox.app` inside: `Hyperbox-X.Y.Z-macos-arm64.dmg` for Apple silicon, `Hyperbox-X.Y.Z-macos-x86_64.dmg` for an Intel Mac. It brings its own Qt. It needs macOS 15 or later.
+Email for macOS is a disk image with `Email.app` inside: `Email-X.Y.Z-macos-arm64.dmg` for Apple silicon, `Email-X.Y.Z-macos-x86_64.dmg` for an Intel Mac. It brings its own Qt. It needs macOS 15 or later.
 
-- **One line:** `curl -fsSL https://github.com/declancowen/email/releases/latest/download/install.sh | sh` downloads the DMG, checks it against `SHA256SUMS`, copies `Hyperbox.app` to `/Applications` and links `~/.local/bin/hyperbox` to it. `sh -s -- --uninstall` removes both.
-- **Homebrew (upstream only):** `brew install --cask daedlock/tap/hyperbox` takes the cask from Hyperbox's tap ([daedlock/homebrew-tap](https://github.com/daedlock/homebrew-tap)); each release updates it. The app updates itself, so `brew upgrade` leaves it alone; `brew uninstall --cask hyperbox` removes it, and `--zap` also removes your mail and settings (`~/.hyperbox`). Homebrew downloads with a quarantine mark, so the first open asks as below.
-- **By hand:** open the DMG from the [releases page](https://github.com/declancowen/email/releases) and drag Hyperbox to Applications.
+- **One line:** `curl -fsSL https://github.com/declancowen/email/releases/latest/download/install.sh | sh` downloads the DMG, checks it against `SHA256SUMS`, copies `Email.app` to `/Applications` and links `~/.local/bin/hyperbox` to it. `sh -s -- --uninstall` removes both.
+- **Homebrew (upstream only):** `brew install --cask daedlock/tap/hyperbox` takes the upstream Hyperbox cask from its tap ([daedlock/homebrew-tap](https://github.com/daedlock/homebrew-tap)); each release updates it. The app updates itself, so `brew upgrade` leaves it alone; `brew uninstall --cask hyperbox` removes it, and `--zap` also removes your mail and settings (`~/.hyperbox`). Homebrew downloads with a quarantine mark, so the first open asks as below.
+- **By hand:** open the DMG from the [releases page](https://github.com/declancowen/email/releases) and drag Email to Applications.
 
 The fork's release workflow signs the app with a Developer ID Application
 certificate, notarizes the app and DMG, and staples Apple's tickets. These releases
 should pass Gatekeeper without an Open Anyway workaround. A local or unsigned
 source build is different; do not treat it as a notarized release.
 
-What works as on Linux: the account secrets go in the login keychain (Keychain Access shows them under `email.hyperbox.Hyperbox`); notifications come through Notification Center (macOS asks you to allow them at the first start; the app's banners and sounds are in System Settings › Notifications › Hyperbox); the Unified Inbox's new-mail count is the Dock badge; closing the window keeps Hyperbox running, and a click on the Dock icon brings it back; "Open at login" in Settings › Notifications adds Hyperbox to the login items; a `mailto:` link in the browser starts a new message when Hyperbox is the default mail app (System Settings › Desktop & Dock › Default email app, or Mail › Settings › General). The app follows the system appearance (light or dark) and the accent colour.
+What works as on Linux: the account secrets go in the login keychain (Keychain Access shows them under `email.hyperbox.Hyperbox`); notifications come through Notification Center (macOS asks you to allow them at the first start; the app's banners and sounds are in System Settings › Notifications › Email); the Unified Inbox's new-mail count is the Dock badge; closing the window keeps Email running, and a click on the Dock icon brings it back; "Open at login" in Settings › Notifications adds Email to the login items; a `mailto:` link in the browser starts a new message when Email is the default mail app (System Settings › Desktop & Dock › Default email app, or Mail › Settings › General). The app follows the system appearance (light or dark) and the accent colour.
 
-Updates: the app looks for a new version at start and every 6 hours, downloads it in the background, and replaces `Hyperbox.app` when Hyperbox quits ([ADR 0017](adr/0017-distribution-and-updates.md)).
+Updates: the app looks for a new version at start and every 6 hours, downloads it in the background, and replaces `Email.app` when Email quits ([ADR 0017](adr/0017-distribution-and-updates.md)).
 
-To remove Hyperbox by hand: move `Hyperbox.app` to the Bin. Your mail and settings stay in `~/.hyperbox`; the secrets stay in the keychain.
+To remove Email by hand: move `Email.app` to the Bin. Your mail and settings stay in `~/.hyperbox`; the secrets stay in the keychain.
 
 ## Windows
 

@@ -68,7 +68,7 @@ fn call_for(action: Action, n: i64) -> (&'static str, Value) {
             json!({"calendar": format!("cal_1{n}"), "title": "Sync", "start": START, "end": END, "guests": ["lina@example.com"]}),
         ),
         Action::Appearance | Action::Compose | Action::Privacy => {
-            unreachable!("the Hyperbox group is not per account")
+            unreachable!("the Email group is not per account")
         }
     }
 }
@@ -107,7 +107,7 @@ async fn each_action_is_allowed_only_where_its_box_is_on() {
             );
             assert!(
                 hub.host.calls().is_empty(),
-                "{action:?}: nothing reaches Hyperbox's mail or calendar: {:?}",
+                "{action:?}: nothing reaches Email's mail or calendar: {:?}",
                 hub.host.calls()
             );
         } else {

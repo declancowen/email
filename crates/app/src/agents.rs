@@ -91,7 +91,7 @@ pub fn start() {
         s.spawn(async move {
             match server::bind(&hyperbox_core::profile::home()) {
                 Ok(Some(listener)) => server::serve(hub, listener).await,
-                Ok(None) => log::info!("another Hyperbox serves agents for this profile"),
+                Ok(None) => log::info!("another Email serves agents for this profile"),
                 Err(e) => log::warn!("agents cannot connect: the socket did not open: {e}"),
             }
         });
@@ -165,7 +165,7 @@ pub(crate) async fn window(
     if !asked {
         forget();
         return Err(Error::Storage(
-            "The Hyperbox window is not ready yet. Try again in a moment.".into(),
+            "The Email window is not ready yet. Try again in a moment.".into(),
         ));
     }
     match tokio::time::timeout(WINDOW_WAIT, answer).await {
@@ -174,7 +174,7 @@ pub(crate) async fn window(
         _ => {
             forget();
             Err(Error::Storage(
-                "The Hyperbox window did not answer. Try again in a moment.".into(),
+                "The Email window did not answer. Try again in a moment.".into(),
             ))
         }
     }
