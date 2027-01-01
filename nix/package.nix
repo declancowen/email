@@ -105,6 +105,7 @@ rustPlatform.buildRustPackage {
     install -Dm644 $data/email.hyperbox.Hyperbox.metainfo.xml -t $out/share/metainfo
     install -d $out/share/icons
     cp -r $data/icons/hicolor $out/share/icons/
+    install -Dm644 $data/icons/brand/HEROICONS-LICENSE $out/share/licenses/hyperbox/HEROICONS-LICENSE
     install -d $out/share/dbus-1/services
     printf '[D-BUS Service]\nName=email.hyperbox.Hyperbox\nExec=%s --background\n' \
       $out/bin/hyperbox > $out/share/dbus-1/services/email.hyperbox.Hyperbox.service

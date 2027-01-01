@@ -3,7 +3,7 @@ import QtTest
 
 // Runs the steps of a QML test (tst_*.qml) in order, once each. Every test with steps uses it:
 //
-//     readonly property bool busy: driver.busy // hyperbox-capture waits while it is true
+//     readonly property bool busy: driver.busy // email-capture waits while it is true
 //     StepDriver {
 //         id: driver
 //         steps: [

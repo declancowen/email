@@ -8,7 +8,7 @@ import "../../../ui/tests/support/reveal.js" as Scroll
 
 // Captures of each Settings page on the real window (Main.qml) in the demo. The out file's name
 // picks the page, the theme, the layout and the window size:
-//   hyperbox-capture file://$PWD/crates/app/tests/capture/SettingsApp.qml <dir>/appearance-dark-islands-1890x992.png 1890 992 dark
+//   email-capture file://$PWD/crates/app/tests/capture/SettingsApp.qml <dir>/appearance-dark-islands-1890x992.png 1890 992 dark
 // Pages: the section names in lowercase (general, appearance, accounts, notifications, privacy,
 // booking, about), "account" (the first account's page) and "home" (Settings as it opens: in a
 // narrow window, the section list). A state after a "+" sets up the page first: accounts+note (a

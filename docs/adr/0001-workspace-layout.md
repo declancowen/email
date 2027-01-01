@@ -8,7 +8,7 @@ One Cargo workspace:
 - `crates/core` (`hyperbox-core`): the mail core. No Qt. It must build and test without Qt.
 - `crates/app` (`hyperbox`): a library that holds the cxx-qt bridge objects and the QML module `Hyperbox`, plus binaries:
   - `hyperbox`: the app.
-  - `hyperbox-capture`: a dev tool. It renders one QML item offscreen at scale 1 and saves a PNG. Visual tests use it.
+  - `email-capture`: a dev tool. It renders one QML item offscreen at scale 1 and saves a PNG. Visual tests use it.
 
 Binaries call `hyperbox::init()` before they make a QML engine. It runs `cxx_qt::init_crate!` and `cxx_qt::init_qml_module!`, so the linker keeps the static QML module.
 

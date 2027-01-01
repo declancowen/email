@@ -9,7 +9,7 @@ import Hyperbox.Ui
 Item {
     id: root
 
-    // Holds hyperbox-capture open until the steps are done.
+    // Holds email-capture open until the steps are done.
     property bool busy: true
 
     function check(ok, what) {
@@ -90,7 +90,7 @@ Item {
         Qt.callLater(run)
     }
 
-    // hyperbox-capture sets motion scale 0; these fades are checked with full motion. The first step
+    // email-capture sets motion scale 0; these fades are checked with full motion. The first step
     // waits for the window's first frames, which are slow while everything loads.
     Component.onCompleted: Theme.motionScale = 1
     Timer {
@@ -98,7 +98,7 @@ Item {
         interval: 100
         onTriggered: root.run()
     }
-    // hyperbox-capture waits at most 5 s for `busy`.
+    // email-capture waits at most 5 s for `busy`.
     Timer {
         running: true
         interval: 4000

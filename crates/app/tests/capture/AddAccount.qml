@@ -4,7 +4,7 @@ import Hyperbox.Ui
 
 // Capture driver for account setup on one page (artboard MailOnboard): the out file's name picks
 // the state.
-//   hyperbox-capture file://$PWD/crates/app/tests/capture/AddAccount.qml /tmp/setup/<state>-dark.png 1280 800 dark
+//   email-capture file://$PWD/crates/app/tests/capture/AddAccount.qml /tmp/setup/<state>-dark.png 1280 800 dark
 // The artboard's screens: welcome, address, checking, password, wrong, manual, proton, confirm,
 // calendar. The states with no screen of their own: adding (another account), invalid, looking,
 // typed, icloud, gmail, google, microsoft, unverified, notFound, settings, failed, done, limits,

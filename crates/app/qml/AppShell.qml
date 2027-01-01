@@ -7,7 +7,7 @@ import Hyperbox.Ui
 
 // The Inbox screen: the mail panel, the Unified Inbox and the reader, from the Hyperbox.Ui screen
 // kit, on the mail engine (MailService, ThreadListModel, ThreadReader). Main.qml puts it in a window
-// beside the app rail (AppRail, sidebar.md direction B); hyperbox-capture renders it alone.
+// beside the app rail (AppRail, sidebar.md direction B); email-capture renders it alone.
 AppFrame {
     id: root
 

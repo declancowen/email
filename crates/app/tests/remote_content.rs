@@ -1,6 +1,6 @@
 //! HTML mail makes no network request until the user allows remote images (reading.md: "0 remote
 //! requests before the user allows them"). A fake server on 127.0.0.1 counts connections while
-//! hyperbox-capture shows a mail that asks for it in every way mail can; then, as a control, the
+//! email-capture shows a mail that asks for it in every way mail can; then, as a control, the
 //! same mail with images allowed must reach it.
 
 use std::io::{Read, Write};
@@ -103,12 +103,12 @@ fn capture(driver: &str) {
     let dir = tempfile::tempdir().unwrap();
     let qml = dir.path().join("mail.qml");
     std::fs::write(&qml, driver).unwrap();
-    let run = Command::new(env!("CARGO_BIN_EXE_hyperbox-capture"))
+    let run = Command::new(env!("CARGO_BIN_EXE_email-capture"))
         .arg(format!("file://{}", qml.display()))
         .arg(dir.path().join("mail.png"))
         .args(["800", "600"])
         .output()
-        .expect("hyperbox-capture runs");
+        .expect("email-capture runs");
     let stderr = String::from_utf8_lossy(&run.stderr);
     assert!(run.status.success() && !stderr.contains("FAIL"), "{stderr}");
 }

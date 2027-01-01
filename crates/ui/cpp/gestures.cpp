@@ -1,5 +1,6 @@
 #include "gestures.h"
 
+#include <QtCore/QCoreApplication>
 #include <QtCore/QList>
 #include <QtCore/QMetaMethod>
 #include <QtCore/QPointer>
@@ -11,6 +12,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace {
 
@@ -199,8 +201,37 @@ private:
         return gesture ? gesture->property("axisLock").toReal() : 0;
     }
 
+    // macOS sends a scroll's momentum to the pointer, which can be over another pane by then: a
+    // flick in the mailbox stopped there and scrolled the open email. The momentum and the end
+    // of a scroll go where its fingers were. QApplication does this for widgets (wheel_widget);
+    // Qt Quick does not.
+    bool keepPlace(QWheelEvent *event)
+    {
+        const bool end = event->phase() == Qt::ScrollEnd;
+        if (!end && event->phase() != Qt::ScrollMomentum) {
+            m_fingers = event->position();
+            return false;
+        }
+        const std::optional<QPointF> fingers = m_fingers;
+        if (end)
+            m_fingers.reset();
+        if (!fingers || *fingers == event->position())
+            return false;
+        QWheelEvent kept(*fingers, event->globalPosition() + *fingers - event->position(),
+                         event->pixelDelta(), event->angleDelta(), event->buttons(),
+                         event->modifiers(), event->phase(), event->inverted(), event->source(),
+                         event->pointingDevice());
+        kept.setTimestamp(event->timestamp());
+        // It comes back through this filter, at its place.
+        QCoreApplication::sendEvent(m_window, &kept);
+        event->setAccepted(kept.isAccepted());
+        return true;
+    }
+
     bool wheel(QWheelEvent *event)
     {
+        if (keepPlace(event))
+            return true;
         if (event->modifiers() & Qt::ControlModifier)
             return zoomNotches(event);
         // A mouse notch is an event from a wheel device (source NotSynthesized), whatever phase
@@ -382,6 +413,8 @@ private:
     Scroll m_scroll = Scroll::Idle;
     Qt::Orientation m_axis = Qt::Horizontal;
     QPointF m_scenePos;
+    // Where the fingers of the scroll in progress are, in the window.
+    std::optional<QPointF> m_fingers;
     QPointF m_travel;
     QPointF m_offset;
     QList<Sample> m_samples;

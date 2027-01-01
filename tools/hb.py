@@ -35,7 +35,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-BINS = {"app": "hyperbox", "capture": "hyperbox-capture", "bench": "hyperbox-bench"}
+BINS = {"app": "hyperbox", "capture": "email-capture", "bench": "hyperbox-bench"}
 CARGO_ENV = {**os.environ, "CARGO_BUILD_JOBS": os.environ.get("CARGO_BUILD_JOBS", "4")}
 MACOS = sys.platform == "darwin"
 

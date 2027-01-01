@@ -48,9 +48,30 @@ glide. Mail lists, full readers and peeks use the same path.
 
 Edge motion keeps upstream's resistance of 20: an 80 px pull moves 4 px and a 400 px
 pull moves 20 px. Held stretch and rebound are bounded to 32 px in either direction.
-Excess held distance is discarded at that limit so a reversal responds immediately.
+Excess held distance is discarded at that limit, and fingers that turn back take the
+content with them 1:1, as in AppKit: with the resistance both ways, a 20 px stretch held
+the content still for the next 400 px of fingers.
 The spring keeps its existing return timing; pull-to-refresh intent is measured
 separately and keeps its threshold.
+
+Momentum is not fingers (2027-01-01). Qt's Cocoa plugin (`qnsview_mouse.mm`) sends no
+`ScrollEnd` when the fingers lift into momentum: the first momentum event is one more
+`ScrollUpdate`, then come `ScrollMomentum` events, and the `ScrollEnd` only when the
+momentum is over, a second or more later. So:
+
+- Momentum that runs into an end bounces there once, at its speed (at most 32 px out), and
+  the rest of it is dropped; a stretch the fingers held goes back at the first
+  `ScrollMomentum`. Before, momentum pulled the stretch on and held it until it died out.
+  WebKit's `ScrollingEffectsController`, which follows AppKit, does the same.
+- Momentum stays in the view its fingers scrolled, also when the pointer moves to another
+  pane. macOS sends it to the pointer, and Qt Quick has no grab for it as QtWidgets has
+  (`wheel_widget`); the window's gesture filter (`gestures.cpp`, `keepPlace`) sends it on to
+  where the fingers were.
+- A press, a reading key, back to the start and another thread in the reader end the
+  momentum, as they end a generated glide.
+
+`tst_MailMomentum.qml` sends this sequence. A test of a Mac swipe sends no `ScrollEnd`
+before the momentum: one that did passed while the edge was wrong.
 
 ### Dev switches (never in the UI, never default)
 - `HYPERBOX_DATA_DIR=<folder>`: the app uses that folder in place of the mail data in the profile's home folder (`~/.hyperbox`).

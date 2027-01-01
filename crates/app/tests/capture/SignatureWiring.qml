@@ -10,7 +10,7 @@ import "../../../ui/tests/support"
 // Signature group, and the composer's block. The signature is the prototype's (Lina Haddad, Logo
 // beside, five links); its logo is the test logo as a `data:` URL, so nothing is fetched. One
 // state per run, with a new scratch TMPDIR each time (the capture keeps its home there):
-//   TMPDIR=<scratch> QML_XHR_ALLOW_FILE_READ=1 hyperbox-capture file://$PWD/crates/app/tests/capture/SignatureWiring.qml <dir>/<state>-dark-1280x800.png 1280 800
+//   TMPDIR=<scratch> QML_XHR_ALLOW_FILE_READ=1 email-capture file://$PWD/crates/app/tests/capture/SignatureWiring.qml <dir>/<state>-dark-1280x800.png 1280 800
 // state: settings | settings-none (the sent mail has a signature) | settings-none-empty (the
 // account page beside the Settings list, as the artboard) | compose | compose-hover (keyboard
 // focus shows the bar as hover does) | compose-reply (the demo mail, in their own 760 × 620

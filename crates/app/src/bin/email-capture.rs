@@ -1,7 +1,7 @@
 //! Dev tool: renders one QML item offscreen and saves it as a PNG.
-//! Usage: hyperbox-capture <source-url> <out.png> <width> <height> [theme]
+//! Usage: email-capture <source-url> <out.png> <width> <height> [theme]
 
-use cxx_qt_lib::{QByteArray, QGuiApplication, QQmlApplicationEngine, QUrl};
+use cxx_qt_lib::{QByteArray, QGuiApplication, QQmlApplicationEngine, QString, QUrl};
 
 const DRIVER: &str = include_str!("capture.qml");
 
@@ -13,7 +13,7 @@ fn main() {
     let profiled = hyperbox::qml_dev::requested();
     let args = std::env::args().filter(|a| !a.starts_with('-'));
     if !(5..=6).contains(&args.count()) {
-        eprintln!("usage: hyperbox-capture <source-url> <out.png> <width> <height> [theme]");
+        eprintln!("usage: email-capture <source-url> <out.png> <width> <height> [theme]");
         std::process::exit(64);
     }
     // Engine warnings on stderr, as the app logs them; no log file.
@@ -47,11 +47,11 @@ fn main() {
         // the desktop's own settings (kdeglobals) are not read.
         std::env::set_var(
             "XDG_CONFIG_HOME",
-            std::env::temp_dir().join("hyperbox-capture-config"),
+            std::env::temp_dir().join("email-capture-config"),
         );
         std::env::set_var(
             "HYPERBOX_HOME",
-            std::env::temp_dir().join("hyperbox-capture-home"),
+            std::env::temp_dir().join("email-capture-home"),
         );
         // A relative `HYPERBOX_IMPORT_HOME` (the fake home that the scan for other mail apps
         // reads) is a folder of this source tree: a test names a fixture of `hyperbox-migrate`.
@@ -85,8 +85,9 @@ fn main() {
     let mut app = QGuiApplication::new();
     hyperbox_ui::register_fonts();
     hyperbox::install_wheel_debug();
-    if let Some(app) = app.as_mut() {
-        hyperbox::set_identity(app);
+    if let Some(mut app) = app.as_mut() {
+        hyperbox::set_identity(app.as_mut());
+        app.set_application_name(&QString::from("Email Capture"));
     }
     let mut engine = QQmlApplicationEngine::new();
     if let Some(mut engine) = engine.as_mut() {
@@ -95,7 +96,7 @@ fn main() {
         }
         engine.load_data(
             &QByteArray::from(DRIVER),
-            &QUrl::from("qrc:/hyperbox-capture/capture.qml"),
+            &QUrl::from("qrc:/email-capture/capture.qml"),
         );
     }
     std::process::exit(hyperbox::exec(app, engine));

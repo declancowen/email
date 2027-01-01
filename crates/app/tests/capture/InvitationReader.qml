@@ -6,7 +6,7 @@ import Hyperbox.Ui
 // Invitation capture: InvitationView in a message card, from engine-shaped data (InvitationModel's
 // JSON) and the demo calendar's day (Wed 11 Nov 2026: "1:1 with Omar", "Dentist"), at the reader
 // width of a window: 1280 (card 504), 1890 (784) or 500 (compact, 416).
-// hyperbox-capture file://…/InvitationReader.qml out.png 1280 2600 dark
+// email-capture file://…/InvitationReader.qml out.png 1280 2600 dark
 Rectangle {
     id: root
     color: Theme.canvas

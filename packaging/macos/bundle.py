@@ -41,6 +41,9 @@ def make(binary, app, version, dev=None):
     suffix = '' if dev is None else '-dev'
     shutil.copy2(ICONS / f'Assets{suffix}.car', contents / 'Resources' / 'Assets.car')
     shutil.copy2(ICONS / f'hyperbox{suffix}.icns', contents / 'Resources' / 'hyperbox.icns')
+    notices = contents / 'Resources' / 'ThirdPartyNotices'
+    notices.mkdir()
+    shutil.copy2(ICONS.parent / 'brand' / 'HEROICONS-LICENSE', notices / 'HEROICONS-LICENSE')
     # An ad hoc seal: macOS gives notifications and the Keychain's app identity only to a signed
     # bundle (the release build signs again after macdeployqt and vpk).
     subprocess.run(['codesign', '--force', '--deep', '--sign', '-', str(app)], check=True)

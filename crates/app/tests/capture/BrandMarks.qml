@@ -6,7 +6,7 @@ import "../qml"
 // Capture driver for the brand in the mail window (Hyperbox Brand hand-off): the empty box of the
 // "Inbox clear" states, and an empty folder that keeps its icon tile. The out file's name picks the
 // state; every account syncs empty.
-//   HYPERBOX_DEMO_STATE=empty hyperbox-capture file://$PWD/crates/app/tests/capture/BrandMarks.qml /tmp/brand/<state>-dark.png 1280 800 dark
+//   HYPERBOX_DEMO_STATE=empty email-capture file://$PWD/crates/app/tests/capture/BrandMarks.qml /tmp/brand/<state>-dark.png 1280 800 dark
 // States: inbox-clear (the Unified Inbox), account-clear (one account's Inbox), folder-empty (Starred).
 Item {
     id: test

@@ -332,7 +332,7 @@ Item {
             Image {
                 x: root.ox; y: root.oy
                 width: 128 * root.u; height: 128 * root.u
-                source: "../images/hyperbox-empty@2x.png"
+                source: Theme.current.endsWith("dark") ? "../images/hyperbox-empty-dark@2x.png" : "../images/hyperbox-empty@2x.png"
                 mipmap: true
                 smooth: true
             }

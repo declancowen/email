@@ -3,7 +3,7 @@ import Hyperbox.Ui
 
 // Run by crates/app/tests/qml.rs. Banner, EmptyState, Toast and Skeleton: colors per state and
 // theme (bundle.css), roles and keyboard, the toast's lifetime and pause, and motion scale 0.
-// `busy` holds hyperbox-capture open until the timed checks end (at most 10 s).
+// `busy` holds email-capture open until the timed checks end (at most 10 s).
 Item {
     id: root
 

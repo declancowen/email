@@ -46,6 +46,8 @@ cp "$target/hyperbox.pdb" dist/symbols/
 work=$(mktemp -d)
 python3 packaging/windows/deploy.py "$target/hyperbox.exe" "$HYPERBOX_QT_WIN" "$work/Hyperbox" \
   "$cross/vc-runtime"
+mkdir -p "$work/Hyperbox/Resources/ThirdPartyNotices"
+cp crates/desktop/data/icons/brand/HEROICONS-LICENSE "$work/Hyperbox/Resources/ThirdPartyNotices/"
 
 mkdir -p "$out"
 # vpk adds its updater (Update.exe) and makes the installer, the portable zip, the full package,

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Hyperbox installer: curl -fsSL https://hyperbox.email/install.sh | sh
+# Hyperbox installer: curl -fsSL https://github.com/declancowen/email/releases/latest/download/install.sh | sh
 #
 # It installs the AppImage for your user, as ~/Applications/Hyperbox.AppImage (the usual place
 # for AppImages, a folder you can write to, so the app updates itself in place), links
@@ -13,7 +13,7 @@
 #
 # Environment (all optional):
 #   HYPERBOX_VERSION=X.Y.Z      install this release, not the latest (the same as --version)
-#   HYPERBOX_RELEASE_BASE_URL   a mirror of https://github.com/daedlock/hyperbox/releases, with
+#   HYPERBOX_RELEASE_BASE_URL   a mirror of https://github.com/declancowen/email/releases, with
 #                               the same layout: latest/download/<file>, download/vX.Y.Z/<file>
 #   HYPERBOX_INSTALL_DIR        the AppImage's folder (default ~/Applications); on macOS
 #                               the folder of Hyperbox.app (default /Applications)
@@ -24,10 +24,10 @@
 # pipe or a log it writes plain lines.
 set -eu
 
-REPO="daedlock/hyperbox"
+REPO="declancowen/email"
 APP_ID="email.hyperbox.Hyperbox"
 # The first version whose AppImage has `--register`. An older one starts the whole app with it.
-REGISTER_SINCE="0.1.2"
+REGISTER_SINCE="0.0.1"
 # The AppImage is built on Ubuntu 22.04 (x86_64) and Ubuntu 24.04 (aarch64: Qt's build needs it).
 GLIBC_MIN="2.35"
 GLIBC_MIN_AARCH64="2.39"
@@ -38,8 +38,8 @@ usage() {
     cat <<EOF
 Install Hyperbox: hyper fast email client for the modern human, written in Rust.
 
-  curl -fsSL https://hyperbox.email/install.sh | sh
-  curl -fsSL https://hyperbox.email/install.sh | sh -s -- [options]
+  curl -fsSL https://github.com/declancowen/email/releases/latest/download/install.sh | sh
+  curl -fsSL https://github.com/declancowen/email/releases/latest/download/install.sh | sh -s -- [options]
 
 Options:
   --version X.Y.Z   install this release, not the latest (the app then updates itself)
@@ -49,7 +49,7 @@ Options:
 
 Environment:
   HYPERBOX_VERSION=X.Y.Z      the same as --version
-  HYPERBOX_RELEASE_BASE_URL   a mirror of https://github.com/daedlock/hyperbox/releases
+  HYPERBOX_RELEASE_BASE_URL   a mirror of https://github.com/declancowen/email/releases
                               (latest/download/<file>, download/vX.Y.Z/<file>)
   HYPERBOX_INSTALL_DIR        the AppImage's folder (default ~/Applications);
                               on macOS the folder of Hyperbox.app (default /Applications)
@@ -684,7 +684,7 @@ main() {
     case "$(uname -s)" in
         Linux) os=linux ;;
         Darwin) os=macos ;;
-        *) err "This installer does not run on $(uname -s)." "It installs Hyperbox on Linux and macOS. On Windows, run this in PowerShell: irm https://hyperbox.email/install.ps1 | iex" ;;
+        *) err "This installer does not run on $(uname -s)." "It installs Hyperbox on Linux and macOS. On Windows, run this in PowerShell: irm https://github.com/declancowen/email/releases/latest/download/install.ps1 | iex" ;;
     esac
     case "$(uname -m)" in
         x86_64 | amd64) arch=x86_64 ;;
@@ -935,7 +935,7 @@ linux_install() {
     check_aur
     check_installed
     if have pacman && [ "$aur" = no ]; then
-        say "Arch Linux: the AUR package is the native choice (pacman updates it):"
+        say "Arch Linux: the AUR package installs upstream Hyperbox (pacman updates it):"
         cmd "yay -S hyperbox-bin"
         say "Installing the AppImage."
     fi
@@ -997,7 +997,7 @@ linux_install() {
         printf '\n'
         warn "Two copies of Hyperbox are installed now: the AUR package and this AppImage. Keep only one."
         note "To remove the AUR package: sudo pacman -R hyperbox-bin"
-        note "To remove this one: curl -fsSL https://hyperbox.email/install.sh | sh -s -- --uninstall"
+        note "To remove this one: curl -fsSL https://github.com/declancowen/email/releases/latest/download/install.sh | sh -s -- --uninstall"
     fi
     printf '\n'
 }
@@ -1042,7 +1042,7 @@ check_aur() {
     cmd "yay -Syu hyperbox-bin"
     say "${bold}Nothing to do.${reset}"
     note "To install the AppImage anyway (two copies, two updaters), add --force:"
-    note "curl -fsSL https://hyperbox.email/install.sh | sh -s -- --force"
+    note "curl -fsSL https://github.com/declancowen/email/releases/latest/download/install.sh | sh -s -- --force"
     printf '\n'
     exit 0
 }

@@ -38,7 +38,7 @@ pub trait Platform: Sync {
         None
     }
 
-    /// The scene graph backend that `hyperbox-capture` forces, or `None` for Qt's own choice.
+    /// The scene graph backend that `email-capture` forces, or `None` for Qt's own choice.
     /// Linux names OpenGL: the offscreen platform there falls back to the software renderer,
     /// which cannot draw shaders. macOS keeps Qt's choice (Metal): its offscreen platform has no
     /// OpenGL, and a forced OpenGL ends the threaded render loop in `-[NSOpenGLContext setView:]`.

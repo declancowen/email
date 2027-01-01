@@ -39,14 +39,18 @@
 
 ## Install
 
+Use this fork's [GitHub releases](https://github.com/declancowen/email/releases).
+The first release is 0.0.1. AUR, Homebrew and Scoop packages named below are
+upstream packages; they do not install this fork.
+
 ```sh
-curl -fsSL https://hyperbox.email/install.sh | sh
+curl -fsSL https://github.com/declancowen/email/releases/latest/download/install.sh | sh
 ```
 
 <sub>Linux x86_64 and aarch64 (beta) · macOS on Apple silicon and Intel · the app updates itself · `sh -s -- --uninstall` removes it · Windows: below</sub>
 
 <details>
-<summary><b>Arch Linux</b></summary>
+<summary><b>Arch Linux (upstream only)</b></summary>
 <br>
 
 ```sh
@@ -62,7 +66,7 @@ pacman updates it.
 <br>
 
 ```sh
-nix profile install github:daedlock/hyperbox
+nix profile install github:declancowen/email
 ```
 
 The flake builds Hyperbox from source with the Qt of nixpkgs. `nix profile upgrade hyperbox` updates it. In a NixOS configuration, add the flake as an input and `inputs.hyperbox.packages.${pkgs.system}.default` to `environment.systemPackages`.
@@ -73,7 +77,7 @@ The flake builds Hyperbox from source with the Qt of nixpkgs. `nix profile upgra
 <summary><b>AppImage</b> · Ubuntu, Debian, Fedora and others</summary>
 <br>
 
-1. Download the AppImage from the [releases page](https://github.com/daedlock/hyperbox/releases) (`linux-aarch64` on an ARM machine: beta, Ubuntu 24.04 or later).
+1. Download the AppImage from the [releases page](https://github.com/declancowen/email/releases) (`linux-aarch64` on an ARM machine: beta, Ubuntu 24.04 or later).
 2. Make it executable and start it once:
 
    ```sh
@@ -91,7 +95,7 @@ No start? Install `fuse3`. On a tiling window manager, start a [keyring](docs/in
 <summary><b>macOS</b> · Homebrew or DMG</summary>
 <br>
 
-With [Homebrew](https://brew.sh):
+The upstream app is available with [Homebrew](https://brew.sh). For this fork, use the DMG instructions below:
 
 ```sh
 brew install --cask daedlock/tap/hyperbox
@@ -99,9 +103,9 @@ brew install --cask daedlock/tap/hyperbox
 
 Or by hand:
 
-1. Download the DMG for your Mac from the [releases page](https://github.com/daedlock/hyperbox/releases): `macos-arm64` for Apple silicon (M1 and later), `macos-x86_64` for an Intel Mac.
+1. Download the DMG for your Mac from the [releases page](https://github.com/declancowen/email/releases): `macos-arm64` for Apple silicon (M1 and later), `macos-x86_64` for an Intel Mac.
 2. Drag Hyperbox to Applications.
-3. At the first open, macOS cannot verify Hyperbox (it is signed, not notarized). Click **Done**, then **System Settings › Privacy & Security › Open Anyway**. This happens once.
+3. The release workflow signs this fork with Developer ID, notarizes it and staples Apple's ticket. Local or unsigned source builds have different signing requirements.
 
 </details>
 
@@ -112,10 +116,10 @@ Or by hand:
 In PowerShell:
 
 ```powershell
-irm https://hyperbox.email/install.ps1 | iex
+irm https://github.com/declancowen/email/releases/latest/download/install.ps1 | iex
 ```
 
-It takes the installer for your PC (x64, or ARM64: beta), checks it against `SHA256SUMS` and installs Hyperbox for your user. With [Scoop](https://scoop.sh):
+It takes the installer for your PC (x64, or ARM64: beta), checks it against `SHA256SUMS` and installs Hyperbox for your user. The following [Scoop](https://scoop.sh) package installs upstream Hyperbox, not this fork:
 
 ```powershell
 scoop bucket add hyperbox https://github.com/daedlock/scoop-bucket
@@ -124,7 +128,7 @@ scoop install hyperbox/hyperbox
 
 Or by hand:
 
-1. Download `Hyperbox-<version>-windows-x86_64-Setup.exe` from the [releases page](https://github.com/daedlock/hyperbox/releases) (`windows-arm64` for an ARM PC, such as a Snapdragon laptop: beta, not yet tested on an ARM device).
+1. Download `Hyperbox-<version>-windows-x86_64-Setup.exe` from the [releases page](https://github.com/declancowen/email/releases) (`windows-arm64` for an ARM PC, such as a Snapdragon laptop: beta, not yet tested on an ARM device).
 2. Open it. It installs Hyperbox for your user only (no administrator) and adds it to the Start menu and the desktop.
 3. Windows can say "Windows protected your PC": Hyperbox does not have a code signing certificate from a known publisher yet. Click **More info**, then **Run anyway**. This happens once.
 
@@ -144,7 +148,7 @@ Rust 1.89 or later, Qt 6 (Quick, Multimedia), clang and [sccache](https://github
 sudo pacman -S --needed base-devel git clang rustup sqlite \
     qt6-base qt6-declarative qt6-shadertools qt6-svg qt6-multimedia
 rustup default stable && cargo install sccache --locked
-git clone https://github.com/daedlock/hyperbox.git && cd hyperbox
+git clone https://github.com/declancowen/email.git && cd email
 cargo run --release -- --demo     # demo accounts first
 ```
 

@@ -37,7 +37,7 @@ Every pull request starts from an **accepted issue**: an issue with the `accepte
 | `crates/desktop/` | Reads the desktop's look (XDG portal, `kdeglobals`, matugen). Also the desktop entry, D-Bus service and icons (`data/`). |
 | `crates/tokens/` | Design tokens: reads `tokens.json`, converts OKLCH to sRGB, writes `Theme.qml` and `Icons.qml`, and checks color contrast. |
 | `crates/ui/` | `Hyperbox.Ui`, the QML component kit that screens are built from. See [`crates/ui/README.md`](crates/ui/README.md). |
-| `crates/app/` | The app: QML screens, the cxx-qt bridge, and the dev tools `hyperbox-capture` and `hyperbox-bench`. |
+| `crates/app/` | The app: QML screens, the cxx-qt bridge, and the dev tools `email-capture` and `hyperbox-bench`. |
 | `crates/demo/`, `crates/conformance/` | Demo data, and the test suite and fakes that every backend passes. |
 | `services/booking/` | The booking web service (Cloudflare Workers, D1). See `services/booking/API.md`. |
 | `docs/adr/` | Architecture decisions. |
@@ -78,6 +78,10 @@ python3 tools/hb.py run --fresh             # first-run setup, in a temp folder 
 | `hb.py capture driver.qml out.png [w h theme]` | Renders a QML driver offscreen to a PNG. |
 
 QML changes need no build: run the command again. Only Rust changes need a build. QML tests, captures and `hb.py run` use a private D-Bus session, so they never meet a Hyperbox that runs on your desktop.
+
+`email-capture` is a test tool. Its window is titled **Email Capture**. A component
+driver can show fake mail in an isolated layout; it does not prove the full app's
+shell or how scrolling feels. Check those in the running app as well.
 
 The JMAP backend also has tests against a real server: Stalwart in Docker, with two test accounts and fixture mail. Without the server they do nothing.
 

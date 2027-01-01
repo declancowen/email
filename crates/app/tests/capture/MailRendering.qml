@@ -6,7 +6,7 @@ import Hyperbox.Ui
 // Capture driver for mail rendering: plain text (the demo's reply thread, every card open, and the
 // contract thread, its newest open), a Gmail HTML reply that is only text, and the demo's designed
 // newsletter.
-//   hyperbox-capture file://$PWD/crates/app/tests/capture/MailRendering.qml out.png 1900 1200 dark
+//   email-capture file://$PWD/crates/app/tests/capture/MailRendering.qml out.png 1900 1200 dark
 // Every body is a page of the reader (docs/adr/0015): the demo threads go through ThreadReader as
 // in the app, so plain text takes the reader's plain-text page path. The Gmail document is a copy
 // of what `html::document` gives for crates/app/tests/fixtures/mail/gmail-reply.html (its look,

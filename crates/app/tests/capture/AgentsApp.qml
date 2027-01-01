@@ -9,7 +9,7 @@ import "../../../ui/tests/support"
 // Captures of Settings › AI (Hyperbox Screens, board SettingsAgents) on the real window in the
 // demo. Run it with a new scratch TMPDIR each time (the capture keeps its home there): it makes the board’s agents (Claude
 // Code, Codex and Cursor) through Agents, as Settings does.
-//   TMPDIR=<scratch> hyperbox-capture file://$PWD/crates/app/tests/capture/AgentsApp.qml <dir>/agent-dark-islands-1890x992.png 1890 992 dark
+//   TMPDIR=<scratch> email-capture file://$PWD/crates/app/tests/capture/AgentsApp.qml <dir>/agent-dark-islands-1890x992.png 1890 992 dark
 // Views: off, empty, list, listhover, paused, agent, agentpreset, agentfocus, agentbulk, agentone,
 // agentpaused, agentremove, agenthyperbox (Change signatures and the Hyperbox group, scrolled to
 // them), new, newother, command, commandcopied, commandother, connected.

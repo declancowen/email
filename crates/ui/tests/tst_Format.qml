@@ -1,7 +1,7 @@
 import QtQuick
 import Hyperbox.Ui
 
-// Run by crates/app/tests/qml.rs (hyperbox-capture sets TZ=UTC and Format.locale en_GB). Mail
+// Run by crates/app/tests/qml.rs (email-capture sets TZ=UTC and Format.locale en_GB). Mail
 // times and sizes.
 Item {
     function check(ok, what) {

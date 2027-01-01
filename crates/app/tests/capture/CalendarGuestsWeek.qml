@@ -7,7 +7,7 @@ import Hyperbox.Ui
 // a dragged slot with three guests, or (an out file name with "edit") the editor of a saved event
 // with three guests. The page's own wiring gives the account address, so typing it gets the
 // organizer note before the guests go in. Prints "WALK: …" lines; a failed check is an error.
-//   hyperbox-capture file://…/CalendarGuestsWeek.qml create-dark.png 1280 800 dark
+//   email-capture file://…/CalendarGuestsWeek.qml create-dark.png 1280 800 dark
 Item {
     id: test
     readonly property bool editing: String(Qt.application.arguments[2]).includes("edit")

@@ -14,7 +14,7 @@ import "../../../ui/tests/support"
 // settings live there), the demo stage of its walk, and the wall clock for its animations, so a
 // moment of a motion is saved at its real time:
 //   TMPDIR=$(mktemp -d) HYPERBOX_DEMO_STATE=send-slow QSG_USE_SIMPLE_ANIMATION_DRIVER=1 \
-//       hyperbox-capture file://$PWD/crates/app/tests/capture/SendStates.qml <dir>/reply-dark-1280x800.png 1280 800 dark
+//       email-capture file://$PWD/crates/app/tests/capture/SendStates.qml <dir>/reply-dark-1280x800.png 1280 800 dark
 // The window walk runs on Qt's own clock: on the wall clock driver, the steps' timer ticks only
 // when a window draws, and the compose window in front starves it.
 // The walks, with their stages:

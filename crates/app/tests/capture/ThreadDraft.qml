@@ -5,7 +5,7 @@ import Hyperbox.Ui
 
 // Capture driver for a draft in a thread (artboard ThreadDraft), in the whole app on the demo's
 // "Flight change for Friday" thread. The out file's name picks the step:
-//   hyperbox-capture file://$PWD/crates/app/tests/capture/ThreadDraft.qml /tmp/td/<step>-dark.png 1280 800 dark
+//   email-capture file://$PWD/crates/app/tests/capture/ThreadDraft.qml /tmp/td/<step>-dark.png 1280 800 dark
 // Steps: line (Reply on the newest message, text, Esc: the draft line in its card), linehover,
 // card (the newest message shown as a draft, as a server draft from another app shows) and
 // cardcollapsed. The demo has no server draft, so `card` marks one of its messages as a draft.

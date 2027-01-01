@@ -5,7 +5,7 @@ import Hyperbox.Ui
 
 // Capture driver for the account page of a Microsoft account (artboard AccountProvider
 // microsoft and signIn: the Sign-in row). The out file's name picks the state:
-//   hyperbox-capture file://$PWD/crates/app/tests/capture/AccountPage.qml /tmp/account/account-<state>-dark.png 1280 800 dark
+//   email-capture file://$PWD/crates/app/tests/capture/AccountPage.qml /tmp/account/account-<state>-dark.png 1280 800 dark
 // States: account-microsoft (signed in), account-signIn (Microsoft ended the sign-in),
 // account-smtpOff (artboard FixSmtpOff page: on IMAP and SMTP, sending through Microsoft).
 // The other Services rows come with their slices.

@@ -7,7 +7,7 @@ The release workflow (`.github/workflows/release.yml`, [ADR 0017](adr/0017-distr
 | `Hyperbox-X.Y.Z-linux-<arch>.AppImage` | Ubuntu, Debian, Fedora, other Linux. Made by `vpk pack` (Velopack). |
 | `Hyperbox-X.Y.Z-linux-<arch>-full.nupkg`, `…-delta.nupkg`, `releases.linux-<arch>.json`, `assets.linux-<arch>.json` | The AppImage's updates: the packages and the feed that installed AppImages read. |
 | `hyperbox-X.Y.Z-<arch>.tar.gz` | The AUR package `hyperbox-bin`: the same AppDir in `opt/hyperbox`. |
-| `install.sh` | The one-line installer (`packaging/install.sh` of the release commit). `https://hyperbox.email/install.sh` redirects to the latest release's copy (`_redirects` in `daedlock/hushbox-site`). |
+| `install.sh` | The one-line installer (`packaging/install.sh` of the release commit). `https://github.com/declancowen/email/releases/latest/download/install.sh` selects this fork's latest release copy. |
 
 Every file that people download names its version (owner, 2026-12-05), so a download says what it installs. Only the files that must keep one name do not: `install.sh` (its stable URL), `SHA256SUMS` and the Velopack feed files (`releases.*.json`, `assets.*.json`, `RELEASES-*`), whose names the installed apps look for. vpk names the AppImage without the version, and `build.sh` renames it; nothing refers to its name. The installer finds the versioned file in `SHA256SUMS` and still installs the older releases, whose files have no version. The download page reads the latest version from GitHub's API to link the versioned files.
 
@@ -15,7 +15,7 @@ It adds `SHA256SUMS` and publishes the GitHub release with all the files and not
 
 ## Updates (Velopack)
 
-The feed is the GitHub releases of `daedlock/hyperbox`: the app asks GitHub's API for the latest releases and reads `releases.linux-<arch>.json` from them (`crates/app/src/updater.rs`). Each architecture is a Velopack channel (`linux-x86_64`, `linux-aarch64`). The pack ID `Hyperbox` and the channel names are in every installed AppImage: never change them.
+The feed is the GitHub releases of `declancowen/email`: the app asks GitHub's API for the latest releases and reads `releases.linux-<arch>.json` from them (`crates/app/src/updater.rs`). Each architecture is a Velopack channel (`linux-x86_64`, `linux-aarch64`). The pack ID `Hyperbox` and the channel names are in every installed AppImage: never change them.
 
 - Before it packs, the build downloads the last published release's full package (`vpk download github`), so `vpk pack` also makes a delta package from it. The first release has no delta.
 - `prepare` makes the release as a draft; each build job uploads its architecture's AppImage, update packages, feed and AUR tarball to it; `publish` adds `SHA256SUMS` and `install.sh` and makes it public. Installed AppImages see the new version only then, with every file in place. The last release's full package (downloaded for the delta) stays out.
@@ -38,7 +38,7 @@ unshare -Urm sh -c 'mount -t tmpfs tmpfs /var/tmp && HYPERBOX_HOME=/tmp/hb-test 
 
 After the update, Velopack starts the new version again. End that copy before you leave the namespace's shell, and check that `/var/tmp/velopack/Hyperbox/packages` holds no test package.
 
-The workflow runs in the repo `daedlock/hyperbox`, where all work happens, so each binary is built from the source that people can see (GPL-3.0).
+The workflow runs in this fork, `declancowen/email`, so each binary is built from the source that people can see (GPL-3.0).
 
 ## For distribution packagers
 
@@ -81,7 +81,7 @@ The first rule that matches wins:
 
 ### What a package install does on the network
 
-A package install never downloads an update and never replaces its files. It asks GitHub for the latest release of `daedlock/hyperbox` (one request every 6 hours, and when the person presses "Check for updates") to say that a newer version exists. The person can stop the automatic checks with the "Check for new versions" switch in Settings › About.
+A package install never downloads an update and never replaces its files. It asks GitHub for the latest release of `declancowen/email` (one request every 6 hours, and when the person presses "Check for updates") to say that a newer version exists. The person can stop the automatic checks with the "Check for new versions" switch in Settings › About.
 
 ### Examples
 
@@ -133,7 +133,7 @@ The run does the rest:
 
 | Job | What it does |
 | --- | --- |
-| `prepare` | Takes the last version from the highest `vX.Y.Z` tag, computes the next one, tags the commit `vX.Y.Z` as `github-actions[bot]`, pushes the tag and makes the draft release. No commit: the version is the tag. |
+| `prepare` | Takes the highest published stable version in this fork, computes the next one (first patch release: `0.0.1`), tags the commit `vX.Y.Z` as `github-actions[bot]`, pushes the tag and makes the draft release. No commit: the version is the tag. |
 | `build (x86_64)` (and `build (aarch64)` when it is on) | Build that commit (see above) with `HYPERBOX_VERSION=X.Y.Z`, and upload the files to the draft. |
 | `publish` | Adds `SHA256SUMS` (every architecture's lines) and `install.sh`, and publishes the draft. |
 
@@ -325,3 +325,38 @@ The Windows release builds on Linux (docs/adr/0028); no Windows machine is neces
 - A screen for updates (Settings › About, "Restart to update"): no artboard yet. The AppImage updates without asking.
 - A trusted Windows signing certificate.
 - A run test of the Windows ARM64 build on an ARM device (it ships as a beta).
+
+
+### Releases from the email fork
+
+The fork at `declancowen/email` ships the native Rust/Qt desktop app. It bundles Qt;
+it is not an Electron shell or a hosted web page. The first release is `0.0.1`.
+The Release workflow accepts that exact version, and its default patch bump uses
+this repository's published releases instead of tags inherited from upstream.
+The app's default update feed points to this fork. Upstream package-registry and
+Discord publishing jobs run only in the upstream repository.
+
+The GitHub `release` environment holds these secrets for the macOS build:
+
+- `APPLE_CERTIFICATE_P12`: the selected Developer ID identity as a base64-encoded,
+  password-protected PKCS#12 archive. Export only that identity.
+- `APPLE_CERTIFICATE_PASSWORD`: the archive password.
+- `APPLE_CERTIFICATE_SHA1`: the exact selected certificate fingerprint. The build
+  fails if that identity is absent instead of choosing another certificate.
+- `APPLE_API_KEY_P8`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER_ID`: the App Store Connect
+  team key and its identifiers. These authenticate notarization; they do not
+  replace the signing identity. An incomplete API credential set fails the build.
+
+Only trusted `main` builds and release tags may use this environment. The API key
+is written to a mode600 temporary file, imported into the run's notarization
+profile and removed when the signing step ends. The signing keychain is deleted
+when the job ends, on hosted and self-hosted runners. The existing Apple-ID and
+app-password path remains available when no API credentials are configured.
+
+Local signing configuration lives outside the checkout at
+`~/.config/hyperbox-signing/config.json`, with the private key file and encrypted
+certificate archive in that mode700 directory. Private files are mode600. Use the
+configured identity fingerprint as `APPLE_SIGN_IDENTITY`, the local Keychain
+notarization profile as `APPLE_NOTARY_PROFILE`, and `HYPERBOX_VERSION=0.0.1` when
+building the first release. No private key, certificate archive or password
+belongs in git. The bundled inbox-stack icon retains its Heroicons MIT notice.

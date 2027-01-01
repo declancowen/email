@@ -41,6 +41,7 @@ install -d "$appdir/usr/share/metainfo"
 sed "s|<releases>|&\n    <release version=\"$version\" date=\"$(date -u +%F)\"/>|" \
   "$data/email.hyperbox.Hyperbox.metainfo.xml" > "$appdir/usr/share/metainfo/email.hyperbox.Hyperbox.metainfo.xml"
 install -Dm644 LICENSE "$appdir/usr/share/licenses/hyperbox/LICENSE"
+install -Dm644 "$data/icons/brand/HEROICONS-LICENSE" "$appdir/usr/share/licenses/hyperbox/HEROICONS-LICENSE"
 
 # The QML is compiled into the binary; the plugin reads the sources to find the Qt modules they
 # import. Wayland: the platform plugin, and the client plugins it loads.

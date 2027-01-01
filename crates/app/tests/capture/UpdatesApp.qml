@@ -10,7 +10,7 @@ import "../../../ui/tests/support"
 // artboard Updates) on the real window (Main.qml) in the demo, islands layout, with a
 // fake update source in place of the `Updates` bridge (no network, no Velopack). The out file's
 // name picks the state, the theme and the window size:
-//   hyperbox-capture file://$PWD/crates/app/tests/capture/UpdatesApp.qml <dir>/ready-dark-1440x900.png 1440 900 dark
+//   email-capture file://$PWD/crates/app/tests/capture/UpdatesApp.qml <dir>/ready-dark-1440x900.png 1440 900 dark
 // States: the artboard's state names (about, checking, downloading, ready, ready-menu, available,
 // package-available, source, …). offer-available, offer-ready and package-offer show the inverted
 // toast of a new version over the mail.

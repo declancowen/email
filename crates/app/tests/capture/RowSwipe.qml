@@ -5,7 +5,7 @@ import Hyperbox.Ui
 // Capture driver for the thread row swipe actions (Hyperbox UI RowSwipe): the Inbox, with row 2
 // moved aside by a touchpad swipe through Qt's platform input (WheelInput). The out file's name
 // picks the state (a "-suffix" is ignored, for one file per theme):
-//   hyperbox-capture file://$PWD/crates/app/tests/capture/RowSwipe.qml /tmp/rs/<state>.png 1280 520 dark
+//   email-capture file://$PWD/crates/app/tests/capture/RowSwipe.qml /tmp/rs/<state>.png 1280 520 dark
 // States: open (Delete and Archive), threshold (fingers down past gesture-commit: Archive fills),
 // right (Mark read or unread open), rightthreshold.
 Item {

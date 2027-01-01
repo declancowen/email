@@ -6,7 +6,7 @@ import Hyperbox.Ui
 import "../../../ui/tests/support"
 
 // The search popover in the demo mail, one state per run:
-//   hyperbox-capture file://$PWD/crates/app/tests/capture/SearchPopover.qml <dir>/<state>-dark-1440x900.png 1440 900
+//   email-capture file://$PWD/crates/app/tests/capture/SearchPopover.qml <dir>/<state>-dark-1440x900.png 1440 900
 // state: rest | focus | typing | picker | built | error | blurred
 Item {
     id: test

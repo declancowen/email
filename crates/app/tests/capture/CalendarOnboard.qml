@@ -9,7 +9,7 @@ import Hyperbox.Ui
 // Google page chose another account; with "scoped", the Gmail calendar is on and Work's page says it. The scene moves
 // (motion scale 1) and the grab waits `at` ms ("at1500"), so a still shows the motion as the
 // artboard's renders do.
-//   hyperbox-capture file://$PWD/crates/app/tests/capture/CalendarOnboard.qml /tmp/onboard/waiting-many-at1200.png 1280 800 dark
+//   email-capture file://$PWD/crates/app/tests/capture/CalendarOnboard.qml /tmp/onboard/waiting-many-at1200.png 1280 800 dark
 Item {
     id: test
     property bool busy: true

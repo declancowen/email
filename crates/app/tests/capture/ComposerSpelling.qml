@@ -6,7 +6,7 @@ import Hyperbox.Ui
 import "../../../ui/tests/support"
 
 // Spell check in the new message sheet of the demo mail, one state per run:
-//   hyperbox-capture file://$PWD/crates/app/tests/capture/ComposerSpelling.qml <dir>/<state>-dark-1440x900.png 1440 900
+//   email-capture file://$PWD/crates/app/tests/capture/ComposerSpelling.qml <dir>/<state>-dark-1440x900.png 1440 900
 // state: lines (misspelled words underlined, one in a quote block that is not) | menu (a right
 // click on "teh": its corrections, Add to dictionary, Ignore) | speed (a draft of 5,000 words:
 // prints the time the GUI thread spends to ask for a check and the time until the answer).

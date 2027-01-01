@@ -166,7 +166,8 @@ Item {
               } },
             { what: "a new pull after the pause can refresh again", until: () => driver.waited > 150 && !button.turning,
               then: () => {
-                  test.wheel(100, Qt.NoScrollPhase)
+                  // The reversal left the mailbox about 96 px down; the pull counts from its top.
+                  test.wheel(200, Qt.NoScrollPhase)
                   check(test.refreshes === 8, "the pause rearms refresh without a scroll-end event")
                   test.end()
                   Theme.motionScale = 0

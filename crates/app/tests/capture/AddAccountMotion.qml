@@ -4,7 +4,7 @@ import Hyperbox.Ui
 
 // Frame capture of the Add account transitions on one page (artboard MailOnboard: the words and
 // the slot cross-fade, the scene stays). The out file's name picks the scene:
-//   hyperbox-capture file://$PWD/crates/app/tests/capture/AddAccountMotion.qml <dir>/<scene>-<theme>.png 1280 800 <theme>
+//   email-capture file://$PWD/crates/app/tests/capture/AddAccountMotion.qml <dir>/<scene>-<theme>.png 1280 800 <theme>
 // Scenes: T1 (chooser to the address), T2 (Back), T4 (looking), T5 (Fastmail found after the
 // checks: the password), T5g (Google found before delay-spinner), T6 (the checks end with a
 // refused app password), T7 (the checks end, Connected holds), T1w (Type settings: the scene

@@ -8,7 +8,7 @@ import Hyperbox.Ui
 // the saved event; then the start ("start" in the name) or the end time opens its wheel, Down
 // turns it two rows, and the capture shows the wheel with the form and the week following it.
 // Prints "WALK: …" lines; a failed check is an error.
-//   hyperbox-capture file://…/CalendarTimeWheel.qml create-start-dark.png 1280 800 dark
+//   email-capture file://…/CalendarTimeWheel.qml create-start-dark.png 1280 800 dark
 Item {
     id: test
     readonly property string name: String(Qt.application.arguments[2]).replace(/^.*\//, "")
