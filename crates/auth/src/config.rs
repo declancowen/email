@@ -288,7 +288,7 @@ impl fmt::Debug for OAuthClient {
 fn not_set_up() -> Error {
     let vars: Vec<&str> = PROFILES.iter().map(|p| p.client_id_var).collect();
     Error::Invalid(format!(
-        "Sign-in is not set up: set {} to the Hyperbox OAuth client",
+        "Sign-in is not set up: set {} to the Email OAuth client",
         vars.join(" or ")
     ))
 }
@@ -398,7 +398,7 @@ mod tests {
         }
     }
 
-    const FILE: &str = "# The Hyperbox Desktop client\n\
+    const FILE: &str = "# The Email Desktop client\n\
         HYPERBOX_GOOGLE_CLIENT_ID=fake-id.apps.example.com\n\
         export HYPERBOX_GOOGLE_CLIENT_SECRET=\"fake-secret\"\n";
 

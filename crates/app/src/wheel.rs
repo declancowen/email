@@ -8,7 +8,10 @@
 #[cxx_qt::bridge]
 pub mod ffi {
     unsafe extern "C++" {
+        include!("cxx-qt-lib/qvariant.h");
+        type QVariant = cxx_qt_lib::QVariant;
         include!("wheel.h");
+        fn hyperbox_app_focus_test_window(target: &QVariant) -> bool;
         /// Installs the wheel log when HYPERBOX_DEBUG_WHEEL is set. Call after the QGuiApplication
         /// exists.
         fn hyperbox_app_install_wheel_debug();
@@ -35,6 +38,12 @@ pub mod ffi {
         #[qml_element]
         #[qml_singleton]
         type WheelInput = super::WheelInputRust;
+
+        /// Tests only: establish Qt window focus before sending keyboard input. Does not activate
+        /// the desktop application. The normal Shortcut context matching still runs.
+        #[qinvokable]
+        #[cxx_name = "focusWindow"]
+        fn focus_window(self: &WheelInput, target: &QVariant) -> bool;
 
         /// Tests only: press and release a mouse button inside the offscreen window.
         #[qinvokable]
@@ -111,6 +120,10 @@ const CONTROL: i32 = 0x0400_0000;
 pub struct WheelInputRust;
 
 impl ffi::WheelInput {
+    fn focus_window(&self, target: &ffi::QVariant) -> bool {
+        ffi::hyperbox_app_focus_test_window(target)
+    }
+
     fn click(&self, x: f64, y: f64, button: i32) -> bool {
         ffi::hyperbox_app_click_pointer(x, y, button)
     }

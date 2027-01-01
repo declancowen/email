@@ -151,7 +151,7 @@ Item {
             { what: "Tomorrow morning schedules the reply", until: () => !compose.replying && test.scheduled.length === 1,
               then: () => {
                   check(test.scheduled[0].sendAt === test.tomorrowAt(8, 0), "it leaves tomorrow at 08:00")
-                  check(toast.visible && toast.message === "Hyperbox sends it tomorrow at 08:00 when it is open", "the toast says when, got " + toast.message)
+                  check(toast.visible && toast.message === "Email sends it tomorrow at 08:00 when it is open", "the toast says when, got " + toast.message)
                   check(!toast.countdown && toast.action === "Undo", "no countdown; Undo")
                   check(shell.threads.threadCount === 16, "a plain send later does not archive")
               } },
@@ -172,8 +172,8 @@ Item {
                   check(row.time === Format.sendTime(test.tomorrowAt(8, 0), true), "the time column says when, got " + row.time)
                   check(shell.listPane.title === "Scheduled" && shell.listPane.footerEnd === "1 scheduled", "title and footer, got " + shell.listPane.title + " / " + shell.listPane.footerEnd)
                   const banner = test.named(shell.outboxReader, "scheduledBanner")
-                  check(banner && banner.visible && banner.text.startsWith("Hyperbox sends this message tomorrow at 08:00 when it is open."),
-                        "the banner says when, and that Hyperbox must be open; got " + banner?.text)
+                  check(banner && banner.visible && banner.text.startsWith("Email sends this message tomorrow at 08:00 when it is open."),
+                        "the banner says when, and that Email must be open; got " + banner?.text)
                   for (const name of ["Send now", "Change time", "Edit"])
                       check(test.control(shell.outboxReader, name) !== null, name + " is in the toolbar")
                   test.click(test.control(shell.outboxReader, "Change time"))

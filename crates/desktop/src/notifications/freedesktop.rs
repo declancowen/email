@@ -99,7 +99,7 @@ impl Notifier for Freedesktop {
                 .buttons
                 .iter()
                 .flat_map(|(action, label)| [*action, *label]);
-            ["default", "Open Hyperbox"]
+            ["default", "Open Email"]
                 .into_iter()
                 .chain(buttons)
                 .collect()
@@ -143,7 +143,7 @@ impl Notifier for Freedesktop {
                 Some(SERVICE),
                 "Notify",
                 &(
-                    "Hyperbox",
+                    "Email",
                     replaces_id,
                     ICON_NAME,
                     notice.summary.replace(['\0', '\n', '\r'], " "),

@@ -205,7 +205,7 @@ Item {
               then: () => test.key_(Qt.Key_Return, Qt.ControlModifier) },
             // The quit question opens during a fold.
             { what: "a fold under the quit question", until: () => test.stage.carried?.went === true, layout: false, then: () => {
-                test.check(!compose.mayQuit(), "the send waits: Hyperbox asks")
+                test.check(!compose.mayQuit(), "the send waits: Email asks")
                 test.check(test.stage.carried === null, "the question ends the fold at once")
             } },
             { what: "the question ends the fold", until: () => compose.quitDialog.opened && test.stage.idle, then: () => {

@@ -1,4 +1,4 @@
-# Hyperbox installer for Windows: irm https://hyperbox.email/install.ps1 | iex
+# Hyperbox installer for Windows: irm https://github.com/declancowen/email/releases/latest/download/install.ps1 | iex
 #
 # It takes the release's Setup.exe for this PC's processor (x64, or ARM64: a beta), checks it
 # against the release's SHA256SUMS, and runs it with no dialogs. Setup.exe installs Hyperbox for
@@ -11,7 +11,7 @@
 #   $env:HYPERBOX_VERSION = 'X.Y.Z'    install this release, not the latest
 #   $env:HYPERBOX_UNINSTALL = '1'      remove Hyperbox; the mail, settings and secrets stay
 #   $env:HYPERBOX_FORCE = '1'          install also when the same or a newer version is installed
-#   $env:HYPERBOX_RELEASE_BASE_URL     a mirror of https://github.com/daedlock/hyperbox/releases,
+#   $env:HYPERBOX_RELEASE_BASE_URL     a mirror of https://github.com/declancowen/email/releases,
 #                                      with the same layout: latest/download/<file>,
 #                                      download/vX.Y.Z/<file>
 #   $env:NO_COLOR = '1'                no colors and no animation
@@ -27,7 +27,7 @@ param(
     [switch]$Force = ($env:HYPERBOX_FORCE -eq '1')
 )
 
-$Repo = 'daedlock/hyperbox'
+$Repo = 'declancowen/email'
 # Setup.exe's install: its folder and its entry in Settings > Apps (Velopack, packaging/windows).
 $InstallDir = Join-Path $env:LOCALAPPDATA 'Hyperbox'
 $UninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Hyperbox'
@@ -461,7 +461,7 @@ function Install-Steps {
     $script:Http = New-Object Net.Http.HttpClient
 
     if ($env:OS -ne 'Windows_NT') {
-        Fail 'This installer is for Windows.' 'On Linux and macOS: curl -fsSL https://hyperbox.email/install.sh | sh'
+        Fail 'This installer is for Windows.' 'On Linux and macOS: curl -fsSL https://github.com/declancowen/email/releases/latest/download/install.sh | sh'
     }
 
     if ($Uninstall) {

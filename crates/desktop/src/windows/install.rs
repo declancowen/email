@@ -51,15 +51,15 @@ pub fn register(exe: &Path) -> Result<(), String> {
     let icon = format!("\"{}\",0", exe.display());
     // The app identity: toasts show this name and icon (`notifications::windows`).
     let identity = format!(r"{CLASSES}\AppUserModelId\{APP_ID}");
-    set_string(hkcu, &identity, "DisplayName", FOLDER)?;
+    set_string(hkcu, &identity, "DisplayName", "Email")?;
     set_string(hkcu, &identity, "IconUri", &icon_png.display().to_string())?;
     // The `mailto:` handler.
     let class = format!(r"{CLASSES}\{}", mailto_class());
-    set_string(hkcu, &class, "", &format!("{FOLDER} mail link"))?;
+    set_string(hkcu, &class, "", "Email mail link")?;
     set_string(hkcu, &format!(r"{class}\DefaultIcon"), "", &icon)?;
     set_string(hkcu, &format!(r"{class}\shell\open\command"), "", &command)?;
     let capabilities = capabilities();
-    set_string(hkcu, &capabilities, "ApplicationName", FOLDER)?;
+    set_string(hkcu, &capabilities, "ApplicationName", "Email")?;
     set_string(
         hkcu,
         &capabilities,

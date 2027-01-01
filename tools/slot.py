@@ -122,7 +122,7 @@ def warm(repo, busy):
         match_qt(p, p / "target")
         # `check` compiles every dependency again in its own form (about 7 min cold), so warm both.
         env = {**os.environ, "CARGO_BUILD_JOBS": "2"}
-        for args in (["build", "--bin", "hyperbox", "--bin", "hyperbox-capture"], ["check", "--tests"]):
+        for args in (["build", "--bin", "hyperbox", "--bin", "email-capture"], ["check", "--tests"]):
             code = subprocess.run(["nice", "-n", "19", "cargo", *args, "-p", "hyperbox"], cwd=p, env=env).returncode
             print(f"{p.name}: warm {args[0]} {'done' if code == 0 else 'failed'}")
     # The PR review worktree (tools/pr.py) too, so the next PR that changes only QML needs no build.

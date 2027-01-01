@@ -1,12 +1,13 @@
-// Driver for hyperbox-capture: renders one item offscreen, saves it as a PNG, then quits.
+// Driver for email-capture: renders one item offscreen, saves it as a PNG, then quits.
 // Arguments: <source-url> <out.png> <width> <height> [theme]
 import QtQuick
 import Hyperbox.Ui
 
 Window {
     id: root
+    title: "Email Capture"
 
-    // A flag (`--background`, `-qmljsdebugger=…`) is the app's (hyperbox-capture.rs).
+    // A flag (`--background`, `-qmljsdebugger=…`) is the app's (email-capture.rs).
     readonly property var args: Qt.application.arguments.filter(a => !a.startsWith("-"))
     property bool saved: false
 
@@ -20,7 +21,7 @@ Window {
     color: "transparent"
 
     function fail(message) {
-        console.error("hyperbox-capture: " + message)
+        console.error("email-capture: " + message)
         Qt.exit(2)
     }
 
@@ -56,7 +57,7 @@ Window {
                 waited += interval
                 restart()
             } else if (target.item && target.item.busy === true) {
-                console.warn("hyperbox-capture: the driver was still busy at its time limit: ended without a grab")
+                console.warn("email-capture: the driver was still busy at its time limit: ended without a grab")
                 root.finish()
             } else {
                 root.grab()

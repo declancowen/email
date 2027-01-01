@@ -74,7 +74,7 @@ Item {
             { what: "Gmail opens the app password page, not the Google sign-in", until: () => flow.settled && flow.step === "gmailPassword" && flow.addressField.input.activeFocus,
               then: () => {
                   check(flow.sceneTitle.text === "Sign in with an app password", "the title, got " + flow.sceneTitle.text)
-                  check(flow.signInOffBanner.visible && flow.signInOffBanner.text.includes("review of Hyperbox"), "the notice")
+                  check(flow.signInOffBanner.visible && flow.signInOffBanner.text.includes("review of Email"), "the notice")
                   check(flow.quietLinks.visible && test.linkKeys() === "ownapp", "only the own app link, got " + test.linkKeys())
                   check(flow.backButton.text === "Back", "Back")
                   click(flow.quietLinks.link("ownapp"))

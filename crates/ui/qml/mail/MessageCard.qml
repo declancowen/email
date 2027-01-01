@@ -6,8 +6,8 @@ import Hyperbox.Ui
 
 // One message of a thread. Collapsed: sender, one line, time; click to expand. Open: the header
 // with sender, recipients, time, Reply and More, then the body: a `bodyComponent` (the app's mail
-// page, plain text and HTML alike: docs/adr/0015). `reply`: the reply box (or its draft line) joined to the bottom
-// of the card, under a 1px line (InlineReply README).
+// page, plain text and HTML alike: docs/adr/0015). `reply`: the reply box (or its draft line) in its own
+// bubble under the card, `replyGap` below it (the cowen thread: a reply is never part of the message).
 T.Control {
     id: root
 
@@ -17,6 +17,10 @@ T.Control {
     property string email: qsTr("to you")
     property string time
     property string exactTime
+    // Compact messages close to one row; Comfortable keeps the sender and snippet on two lines.
+    // The host supplies the person's density, independently of the window's width class.
+    property string density: "comfortable"
+    readonly property bool compactDensity: density === "compact"
     // ---- Send status: your own message on its way (SendStatus in the time slot) ----
     // "" shows the time as every card does; sending | retrying | queued | failed | sent | time show
     // SendStatus in its place. It is made the first time a card has one and kept, so a thread of
@@ -81,6 +85,7 @@ T.Control {
     // downloading | offline | failed | busy | deleted. The card shows the snippet and a line
     // about the body in place of `bodyComponent`.
     property string bodyState: ""
+    property string forwardBlocked: ""
     // downloading: the size after the slow line ("1.2 MB of 4.0 MB", no-break spaces); empty
     // when it is not known.
     property string bodyProgress: ""
@@ -129,6 +134,7 @@ T.Control {
     signal collapseClicked()
     signal replyClicked()
     signal replyAllClicked()
+    signal forwardClicked()
     signal editDraftClicked()
     signal discardDraftClicked()
     signal moreClicked(Item anchor)
@@ -169,6 +175,10 @@ T.Control {
     // a new measured height while it is opening, for example when an HTML page loads.
     readonly property int inset: 18
     readonly property int headerInset: 12
+    // Keep the expanded header mounted through the handover. Its compact summary is 48 px high
+    // (24 px of header and two insets); the same progress eases back to the full header's height.
+    readonly property real headerTrim: compactDensity ? Math.max(0, header.implicitHeight - 24) * (1 - headerOpenness) : 0
+    readonly property real headerHeight: header.implicitHeight - headerTrim
     readonly property int bodyGap: 14
     readonly property int bodyBottom: html && attachments.length === 0 && !hasReply ? 0 : 18
     property bool ready: false
@@ -219,7 +229,7 @@ T.Control {
     function visibleSpaceCap() {
         if (!viewport || viewport.height <= 0) return Number.POSITIVE_INFINITY
         const topInViewport = mapToItem(viewport, 0, 0).y
-        const headerHeight = headerInset + header.implicitHeight
+        const headerHeight = headerInset + root.headerHeight
         // Let the card's bottom edge travel 36 px past the viewport bottom before attaching any
         // off-screen remainder so the full animation curve plays in view.
         const remaining = viewport.height - (topInViewport + headerHeight) + 36
@@ -419,12 +429,13 @@ T.Control {
     readonly property bool showActive: collapsed && (compactHit.pressed || forceState === "active")
     padding: 0
     implicitWidth: implicitContentWidth
-    implicitHeight: Math.round(headerInset + header.implicitHeight + spaceBelowHeader + replySpace)
+    implicitHeight: Math.round(headerInset + headerHeight + spaceBelowHeader + replySpace)
 
-    // .hb-msg__reply: 18px under the body, a 1px line, then the box to the card's bottom edge.
-    readonly property real replyTarget: hasReply ? 1 + replyColumn.implicitHeight : 0
+    // The reply's bubble: `replyGap` under the card (the reader's gap between cards), then the box.
+    readonly property int replyGap: Theme.messageCardGap
+    readonly property real replyTarget: hasReply ? replyGap + replyColumn.implicitHeight : 0
     // The height when the running motions end, for a reader that scrolls in the same motion.
-    readonly property real finalHeight: Math.round(headerInset + header.implicitHeight + naturalSpace + replyTarget)
+    readonly property real finalHeight: Math.round(headerInset + (compactDensity && collapsed ? 24 : header.implicitHeight) + naturalSpace + replyTarget)
     property real replySpace: 0
     property real replyOpacity: 0
     readonly property bool replyInstant: Theme.motionScale === 0 || instantMotion
@@ -610,6 +621,10 @@ T.Control {
         Rings {
             rings: [{ width: 1, color: Theme.accentSolid }]
             radius: Theme.radiusLg
+            anchors.fill: undefined
+            x: 0; width: parent.width
+            y: parent.height - root.replySpace + root.replyGap
+            height: Math.max(0, root.replySpace - root.replyGap)
             opacity: root.replyFocus ? 1 : 0
             visible: opacity > 0 && !root.replyRingOut
             Behavior on opacity {
@@ -646,8 +661,10 @@ T.Control {
                 Component.onCompleted: start()
             }
         }
+        // The message's bubble, and under it the reply's own (`replyGap` apart).
         Surface {
-            anchors.fill: parent
+            anchors { top: parent.top; left: parent.left; right: parent.right }
+            height: parent.height - root.replySpace
             visible: !root.surfaceMoving
             level: root.draft ? null : Theme.shadow.card
             radius: Theme.radiusLg
@@ -661,10 +678,21 @@ T.Control {
                 }
             }
         }
+        Surface {
+            x: 0; width: parent.width
+            y: parent.height - root.replySpace + root.replyGap
+            height: Math.max(0, root.replySpace - root.replyGap)
+            visible: !root.surfaceMoving && height > 0
+            opacity: root.replyOpacity
+            level: Theme.shadow.card
+            radius: Theme.radiusLg
+            color: Theme.surfaceCard
+        }
         // A draft is not in the conversation yet: no shadow, a 1px line-strong ring inside.
         Rectangle {
             visible: root.draft
-            anchors.fill: parent
+            anchors { top: parent.top; left: parent.left; right: parent.right }
+            height: parent.height - root.replySpace
             radius: Theme.radiusLg
             color: "transparent"
             border.width: 1
@@ -697,19 +725,27 @@ T.Control {
             id: header
             anchors {
                 left: parent.left; right: parent.right; top: parent.top
-                leftMargin: root.inset; rightMargin: root.inset; topMargin: root.headerInset
+                leftMargin: root.inset; rightMargin: root.inset; topMargin: root.headerInset - root.headerTrim / 2
             }
             spacing: 10
-            Avatar {
-                photoSource: root.photoSource
-                name: root.from
-                size: 32
+            Item {
+                visible: !root.compactDensity
+                implicitWidth: 32
+                implicitHeight: 32
+                Avatar {
+                    objectName: "messageAvatar"
+                    anchors.fill: parent
+                    photoSource: root.photoSource
+                    name: root.from
+                    size: 32
+                }
             }
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: false
                 Layout.minimumWidth: 0
                 spacing: 1
+                opacity: root.compactDensity ? Motion.incoming(root.headerOpenness, root.handOver) : 1
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
@@ -786,6 +822,7 @@ T.Control {
             // Reply and More reveal into the space after the sender. The timestamp and
             // disclosure keep the same position at the trailing edge throughout.
             RowLayout {
+                id: timeSlot
                 spacing: 0
                 Item {
                     id: actionSlot
@@ -823,21 +860,11 @@ T.Control {
                             text: qsTr("Discard draft")
                             onClicked: root.discardDraftClicked()
                         }
-                        IconButton {
-                            id: replyButton
-                            objectName: "messageReplyButton"
-                            visible: !root.readOnly && !root.draft
-                            active: root.replying
-                            size: "sm"
-                            onCard: true
-                            icon.name: "reply"
-                            text: qsTr("Reply")
-                            kbd: Keymap.hint(root.replyAllFirst && root.canReplyAll ? "mail.replyAll" : "mail.reply")
-                            onClicked: root.replyClicked()
-                        }
+                        // The cowen order: Reply all, Reply, Forward, then More.
                         IconButton {
                             visible: !root.readOnly && !root.draft && root.canReplyAll
                             size: "sm"
+                            iconSize: 18
                             onCard: true
                             icon.name: "reply-all"
                             text: qsTr("Reply all")
@@ -845,8 +872,35 @@ T.Control {
                             onClicked: root.replyAllClicked()
                         }
                         IconButton {
+                            id: replyButton
+                            objectName: "messageReplyButton"
+                            visible: !root.readOnly && !root.draft
+                            active: root.replying
+                            size: "sm"
+                            iconSize: 18
+                            onCard: true
+                            icon.name: "reply"
+                            text: qsTr("Reply")
+                            kbd: Keymap.hint(root.replyAllFirst && root.canReplyAll ? "mail.replyAll" : "mail.reply")
+                            onClicked: root.replyClicked()
+                        }
+                        IconButton {
+                            objectName: "messageForwardButton"
+                            enabled: root.forwardBlocked === ""
+                            tooltip: root.forwardBlocked
                             visible: !root.readOnly && !root.draft
                             size: "sm"
+                            iconSize: 18
+                            onCard: true
+                            icon.name: "forward"
+                            text: qsTr("Forward")
+                            kbd: Keymap.hint("mail.forward")
+                            onClicked: root.forwardClicked()
+                        }
+                        IconButton {
+                            visible: !root.readOnly && !root.draft
+                            size: "sm"
+                            iconSize: 18
                             onCard: true
                             icon.name: "more"
                             text: qsTr("More actions")
@@ -906,11 +960,57 @@ T.Control {
             }
         }
 
+        // Compact uses dedicated sender and preview columns. The date and disclosure above stay
+        // in their trailing slots, including while the summary hands over to the expanded header.
+        RowLayout {
+            objectName: "compactMessageSummary"
+            x: header.x
+            y: header.y + (header.height - height) / 2
+            width: Math.max(0, timeSlot.x - header.spacing)
+            height: implicitHeight
+            spacing: 10
+            opacity: root.compactDensity ? Motion.outgoing(root.headerOpenness, root.handOver) : 0
+            visible: opacity > 0
+            enabled: false
+            Accessible.ignored: true
+            RowLayout {
+                Layout.preferredWidth: Math.min(180, Math.round(root.width * 0.23))
+                Layout.maximumWidth: Layout.preferredWidth
+                Layout.minimumWidth: Layout.preferredWidth
+                spacing: 8
+                Label {
+                    objectName: "compactMessageSender"
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    style: Theme.text.row
+                    font.weight: 600
+                    color: Theme.fg
+                    text: root.from
+                    elide: Text.ElideRight
+                }
+                Badge {
+                    visible: root.draft
+                    tone: "accent"
+                    icon: "pencil"
+                    text: qsTr("Draft")
+                }
+            }
+            Label {
+                objectName: "compactMessagePreview"
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                style: Theme.text.row
+                color: Theme.fgMuted
+                text: root.snippet || root.email
+                elide: Text.ElideRight
+            }
+        }
+
         Loader {
             id: bodyLoader
             objectName: "messageBodyLoader"
             anchors {
-                top: header.bottom; topMargin: root.bodyGap
+                top: header.bottom; topMargin: root.bodyGap - root.headerTrim / 2
                 left: parent.left; right: parent.right
             }
             // A closed card with `keepBody` keeps its body: open again, it has its page, its
@@ -931,13 +1031,14 @@ T.Control {
         ColumnLayout {
             id: replyColumn
             anchors {
-                top: bodyLoader.bottom; topMargin: 18
+                top: bodyLoader.bottom; topMargin: 18 + root.replyGap
                 left: parent.left; right: parent.right
             }
             visible: root.hasReply || replyClose.running
             opacity: root.replyOpacity
             spacing: 0
-            Separator {}
+            // The slot's first child: a box that went to another card leaves only this one.
+            Item {}
         }
     }
 
@@ -1076,7 +1177,7 @@ T.Control {
             readonly property var line: ({
                 offline: ["wifi-off", qsTr("This message is not on this computer yet. Connect to the internet to read it."), ""],
                 failed: ["alert", qsTr("This message did not download."), qsTr("Try again")],
-                busy: ["clock", qsTr("%1 asked Hyperbox to wait. The message downloads at %2.").arg(root.bodyProvider)
+                busy: ["clock", qsTr("%1 asked Email to wait. The message downloads at %2.").arg(root.bodyProvider)
                     .arg(new Date(root.bodyRetryAt).toLocaleTimeString(Format.locale, Locale.ShortFormat)), ""],
                 deleted: ["trash", qsTr("This message was deleted on the server."), ""]
             })[root.bodyState] ?? null

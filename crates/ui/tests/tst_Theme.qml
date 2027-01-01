@@ -32,6 +32,6 @@ Item {
         // QFont keeps letter spacing in 1/16 px steps: -0.2 px is stored as -0.1875.
         check(Math.abs(Theme.text.title.font.letterSpacing + 0.2) <= 1 / 16, "title letter spacing is -0.01em = -0.2px")
         check(Theme.easing.standard.length === 6 && Theme.easing.standard[4] === 1, "bezier curves end with 1, 1")
-        check(Theme.radiusLg === 12 && Theme.space4 === 16 && Theme.rowCompact === 34, "static sizes")
+        check(Theme.radiusLg === 12 && Theme.space4 === 16 && Theme.rowCompact === 40, "static sizes")
     }
 }

@@ -329,7 +329,7 @@ pub fn after_quit() {
         .stderr(std::process::Stdio::null())
         .spawn();
     if let Err(e) = spawned {
-        log::error!("cannot start Hyperbox again: {e}");
+        log::error!("cannot start Email again: {e}");
     }
 }
 

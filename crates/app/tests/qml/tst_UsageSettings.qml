@@ -31,7 +31,7 @@ Item {
                   for (const key of ["internalDomains", "undoSend", "snippets", "spelling"]) compose.setValue(key, undefined)
                   test.first = usage.read()
                   const s = test.first
-                  check(s.density === "compact" && s.layout === "classic" && s.mode === "system", "the look's defaults")
+                  check(s.density === "compact" && s.layout === "islands" && s.mode === "system", "the look's defaults")
                   check(s.undo_send === Theme.timing.durationUndoSend / 1000 && s.default_reply === "reply" && s.plain_text === false, "compose's defaults")
                   check(s.remote_images === false && s.check_updates === true && s.prepared_pages === 2, "the other defaults")
                   check(s.ai === false && s.ai_backend === "auto", "AI is off by default, got " + s.ai + " " + s.ai_backend)
@@ -47,6 +47,7 @@ Item {
                   compose.setValue("spelling", "de")
                   appearance.setValue("theme", "custom:3f2a")
                   appearance.setValue("density", "comfortable")
+                  appearance.setValue("layout", "classic")
                   privacy.setValue("blockRemoteImages", false)
                   ai.setValue("model", "claude-opus-5-5")
               } },
@@ -63,11 +64,17 @@ Item {
                   check(s.spelling === "chosen", "a chosen language, never its code, got " + s.spelling)
                   check(s.theme === "custom", "the theme's kind, never its id, got " + s.theme)
                   check(s.density === "comfortable" && s.remote_images === true, "the look and privacy changes")
+                  check(s.layout === "islands", "legacy Classic is reported as standard Islands")
                   for (const key of ["internalDomains", "undoSend", "defaultReply", "snippets", "spelling"]) compose.setValue(key, undefined)
                   appearance.setValue("theme", undefined)
                   appearance.setValue("density", undefined)
                   privacy.setValue("blockRemoteImages", undefined)
                   ai.setValue("model", undefined)
+                  appearance.setValue("layout", "inverted")
+              } },
+            { what: "inversion stays a separate theme choice", then: () => {
+                  check(usage.read().layout === "inverted", "the saved inversion is preserved")
+                  appearance.setValue("layout", undefined)
               } }
         ]
     }

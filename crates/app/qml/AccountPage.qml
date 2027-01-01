@@ -255,7 +255,7 @@ SettingsPage {
         SettingCard {
             SettingRow {
                 title: qsTr("Name")
-                description: qsTr("Hyperbox shows it with the account’s color and icon.")
+                description: qsTr("Email shows it with the account’s color and icon.")
                 TextField {
                     id: nameField
                     Layout.preferredWidth: Theme.px(240)
@@ -357,13 +357,13 @@ SettingsPage {
                 title: qsTr("Password")
                 status: root.signInExpired ? "danger" : ""
                 description: root.signInExpired ? qsTr("The server did not accept the saved password.")
-                    : qsTr("Hyperbox keeps it in your system keyring.")
+                    : qsTr("Email keeps it in your system keyring.")
             }
             // Proton Mail Bridge. "Change Bridge password" comes with its flow.
             SettingRow {
                 visible: root.proton && root.fix === ""
                 title: qsTr("Proton Mail Bridge")
-                description: qsTr("Hyperbox keeps the Bridge password in your system keyring. Bridge must run on this computer.")
+                description: qsTr("Email keeps the Bridge password in your system keyring. Bridge must run on this computer.")
             }
 
             // Gmail.
@@ -415,9 +415,9 @@ SettingsPage {
                 visible: root.fix === "bridgeCert"
                 title: qsTr("Bridge certificate")
                 status: "warning"
-                description: root.bridgeFailed ? qsTr("Hyperbox now trusts the new certificate, but Bridge is not running.")
+                description: root.bridgeFailed ? qsTr("Email now trusts the new certificate, but Bridge is not running.")
                     : root.declined ? qsTr("You did not trust the new certificate, so %1 stays paused. Trust it here when you know that Bridge made it.").arg(root.account.name)
-                    : qsTr("Bridge has a new certificate, so Hyperbox stopped. This is normal after you reinstall or reset Bridge. If you did neither, do not trust it.")
+                    : qsTr("Bridge has a new certificate, so Email stopped. This is normal after you reinstall or reset Bridge. If you did neither, do not trust it.")
 
                 HelpCard {
                     id: bridgeCard
@@ -433,7 +433,7 @@ SettingsPage {
                     icon: root.bridgeFailed ? "alert" : ""
                     tone: root.bridgeFailed ? "danger" : ""
                     title: root.bridgeFailed ? qsTr("Bridge did not answer") : ""
-                    subtitle: root.bridgeFailed ? qsTr("Hyperbox saved the new certificate.") : ""
+                    subtitle: root.bridgeFailed ? qsTr("Email saved the new certificate.") : ""
                     text: root.bridgeFailed ? qsTr("Start Bridge on this computer, then click Try again.") : ""
                     facts: root.bridgeFailed ? [] : [
                         was ? { label: qsTr("Was"), value: when(was), old: true } : null,
@@ -449,7 +449,7 @@ SettingsPage {
                         if (root.bridgeFailed) return [{ label: qsTr("Try again"), icon: "", primary: true, loadingLabel: qsTr("Checking…") }].concat(open)
                         // Trust waits until the card shows the certificate it trusts.
                         const trust = { label: qsTr("Trust the new certificate"), icon: "", primary: !root.declined, loadingLabel: qsTr("Connecting to Bridge…"),
-                                        disabled: now === null, tooltip: now === null ? qsTr("Hyperbox has not read the new certificate yet.") : "" }
+                                        disabled: now === null, tooltip: now === null ? qsTr("Email has not read the new certificate yet.") : "" }
                         return [trust].concat(open, root.declined ? [] : [{ label: qsTr("Do not trust"), icon: "", ghost: true }])
                     }
                     busyAction: root.checking ? 0 : -1
@@ -477,13 +477,13 @@ SettingsPage {
                 status: "danger"
                 description: root.fix === "outlookImap"
                     ? (root.signInWaiting ? qsTr("Microsoft’s sign-in page is open in your browser. Sign in there, then come back here.")
-                        : qsTr("%1 signed you in but did not let Hyperbox read mail. The usual cause: IMAP is off in Outlook settings.").arg(root.providerName))
+                        : qsTr("%1 signed you in but did not let Email read mail. The usual cause: IMAP is off in Outlook settings.").arg(root.providerName))
                     : root.fix === "fastmailPlan"
                     ? (root.account.calendar ? qsTr("Fastmail did not accept the app password. Mail, sending and calendar are paused.")
                         : qsTr("Fastmail did not accept the app password. Mail and sending are paused."))
                     : root.account.calendar && !root.blocked.calendar
-                    ? qsTr("Hyperbox needs a new approval to read mail. The calendar still syncs.")
-                    : qsTr("Hyperbox needs a new approval to read mail.")
+                    ? qsTr("Email needs a new approval to read mail. The calendar still syncs.")
+                    : qsTr("Email needs a new approval to read mail.")
 
                 HelpCard {
                     id: fixCard
@@ -496,7 +496,7 @@ SettingsPage {
                     tone: refused && root.fix !== "fastmailPlan" ? "danger" : ""
                     title: root.fix === "outlookImap" ? (refused ? qsTr("IMAP is still off") : qsTr("Turn on IMAP in Outlook settings"))
                         : root.fix === "fastmailPlan" ? qsTr("Your plan may not allow mail apps")
-                        : refused ? qsTr("Not approved yet") : qsTr("Approve Hyperbox again")
+                        : refused ? qsTr("Not approved yet") : qsTr("Approve Email again")
                     subtitle: !refused ? ""
                         : root.fix === "outlookImap" ? qsTr("Outlook can take a few minutes to turn it on. Wait, then sign in again.")
                         : root.fix === "adminConsent" ? qsTr("Checked at %1.").arg(root.checkedAt) : ""
@@ -505,8 +505,8 @@ SettingsPage {
                     text: root.fix === "fastmailPlan"
                         ? qsTr("Fastmail Basic does not allow mail apps. If your plan is Basic, change to Standard or Professional. If not, make a new app password.")
                         : root.fix === "adminConsent"
-                        ? (refused ? qsTr("Sign in again and approve Hyperbox, or ask your admin to open the link. Then click Try again.")
-                            : qsTr("Sign in again and approve Hyperbox. If your organization lets only an admin approve apps, send this link to your IT admin, then click Try again."))
+                        ? (refused ? qsTr("Sign in again and approve Email, or ask your admin to open the link. Then click Try again.")
+                            : qsTr("Sign in again and approve Email. If your organization lets only an admin approve apps, send this link to your IT admin, then click Try again."))
                         : ""
                     steps: root.fix !== "outlookImap" ? [] : [
                         [qsTr("In Outlook on the web, open "), { path: qsTr("Settings › Mail › Forwarding and IMAP") }, "."],
@@ -552,7 +552,7 @@ SettingsPage {
                         Layout.fillWidth: true
                         label: qsTr("Approval link for your admin")
                         value: Object.values(root.blocked).map(b => b.help).find(h => h) ?? ""
-                        hint: qsTr("Hyperbox asks to read and send your mail and to read and change your calendars. Nothing else.")
+                        hint: qsTr("Email asks to read and send your mail and to read and change your calendars. Nothing else.")
                     }
                     // FixFastmailPlan: a new app password, in the card (owner, 2026-11-19: no dialog).
                     TextField {
@@ -564,7 +564,7 @@ SettingsPage {
                         readOnly: root.checking
                         hint: qsTr("Paste a new app password from Fastmail, with access to Mail, Contacts & Calendars.")
                         error: root.fixStep === "refused" ? qsTr("Fastmail did not accept it. Check your plan, or make a new app password.")
-                            : root.fixStep === "offline" ? qsTr("Hyperbox could not reach Fastmail. Check your connection, then try again.")
+                            : root.fixStep === "offline" ? qsTr("Email could not reach Fastmail. Check your connection, then try again.")
                             : root.fixStep === "failed" ? qsTr("Fastmail could not sync. Try again later.") : ""
                         onTextChanged: if (root.fixStep !== "checking" && root.fixStep !== "password" && fixCard.passwordOpen) root.fixStep = "password"
                         Connections {
@@ -605,7 +605,7 @@ SettingsPage {
                             : root.bridgeFailed ? qsTr("paused: Bridge is not running")
                             : root.fix === "bridgeCert" && root.declined ? qsTr("paused: certificate not trusted")
                             : root.fix === "bridgeCert" ? qsTr("paused: Bridge certificate changed")
-                            : qsTr("paused until Hyperbox is approved")
+                            : qsTr("paused until Email is approved")
                         if (root.proton) {
                             const bridge = (host, port) => qsTr("Bridge · %1:%2").arg(host).arg(port)
                             const off = root.fix === "bridgeCert"

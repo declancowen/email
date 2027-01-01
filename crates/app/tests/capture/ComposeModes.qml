@@ -5,7 +5,7 @@ import Hyperbox.Ui
 import "../../../ui/tests/support"
 
 // The reply mode switch, the selection quote and snippets in the demo mail, one state per run:
-//   hyperbox-capture file://$PWD/crates/app/tests/capture/ComposeModes.qml <dir>/<state>-dark-1280x900.png 1280 900
+//   email-capture file://$PWD/crates/app/tests/capture/ComposeModes.qml <dir>/<state>-dark-1280x900.png 1280 900
 // state: modes (a reply in its own window: the mode switch in place of the title) | selection (a
 // reply that quotes only the selected words) | snippets (a new message with the snippet list
 // open under ";")

@@ -71,7 +71,7 @@ Item {
     }
     Component {
         id: bannerNote
-        Banner { tone: "danger"; text: "Gmail could not deliver to sara@example.com. Hyperbox kept the message in the Outbox." }
+        Banner { tone: "danger"; text: "Gmail could not deliver to sara@example.com. Email kept the message in the Outbox." }
     }
 
     ReaderPane {

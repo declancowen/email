@@ -2,7 +2,7 @@
 # A smoke check of the DMG on the Mac that built it: the bundle's signature holds, every library
 # it loads is inside the bundle (nothing from Homebrew or the Qt install), the updater is in
 # place, and the app starts and stays up (the demo).
-#   packaging/macos/smoke.sh dist/macos/Hyperbox-0.1.20-macos-arm64.dmg
+#   packaging/macos/smoke.sh dist/macos/Email-0.0.1-macos-arm64.dmg
 set -euo pipefail
 dmg=$1
 
@@ -21,8 +21,8 @@ fi
 mount=$(mktemp -d)
 hdiutil attach -nobrowse -readonly -quiet -mountpoint "$mount" "$dmg"
 trap 'hdiutil detach -quiet "$mount" || true' EXIT
-app="$mount/Hyperbox.app"
-[ -d "$app" ] || { echo "no Hyperbox.app in $dmg"; exit 1; }
+app="$mount/Email.app"
+[ -d "$app" ] || { echo "no Email.app in $dmg"; exit 1; }
 
 codesign --verify --deep --strict "$app"
 # A self-signed certificate is not trusted, so codesign prints no Authority line for it: the
@@ -48,9 +48,9 @@ echo "libraries: all inside the bundle"
 # The app on a copy (the image is read-only), on the real platform (the bundle has no offscreen
 # plugin; a Mac runner has a window server): it must stay up for 8 s.
 work=$(mktemp -d)
-ditto "$app" "$work/Hyperbox.app"
+ditto "$app" "$work/Email.app"
 export HYPERBOX_HOME="$work/home" TMPDIR="$work"
-"$work/Hyperbox.app/Contents/MacOS/hyperbox" --demo >"$work/log" 2>&1 &
+"$work/Email.app/Contents/MacOS/hyperbox" --demo >"$work/log" 2>&1 &
 pid=$!
 sleep 8
 if ! kill -0 "$pid" 2>/dev/null; then

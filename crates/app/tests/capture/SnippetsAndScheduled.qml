@@ -6,7 +6,7 @@ import "../../../ui/tests/support"
 
 // Settings › Compose › Snippets and the Scheduled reader of a reply that cancels if someone
 // replies, one state per run:
-//   hyperbox-capture file://$PWD/crates/app/tests/capture/SnippetsAndScheduled.qml <dir>/<state>-dark-900x760.png 900 760
+//   email-capture file://$PWD/crates/app/tests/capture/SnippetsAndScheduled.qml <dir>/<state>-dark-900x760.png 900 760
 // state: list (the snippets group) | editor (a snippet's editor open) | scheduled (the reader's
 // banner with the cancel line)
 Rectangle {

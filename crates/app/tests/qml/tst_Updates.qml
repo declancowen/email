@@ -35,7 +35,7 @@ Item {
     Loader {
         id: mainLoader
         active: false
-        sourceComponent: Main { width: 1280; height: 800 }
+        sourceComponent: Main { x: 40; y: 40; width: 1280; height: 800; flags: Qt.Window | Qt.FramelessWindowHint }
     }
     readonly property var main: mainLoader.item
 
@@ -100,7 +100,7 @@ Item {
     function named(name) { return find(overlay(), i => i.objectName === name) }
     function shell() { return find(main.contentItem, i => i.compose !== undefined && i.openGlobalMore !== undefined) }
     function settings() { return find(main.contentItem, i => i.pages !== undefined && i.nav !== undefined && i.removeDialog !== undefined) }
-    function moreButton() { return named("workspaceMore") }
+    function moreButton() { return named("sidebarMore") }
 
     function menuReady(item) {
         if (!item || !item.visible) return false

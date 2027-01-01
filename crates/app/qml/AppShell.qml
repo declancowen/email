@@ -7,13 +7,14 @@ import Hyperbox.Ui
 
 // The Inbox screen: the mail panel, the Unified Inbox and the reader, from the Hyperbox.Ui screen
 // kit, on the mail engine (MailService, ThreadListModel, ThreadReader). Main.qml puts it in a window
-// beside the app rail (AppRail, sidebar.md direction B); hyperbox-capture renders it alone.
+// beside the app rail (AppRail, sidebar.md direction B); email-capture renders it alone.
 AppFrame {
     id: root
 
-    // Islands: the list and the reader are islands on the chrome, beside the sidebar.
+    // Islands: the list and the reader share one card on the chrome, beside the sidebar.
     islands: Theme.islands && !compact
-    island: [pane, addedPane, summaryPane].find(p => p.visible) ?? null
+    island: [pane, outboxReader, addedPane, summaryPane].find(p => p.visible) ?? null
+    cardStart: list
 
     readonly property alias readerActions: actions
     readonly property alias messageStack: stack
@@ -32,6 +33,7 @@ AppFrame {
     property bool matchHtmlMail: true
     // Settings › Compose › Default reply: R and the main reply buttons reply to all.
     property bool defaultReplyAll: false
+    property string composePlacement: "center"
     // Settings › Advanced › Text editor (Main's `advancedSettings`), for the composers.
     property QtObject editorSettings: null
     signal editorSettingsRequested()
@@ -54,9 +56,14 @@ AppFrame {
     property bool workspaceActive: true
     property bool calendarPending: false
     readonly property bool mailContentActive: workspaceActive && !calendarPending
+    onMailContentActiveChanged: if (mailContentActive) Qt.callLater(list.nearEnd)
     property Item previousWorkspaceFocus
     // The app rail in Main.qml: the shell moves the focus to it (F6, L, back from Settings).
     property Item appRail: null
+    // The macOS window buttons' room at the top of the window's first pane.
+    property real buttonsRoom: 0
+    // The update note on the sidebar's More ("update available").
+    property string moreNote
     // The rail shows beside the shell, except on a narrow window's list and thread pages (S10).
     readonly property bool railShown: !compact || page === 0
     // The rail's sidebar button: "Collapse sidebar" while the panel shows.
@@ -102,7 +109,7 @@ AppFrame {
         id: draftRetention
         objectName: "mailWorkspaceDraftError"
         property int requestReason: Qt.TabFocusReason
-        title: qsTr("Hyperbox could not keep this draft")
+        title: qsTr("Email could not keep this draft")
         body: qsTr("Your draft is still open. Check the sending account and available storage, then try again.")
         cancelText: qsTr("Keep editing")
         confirmText: qsTr("Retry and switch")
@@ -250,7 +257,10 @@ AppFrame {
     // at once.
     onCurrentThreadChanged: {
         // The reader shows no thread: the visit ends, also when the same thread opens next.
-        if (currentThread < 0) reading.observed = -1
+        if (currentThread < 0) {
+            reading.observed = -1
+            threadOpen = false
+        }
         else if (chosenThread !== currentThread) chosenThread = -1
         actions.dismiss()
         reader.open(currentThread)
@@ -327,6 +337,7 @@ AppFrame {
         readSoon()
     }
     function cursorMoved() {
+        list.keyboardCursor = true
         if (!draftsView) choose(currentThread)
     }
     // Only the first use counts: a thread marked unread again stays unread while the person goes on.
@@ -424,7 +435,7 @@ AppFrame {
         if (!address) return
         list.search.text = ""
         list.search.chips = ['from:"' + address.replace(/"/g, "") + '"']
-        list.search.input.forceActiveFocus()
+        focusSearch()
     }
 
     ReaderActions {
@@ -436,7 +447,7 @@ AppFrame {
     readonly property bool mailKeys: visible && mailContentActive && !overlay.visible && !actions.menusOpen && !globalMenusOpen
         && !compose.sheet.visible && !compose.inlineEditing && !list.search.input.activeFocus
         && !stack.senderOpen
-    // Reader zoom (Hyperbox UI "Reader zoom"): the nearest step to `zoom`; the item at the top of
+    // Reader zoom (Email UI "Reader zoom"): the nearest step to `zoom`; the item at the top of
     // the pane keeps its place while the pages lay out again. False when the zoom stays.
     function zoomReaderTo(zoom) {
         readerUsed()
@@ -476,7 +487,37 @@ AppFrame {
         list.currentIndex = to
         inbox.checkRange(from, to)
     }
-    KeyAction { action: "workspace.search"; enabled: root.mailKeys; onActivated: list.search.input.forceActiveFocus() }
+    KeyAction { action: "workspace.search"; enabled: root.mailKeys; onActivated: root.focusSearch() }
+    property bool searchAsked: false
+    property int searchFocusReason: Qt.ShortcutFocusReason
+    readonly property bool searchOpen: searchAsked || list.search.showFocus || list.search.hasQuery
+    WorkspaceTransition {
+        id: searchMotion
+        shown: root.searchOpen
+        animate: root.workspaceActive && root.visible
+        duration: Theme.duration.slow
+    }
+    function focusSearch(reason = Qt.ShortcutFocusReason) {
+        closeThread()
+        searchFocusReason = reason
+        searchAsked = true
+        if (compact) showPage(0, reason)
+        else if (docked) sidebarExpanded = true
+        else if (!overlay.requested) toggleSidebar(reason)
+        if (!overlay.requested || overlay.opened) Qt.callLater(focusSearchInput)
+    }
+    function focusSearchInput() {
+        if (!searchAsked || !list.searchHost) return
+        list.search.input.forceActiveFocus(searchFocusReason)
+        searchAsked = false
+    }
+    Connections {
+        target: list.search.input
+        function onAccepted() {
+            if (root.compact) root.showPage(1)
+            else if (overlay.visible) overlay.close()
+        }
+    }
     KeyAction { action: "workspace.next"; enabled: root.mailKeys; onActivated: root.next() }
     KeyAction { action: "workspace.previous"; enabled: root.mailKeys; onActivated: root.previous() }
 
@@ -515,14 +556,15 @@ AppFrame {
     // The pane in the reader's place now: the bar and the toast sit over it.
     // In a compact window the list page holds them too (artboard MultiSelectNarrow).
     readonly property Item readerArea: compact && page === 1 ? list : compact && page === 0 ? navColumn
-        : addedPane.visible ? addedPane : summaryPane.visible ? summaryPane : pane
+        : addedPane.visible ? addedPane : summaryPane.visible ? summaryPane : outboxReader.visible ? outboxReader : pane
     // The reader's place shows: always beside the list, or as the compact reader page.
-    readonly property bool readerSlot: !compact || page === 2
+    readonly property bool readerSlot: (!compact || page === 2) && (!single || threadOpen)
     readonly property bool addedWanted: showAdded || showPick || showWaiting
     ActionBar {
         id: actionBar
-        parent: root.readerArea
-        visible: root.selecting && !root.paletteOpen && !commands.opened && root.removal === null
+        parent: list.visible ? list : root.readerArea
+        visible: (parent?.visible ?? false) && root.selecting && !root.paletteOpen && !commands.opened && root.removal === null
+        compact: (parent?.width ?? 0) < 600
         count: inbox.checkedCount
         place: root.mailbox === "trash" && root.folder === "" ? "trash"
             : root.mailbox === "inbox" && root.folder === "" && !inbox.searching ? "inbox" : "folder"
@@ -546,7 +588,9 @@ AppFrame {
     ComposeFlow {
         id: compose
         onBookingSetupRequested: reply => root.bookingSetupFromReply(reply)
-        onAnswering: root.readerUsed()
+        onAnswering: message => {
+            if (compose.inThread(message)) { root.showReader(); root.readerUsed() }
+        }
         onSignatureEditRequested: (account, tone, address, name) => root.signatureWindowRequested(account, tone, address, name)
         // Scheduled mail waits for its time, not for a quit: the quit warning leaves it out.
         outbox: JSON.parse(Composer.outboxJson).filter(m => !m.scheduled)
@@ -558,6 +602,7 @@ AppFrame {
             if (root.mailbox === "inbox" && root.folder === "" && !inbox.searching) root.unarchived = thread
         }
         defaultReplyAll: root.defaultReplyAll
+        composePlacement: root.composePlacement
         editorSettings: root.editorSettings
         onEditorSettingsRequested: root.editorSettingsRequested()
         internalDomains: {
@@ -673,7 +718,7 @@ AppFrame {
         list.currentIndex = row
         choose(currentThread)
         list.listView.positionViewAtIndex(row, ListView.Contain)
-        if (compact) showPage(2)
+        showReader()
     }
     Timer {
         id: viewSentEnd
@@ -747,12 +792,14 @@ AppFrame {
     // The sidebar and its counts.
     MailSidebarState {
         id: sidebarState
+        labelPreferences: root.labelPreferences
         mailStatus: status
         scope: root.scope
         looking: root.Window.active && root.visible && root.mailContentActive && root.mailbox === "inbox"
             && root.folder === "" && !inbox.searching && (!root.compact || root.page > 0)
     }
     readonly property alias nav: sidebarState.nav
+    property LabelPreferences labelPreferences: null
     // The sidebar's Outbox: its rows, but a send that counts down or leaves shows itself, not
     // here. A failed or queued one stays.
     readonly property var sidebarOutbox: Object.assign({}, nav.outbox, { count: Math.max(0, compose.outbox.length - compose.sends.quietCount) })
@@ -794,9 +841,10 @@ AppFrame {
     property real draftReaderThread: -1
     function showDraftThread(account, thread) {
         if (thread <= 0 || !accounts.some(a => a.id === account)) return false
-        if (currentThread === thread) return true
+        if (currentThread === thread) { showReader(); return true }
         if (!draftsView || (scope >= 0 && scope !== account)) go(account, "drafts", "")
         draftReaderThread = thread
+        showReader()
         return true
     }
     DraftListModel {
@@ -816,12 +864,13 @@ AppFrame {
         : mailbox === "inbox" ? (scope < 0 && !singleAccount ? qsTr("Unified Inbox") : qsTr("Inbox"))
         : ({ outbox: qsTr("Outbox"), scheduled: qsTr("Scheduled"), starred: qsTr("Starred"), sent: qsTr("Sent"), drafts: qsTr("Drafts"), archive: qsTr("Archive"),
              spam: qsTr("Spam"), trash: qsTr("Trash") })[mailbox] ?? ""
-    // "Inbox · Work · Hyperbox", "Starred · Hyperbox" (sidebar.md "See where I am").
+    // "Inbox · Work · Email", "Starred · Email" (sidebar.md "See where I am").
     readonly property string windowTitle: [inbox.searching ? qsTr("Search") : mailboxTitle]
-        .concat(scopeAccount && !singleAccount ? [scopeAccount.name] : []).concat(["Hyperbox"]).join(" · ")
+        .concat(scopeAccount && !singleAccount ? [scopeAccount.name] : []).concat(["Email"]).join(" · ")
 
     // Opens a mailbox: the list shows it from its top, with no search; the scope follows.
     function go(account, key, folderName) {
+        threadOpen = false
         if (singleAccount && account < 0) account = nav.accounts[0].id
         // The mailbox on screen again: back to its newest mail.
         if (scope === account && mailbox === key && folder === folderName && !query) list.scrollToTop()
@@ -830,10 +879,12 @@ AppFrame {
         setMailbox(account, key, folderName)
     }
     function setMailbox(account, key, folderName, revealAccount = true) {
+        list.keyboardCursor = false
         pendingThread = -1
         draftReaderThread = -1
         if (singleAccount && account < 0) account = nav.accounts[0].id
         const same = scope === account && mailbox === key && folder === folderName
+        if (!same) threadOpen = false
         if (revealAccount && account >= 0 && openAccounts[account] !== true) setOpen(account, true)
         if (rememberMailbox) {
             const owner = nav.accounts.find(a => a.id === account)
@@ -875,10 +926,13 @@ AppFrame {
             list.currentIndex = row
             list.listView.positionViewAtIndex(row, ListView.Contain)
             pendingThread = -1
+            showReader()
             return true
         }
         if (inbox.loadMoreCached()) return true
         pendingThread = -1
+        threadOpen = false
+        if (compact && page === 2) showPage(1)
         return false
     }
 
@@ -948,7 +1002,7 @@ AppFrame {
         }
     }
 
-    // The width class (the Hyperbox UI README "Layout"): expanded from width-expanded
+    // The width class (the Email UI README "Layout"): expanded from width-expanded
     // (the sidebar docks), medium from width-medium (the rail, the list and the reader; the
     // sidebar opens over the list), compact below it (one page at a time: the nav stack).
     // The window's width: Main.qml puts the shell beside the rail.
@@ -961,13 +1015,42 @@ AppFrame {
     // window's list page. -1 elsewhere.
     readonly property real cornerActionsCenter: compact && page === 1 ? list.y + list.actionsCenter : -1
     readonly property bool docked: widthClass === "expanded"
-    // Under rail-width + list-width-min + reader-width-min (1048 px), plus sidebar-width while the
-    // sidebar docks open (1288 px), the list and the reader may go to their tight widths, and the
-    // reader padding to 24 px. The docked sidebar counts: width-expanded (1212 px) leaves out the
-    // rail, and from there to 1288 px the reader ran past the window's edge.
-    readonly property bool tight: frameWidth < Theme.railWidth + (docked && sidebarExpanded ? Theme.sidebarWidth : 0) + Theme.listWidthMin + Theme.readerWidthMin
+    // Under list-width-min + reader-width-min, plus sidebar-width while the sidebar docks open, the
+    // list and the reader may go to their tight widths, and the reader padding to 24 px.
+    readonly property bool tight: frameWidth < (docked && sidebarExpanded ? Theme.sidebarWidth : 0) + Theme.listWidthMin + Theme.readerWidthMin
     readonly property real readerMinimumWidth: compact ? 0 : tight ? Theme.readerWidthTight : Theme.readerWidthMin
     readonly property real windowMinimumWidth: Theme.widthCompact
+
+    // How a thread opens from the list: full replaces it; center and side float over it.
+    // An old/unknown mode falls back to full, never to an attached split reader.
+    property string readerMode: "full"
+    readonly property string readingMode: ["center", "side"].includes(readerMode) ? readerMode : "full"
+    readonly property bool single: !compact
+    // A thread is open in a single-column mode: a click or Enter on a row opens it, Back, Esc or
+    // the backdrop closes it.
+    property bool threadOpen: false
+    readonly property bool peekShown: single && threadOpen
+    readonly property bool floatingPeek: peekShown && readingMode !== "full"
+        && (outboxView || !addedWanted)
+    readonly property bool centerPeek: floatingPeek && readingMode === "center"
+    readonly property bool sidePeek: floatingPeek && readingMode === "side"
+    readonly property real sideReaderWidth: Math.round((width - navWidth - 2 * islandGap) * 0.56)
+    function closeThread() {
+        if (!threadOpen) return
+        threadOpen = false
+        list.keyboardCursor = false
+        list.listView.forceActiveFocus(Qt.ShortcutFocusReason)
+    }
+    // Explicit reader destinations share one transition. Automatic row selection stays on the list.
+    function showReader() {
+        if (compact) showPage(2)
+        else if (single) threadOpen = true
+    }
+    Shortcut {
+        sequence: "Escape"
+        enabled: root.peekShown && root.mailContentActive && !root.globalMenusOpen && !compose.inlineEditing
+        onActivated: root.closeThread()
+    }
 
     // The compact nav stack: 0 Mailboxes (the sidebar), 1 the list, 2 the thread. Wider classes
     // show every page; the page is kept, so a change of class keeps the place.
@@ -975,14 +1058,21 @@ AppFrame {
     onPageChanged: if (page > 0) lastMailPage = page
     readonly property Item pageItem: [navColumn, list, readerArea][page]
     // The reader is on screen: it may mark the thread read.
-    readonly property bool readerOnScreen: mailContentActive && readingVisible && (!compact || page === 2)
+    readonly property bool readerOnScreen: mailContentActive && readingVisible && (!compact || page === 2) && (!single || threadOpen)
     onDockedChanged: if (docked && overlay.visible) overlay.close()
     onCompactChanged: {
         stackMotion.stop()
         if (compact) {
             if (overlay.opened) page = 0
-            else if (!navigation.hasCompactPage) page = currentThread >= 0 && !showSummary ? 2 : 1
+            else if (threadOpen) {
+                page = 2
+                navigation.hasCompactPage = true
+            }
+            else if (!navigation.hasCompactPage || page === 2) page = 1
+            threadOpen = false
             overlay.close()
+        } else if (navigation.hasCompactPage && page === 2) {
+            threadOpen = true
         }
         Qt.callLater(keepFocus)
     }
@@ -994,7 +1084,8 @@ AppFrame {
     // F6 and Shift F6 (sidebar.md "Keys"): the focus moves sidebar → list → reader and round.
     function focusRegion(step) {
         const nav = docked && sidebarExpanded ? sidebar : appRail
-        const regions = (nav ? [nav] : []).concat([list]).concat(pane.visible && currentThread >= 0 ? [pane] : [])
+        const regions = (nav ? [nav] : []).concat(list.visible ? [list] : []).concat(pane.visible && currentThread >= 0 ? [pane] : [])
+        if (!regions.length) return
         const here = regions.findIndex(r => inside(Window.activeFocusItem, r))
         const next = regions[(here + step + regions.length) % regions.length]
         if (next === list) list.listView.forceActiveFocus(Qt.TabFocusReason)
@@ -1005,7 +1096,7 @@ AppFrame {
     KeyAction { action: "app.focusPrevious"; enabled: root.mailKeys && !root.compact; onActivated: root.focusRegion(-1) }
     function focusPage(reason = Qt.TabFocusReason) {
         if (page === 0 && compact) sidebar.focusDestination(reason)
-        else if (page === 2 && compact) pane.flickable.forceActiveFocus(reason)
+        else if (pane.visible && ((page === 2 && compact) || peekShown)) pane.flickable.forceActiveFocus(reason)
         else list.listView.forceActiveFocus(reason)
     }
     // Push or pop to `to` (compact). The new page shows at once under the motion layer, so input
@@ -1046,8 +1137,8 @@ AppFrame {
         stack: stackMotion
     }
     function mailLocation(thread = pendingThread >= 0 ? pendingThread : currentThread) {
-        const destination = compact || navigation.hasCompactPage ? page : thread >= 0 && !showSummary ? 2 : 1
-        return { account: scope, key: mailbox, folder, thread, page: destination,
+        const destination = compact ? page : (single ? threadOpen : thread >= 0) && !showSummary ? 2 : 1
+        return { account: scope, key: mailbox, folder, thread: destination === 2 ? thread : -1, page: destination,
                  text: list.search.text, chips: list.search.chips.slice() }
     }
     function restoreReader(id) {
@@ -1066,6 +1157,8 @@ AppFrame {
         pendingThread = -1
         if (same && ((compact && target.page !== 2) || restoreReader(target.thread))) {
             showPage(target.page)
+            if (target.page === 2 && target.thread >= 0) showReader()
+            else threadOpen = false
             return
         }
         setMailbox(target.account, target.key, target.folder)
@@ -1073,8 +1166,10 @@ AppFrame {
         list.search.chips = target.chips
         applySearch()
         if (draftsView) draftReaderThread = target.thread
-        else pendingThread = target.thread
+        else pendingThread = target.page === 2 ? target.thread : -1
         showPage(target.page)
+        if (draftsView && target.page === 2 && target.thread >= 0) showReader()
+        else threadOpen = false
     }
     function openPage(index, previousIndex) {
         const thread = inbox.threadId(index)
@@ -1082,7 +1177,7 @@ AppFrame {
         const previous = pendingThread >= 0 ? pendingThread : inbox.threadId(previousIndex)
         pendingThread = -1
         if (compact || previous !== thread) navigation.leaving(previous)
-        if (compact) showPage(2)
+        showReader()
     }
     // The thread on the reader page left the list (archive, delete, move): back to the list,
     // where the cursor is on the next thread.
@@ -1099,7 +1194,7 @@ AppFrame {
         onActivated: navigation.back()
     }
 
-    // Push and pop (the Hyperbox UI README "Layout"): stills of the two pages move over the
+    // Push and pop (the Email UI README "Layout"): stills of the two pages move over the
     // canvas while the real pages already sit in place under them. Push: the new page comes in
     // from push-offset at full opacity, over the old one that moves left and fades. Pop: the top
     // page moves right and fades; the page under it comes back from -push-offset and fades in.
@@ -1308,6 +1403,49 @@ AppFrame {
             overlay.open()
         }
     }
+    // The tab strip (Main.qml): the docked sidebar's width, Search and Compose.
+    readonly property real navWidth: compact ? 0 : navColumn.width
+    function openSearch() { focusSearch(Qt.MouseFocusReason) }
+    readonly property bool createEnabled: mailContentActive
+    readonly property string createText: qsTr("Compose")
+    readonly property string createIcon: "pencil"
+    readonly property string createKbd: Keymap.hint("mail.compose")
+    function create() { compose.newMessage("sidebar") }
+    // The tab's words and icon: an open thread's subject in a single-column view, else the mailbox.
+    readonly property string tabTitle: peekShown && thread ? (thread.subject || qsTr("No subject"))
+        : query ? qsTr("Search") : mailboxTitle
+    readonly property string mailboxIcon: folder ? Format.labelTheme(folder).icon
+        : ({ starred: "star", sent: "send", drafts: "mail-edit", archive: "archive",
+             spam: "alert", trash: "trash", outbox: "clock", scheduled: "calendar" })[mailbox] ?? "inbox"
+    property bool workspaceTabsAvailable: false
+    signal newWorkspaceTabRequested(string kind)
+    signal newMailTabRequested(var location, string title, string icon)
+    function openThreadInNewTab(id) {
+        if (id < 0) return
+        const target = mailLocation(id)
+        target.page = 2
+        target.thread = id
+        const subject = id === currentThread ? thread?.subject : rowHeader(id)?.subject
+        newMailTabRequested(target, subject || qsTr("No subject"), "mail")
+    }
+    function openMailboxInNewTab(account, key, folder, title, icon) {
+        newMailTabRequested({ account, key, folder, thread: -1, page: 1, text: "", chips: [] }, title, icon)
+    }
+    readonly property string tabIcon: peekShown ? "mail" : query ? "search" : mailboxIcon
+    readonly property var tabLocation: {
+        const thread = pendingThread >= 0 ? pendingThread : peekShown ? currentThread : -1
+        return { account: scope, key: mailbox, folder, thread, page: thread >= 0 ? 2 : 1,
+                 text: list.search.text, chips: list.search.chips.slice() }
+    }
+    function restoreTabLocation(target) {
+        if (!target) return
+        if (compact || query || target.text || target.chips.length || target.account !== scope
+                || target.key !== mailbox || target.folder !== folder || target.thread >= 0) {
+            restoreLocation(target)
+        } else if (peekShown) {
+            closeThread()
+        }
+    }
     // The docked sidebar's width that people chose (its handle), kept between runs. It shows wider
     // than sidebar-width only while the list and the reader keep their least widths beside it.
     property real sidebarWidth: Theme.sidebarWidth
@@ -1374,6 +1512,7 @@ AppFrame {
                 anchors { top: parent.top; bottom: parent.bottom; left: parent.left }
                 width: fill ? parent.width : dockMotion.width
                 fill: root.compact
+                leadingInset: root.compact ? 4 : root.islandGap + list.actionsCenter - 14
                 transform: Translate { x: root.compact ? 0 : dockMotion.panelShift }
                 enabled: root.workspaceActive && (root.compact || (root.docked && root.sidebarExpanded)) && !overlay.visible
                 visible: root.compact || dockMotion.visualWidth > 0
@@ -1383,9 +1522,20 @@ AppFrame {
                 selectedFolder: root.folder
                 unified: root.newTotal
                 outbox: root.sidebarOutbox
-                // The header gives up its space as the account name flies to the list.
-                headerReveal: root.docked && root.scopeFlightNeeded ? dockMotion.progress : 1
-                titleHidden: scopeFlight.visible
+                tabsAvailable: root.workspaceTabsAvailable
+                onNewWorkspaceTabRequested: kind => root.newWorkspaceTabRequested(kind)
+                onNewTabRequested: (account, key, folder, title, icon) => root.openMailboxInNewTab(account, key, folder, title, icon)
+                hostsSearch: root.compact || (root.docked && root.sidebarExpanded)
+                searchOpen: root.searchOpen
+                searchProgress: searchMotion.progress
+                buttonsRoom: root.buttonsRoom
+                moreNote: root.moreNote
+                onScopeRequested: index => root.chooseAccount(index)
+                onSearchRequested: root.focusSearch(Qt.MouseFocusReason)
+                onCalendarRequested: root.calendarRequested(Qt.MouseFocusReason)
+                onSettingsRequested: root.openSettings(Qt.MouseFocusReason)
+                onAddAccountRequested: root.addAccount()
+                onMoreRequested: button => root.openGlobalMore(button, null)
                 onComposeClicked: root.compose.newMessage("sidebar")
                 onMailboxActivated: (account, key, folderName) => {
                     root.go(account, key, folderName)
@@ -1408,70 +1558,6 @@ AppFrame {
             label: qsTr("Resize sidebar")
             widthText: qsTr("Sidebar width %1 pixels")
             onMoved: v => root.sidebarWidth = v
-        }
-    }
-
-    // One account's name lives in the docked panel's header while the panel shows, and in the list's
-    // eyebrow while it does not. As the panel opens or closes, the name flies between the two (like
-    // an iOS large title): each frame it sits between the two live places, eased by the dock's own
-    // progress, and grows or shrinks from the panel title's style to the eyebrow's, the two styles
-    // crossfading as they scale. Both islands make room or give it back under it.
-    readonly property bool scopeFlightNeeded: list.scopeName !== ""
-    Item {
-        id: scopeFlight
-        // Above the panes, not one of them (the frame's children are its panes).
-        parent: root
-        anchors.fill: parent
-        z: 4
-        visible: root.docked && root.scopeFlightNeeded && dockMotion.moving && Theme.motionScale > 0
-        // 0 in the panel's header, 1 in the list's eyebrow.
-        readonly property real t: 1 - dockMotion.progress
-        // A place in the shell, summed from the item's own x and y and every parent's: reading
-        // each one makes the binding follow the layout, so it is current in the frame the layout
-        // moves them, never one frame behind. Transforms are left out on purpose: the panes do not
-        // translate with the live dock, and the panel's slide under the rail is not where its title
-        // reads, so the name leaves from (and lands on) the title's place in the panel.
-        function place(item, t) {
-            let x = 0, y = 0
-            for (let at = item; at && at !== root; at = at.parent) {
-                x += at.x
-                y += at.y
-            }
-            return Qt.point(x, y)
-        }
-        function mix(from, to) { return from + (to - from) * t }
-        readonly property real scale: Theme.text.labelSm.font.pixelSize / Theme.text.subtitle.font.pixelSize
-        // The two styles trade places in the middle of the flight, not along all of it, so the
-        // label never reads as two.
-        readonly property real swap: Math.min(1, Math.max(0, (t - 0.35) / 0.3))
-
-        AccountMark {
-            readonly property point from: scopeFlight.place(sidebar.titleMark, scopeFlight.t)
-            readonly property point to: scopeFlight.place(list.scopeMark, scopeFlight.t)
-            x: scopeFlight.mix(from.x, to.x)
-            y: scopeFlight.mix(from.y, to.y)
-            tone: Math.max(1, list.scopeTone)
-        }
-        Item {
-            readonly property point from: scopeFlight.place(sidebar.titleLabel, scopeFlight.t)
-            readonly property point to: scopeFlight.place(list.scopeLabel, scopeFlight.t)
-            x: scopeFlight.mix(from.x, to.x)
-            y: scopeFlight.mix(from.y, to.y)
-            Label {
-                style: Theme.text.subtitle
-                text: list.scopeName
-                opacity: 1 - scopeFlight.swap
-                transformOrigin: Item.TopLeft
-                scale: scopeFlight.mix(1, scopeFlight.scale)
-            }
-            Label {
-                style: Theme.text.labelSm
-                color: Theme.fgMuted
-                text: list.scopeName
-                opacity: scopeFlight.swap
-                transformOrigin: Item.TopLeft
-                scale: scopeFlight.mix(1 / scopeFlight.scale, 1)
-            }
         }
     }
 
@@ -1515,9 +1601,11 @@ AppFrame {
         }
         onOpened: {
             // MediumOverlay: the focus goes to the selected item.
-            sidebarOver.item?.focusCurrent(focusReason)
+            if (root.searchAsked) root.focusSearchInput()
+            else sidebarOver.item?.focusCurrent(focusReason)
         }
         onClosed: {
+            root.searchAsked = false
             if (root.mailContentActive && root.visible && restoreOpener) {
                 if (opener?.visible && opener.enabled) opener.forceActiveFocus(focusReason)
                 else root.focusPage(focusReason)
@@ -1555,6 +1643,20 @@ AppFrame {
                 selectedFolder: root.folder
                 unified: root.newTotal
                 outbox: root.sidebarOutbox
+                tabsAvailable: root.workspaceTabsAvailable
+                onNewWorkspaceTabRequested: kind => root.newWorkspaceTabRequested(kind)
+                onNewTabRequested: (account, key, folder, title, icon) => root.openMailboxInNewTab(account, key, folder, title, icon)
+                buttonsRoom: root.buttonsRoom
+                moreNote: root.moreNote
+                hostsSearch: true
+                searchOpen: root.searchOpen
+                searchProgress: searchMotion.progress
+                onScopeRequested: index => { overlay.finishChoice(); root.chooseAccount(index) }
+                onSearchRequested: root.focusSearch(Qt.MouseFocusReason)
+                onCalendarRequested: { overlay.finishChoice(); root.calendarRequested(Qt.MouseFocusReason) }
+                onSettingsRequested: { overlay.finishChoice(); root.openSettings(Qt.MouseFocusReason) }
+                onAddAccountRequested: { overlay.finishChoice(); root.addAccount() }
+                onMoreRequested: button => root.openGlobalMore(button, null)
                 onComposeClicked: { overlay.finishChoice(); root.compose.newMessage("sidebar") }
                 onMailboxActivated: (account, key, folderName) => { overlay.finishChoice(); root.go(account, key, folderName) }
                 onAccountToggled: (index, open) => root.setOpen(root.nav.accounts[index].id, open)
@@ -1650,7 +1752,7 @@ AppFrame {
         id: searchAssistant
         field: list.search
         threads: inbox
-        accounts: root.sidebarAccounts
+        accounts: root.nav.accounts
     }
     MailSearch {
         id: mailSearch
@@ -1662,6 +1764,7 @@ AppFrame {
     property alias searchReturn: mailSearch.searchReturn
     function applySearch() { mailSearch.applySearch() }
     onQueryChanged: {
+        list.keyboardCursor = false
         pendingThread = -1
         if (compact) navigation.next = []
     }
@@ -1683,7 +1786,7 @@ AppFrame {
         if (!mailSearch.failedSearch.length) return searchState.capped ? searched + " · " + qsTr("First 200 server matches per account") : searched
         const issue = mailSearch.failedSearch[0]
         const details = issue.state === "auth" ? qsTr("Sign in to %1 to search its mail.").arg(issue.name)
-            : issue.state === "wait" ? qsTr("%1 asked Hyperbox to wait until %2.").arg(issue.name).arg(new Date(issue.retryAt).toLocaleTimeString(Format.locale, Locale.ShortFormat))
+            : issue.state === "wait" ? qsTr("%1 asked Email to wait until %2.").arg(issue.name).arg(new Date(issue.retryAt).toLocaleTimeString(Format.locale, Locale.ShortFormat))
             : issue.state === "unsupported" ? (issue.reason || qsTr("%1 does not support this search.").arg(issue.name))
             : issue.state === "offline" ? qsTr("%1 is offline.").arg(issue.name)
             : qsTr("Could not search %1.").arg(issue.name)
@@ -1692,6 +1795,7 @@ AppFrame {
     ListPane {
         id: list
         refreshAvailable: root.accounts.length > 0
+        pullToRefresh: root.mailContentActive && !root.outboxView && !inbox.searching
         // Only a refresh the person asked for turns the button. Syncs that start by themselves
         // (an account opened, the poll, push) show in the footer only, or the button turned
         // nearly all the time and looked slow.
@@ -1710,13 +1814,25 @@ AppFrame {
         island: root.islands
         Layout.topMargin: root.islandGap
         Layout.bottomMargin: root.islandGap
-        Layout.rightMargin: root.islandGap
+        Layout.leftMargin: root.islandGap
         // Compact: the list page, full width, with the way back to Mailboxes (artboard Narrow).
         // Medium under 1024 px: it may go to list-width-tight.
-        visible: !root.compact || root.page === 1
+        // Single column: the list fills the card; a full-page thread takes its place.
+        visible: (!root.compact || root.page === 1) && !(root.peekShown && root.readingMode === "full")
+        Layout.fillWidth: root.single
+        Layout.rightMargin: root.single ? root.islandGap : 0
+        edgeLine: !root.single
         Layout.minimumWidth: root.compact ? 0 : root.tight ? Theme.listWidthTight : Theme.listWidthMin
-        Layout.maximumWidth: root.compact ? Number.POSITIVE_INFINITY : list.chosenWidth
+        Layout.maximumWidth: root.compact || root.single ? Number.POSITIVE_INFINITY : list.chosenWidth
+        // The list is the first pane: the sidebar is hidden, or a page of its own.
+        readonly property bool first: root.compact || !(root.docked && root.sidebarExpanded)
+        searchVisible: false
+        searchHost: overlay.requested ? sidebarOver.item?.searchSlot ?? null
+            : sidebar.hostsSearch ? sidebar.searchSlot : null
         back: root.compact ? qsTr("Mailboxes") : ""
+        backIcon: "chevron-left"
+        backKbd: "Esc"
+        topRoom: first ? root.buttonsRoom : 0
         // A compact window's list page fills the window: the window buttons sit over its title.
         cornerRoom: root.compact ? WindowFrame.buttonsRoom : 0
         onBackClicked: navigation.back()
@@ -1731,17 +1847,22 @@ AppFrame {
         search.placeholderText: root.folder ? qsTr("Search %1").arg(root.folder)
             : root.scopeAccount && !root.singleAccount ? qsTr("Search %1").arg(root.scopeAccount.name)
             : qsTr("Search mail")
-        // The account eyebrow over the title in one account (S3, S4).
-        scopeName: root.scopeAccount && !root.singleAccount ? root.scopeAccount.name : ""
-        // The docked panel names the account while it shows; the name flies here as it closes.
-        scopeReveal: root.docked ? 1 - dockMotion.progress : 1
-        scopeHidden: scopeFlight.visible
-        scopeTone: root.scopeAccount?.tone ?? 0
         photoResolver: SenderPhoto {
             gravatar: root.gravatar
             companyLogos: root.companyLogos
         }
         selecting: root.selecting
+        showCurrentThread: !root.single || root.sidePeek
+        titleIcon: inbox.searching ? "search" : root.mailboxIcon
+        selectionEnabled: !root.draftsView && !root.outboxView && listView.count > 0
+        selectedCount: inbox.checkedCount
+        allSelected: selectionEnabled && selectedCount === listView.count
+        onSelectAllRequested: allSelected ? inbox.clearChecked() : inbox.checkAll()
+        selectionActions: selecting ? ["mark", "star", "archive", "delete"]
+            .map(key => actionBar.actions.find(action => action.key === key)) : []
+        onSelectionActionRequested: key => actionBar.trigger(key)
+        commandSearch: !!root.commandCenter
+        onCommandSearchRequested: root.openCommandPalette("toolbar")
         contextThread: actions.outlinedThread
         onToggleRequested: index => inbox.toggleChecked(index)
         onRangeRequested: (from, to) => {
@@ -1752,11 +1873,12 @@ AppFrame {
         onCheckDragMoved: index => inbox.checkDragTo(index)
         onOpenRequested: index => root.openedThread = inbox.threadId(index)
         onThreadMenuRequested: (id, anchor, x, y, keyboard) => actions.showThread(id, anchor, x, y, keyboard)
-        // Within 100 px of the end, or no scrolling at all: 50 more (local first, then the
-        // server), as in GNOME Geary.
+        // Start a screen ahead to give a fast swipe more runway for the next batch. The model keeps
+        // local/server work bounded, shares in-flight requests and stops on error or exhaustion.
         function nearEnd() {
             const v = listView
-            if (visible && v.height > 0 && v.contentY - v.originY + v.height >= v.contentHeight - 100)
+            if (visible && root.mailContentActive && root.localRead && !root.outboxView && v.height > 0
+                    && v.contentY - v.originY + v.height >= v.contentHeight - Math.max(100, v.height))
                 inbox.loadMore()
         }
         Connections {
@@ -1765,21 +1887,21 @@ AppFrame {
             function onContentHeightChanged() { list.nearEnd() }
             function onHeightChanged() { list.nearEnd() }
         }
-        resizable: !root.compact
+        resizable: !root.compact && !root.single
         title: inbox.searching ? qsTr("Search") : root.mailboxTitle
         meta: inbox.searching ? (inbox.threadCount === 1 ? qsTr("1 result") : qsTr("%1 results").arg(inbox.threadCount)) : ""
         model: root.draftsView ? draftRows : root.outboxView ? outboxRows : inbox
         swipeActions: true
         // A swipe runs the same action as its key: Archive (E), Delete (#), Mark read or unread (U).
         onRowSwipeAction: (thread, action) => actions.request(thread, "action", null, 0, 0, false,
-            ({ archive: "archiveKey", delete: "delete", read: "readKey" })[action], false, false, "row_swipe")
+            ({ archive: "archiveKey", delete: "delete", read: "readKey", star: "starKey" })[action], false, false, "row_swipe")
         plainRows: root.draftsView || root.outboxView
         replyDraftThreads: draftRows.replyThreads
         sendRows: root.sendRows
         pendingTop: root.viewing !== null
-        onRowRested: index => root.prepareThread(inbox.threadId(index))
+        onRowRested: index => { if (!plainRows) root.prepareThread(inbox.threadId(index)) }
         onRowActivated: index => {
-            if (root.outboxView && root.compact) root.showPage(2)
+            if (root.outboxView) root.showReader()
             if (!root.draftsView || index < 0 || index >= draftRows.count) return
             const row = draftRows.get(index)
             root.draftReaderThread = -1
@@ -1805,22 +1927,22 @@ AppFrame {
         // Search over what is downloaded (old-mail.md S2, S4).
         footerIcon: inbox.searching && root.searchOffline ? "wifi-off" : ""
         footerTip: inbox.searching && inbox.missingBodies > 0
-            ? qsTr("Hyperbox downloads message text in the background: %1 messages left.").arg(inbox.missingBodies.toLocaleString(Format.locale, "f", 0)) : ""
+            ? qsTr("Email downloads message text in the background: %1 messages left.").arg(inbox.missingBodies.toLocaleString(Format.locale, "f", 0)) : ""
         footerTone: root.outboxView ? (root.outboxFailed > 0 ? "danger" : "")
             : !inbox.searching && root.fixStatus !== "" ? "danger"
             : !inbox.searching && (status.viewStatus === "Offline" || status.viewStatus === "Sync failed") ? "warning" : ""
-        // The unread count is in the header; the footer counts threads ("1 of 16 threads" while
-        // a Show only filter is on).
-        footerEnd: root.scheduledView ? qsTr("%n scheduled", "", outboxRows.count)
+        readonly property string threadTotal: root.scheduledView ? qsTr("%n scheduled", "", outboxRows.count)
             : root.outboxView ? qsTr("%n waiting", "", outboxRows.count)
-            : inbox.searching || root.draftsView ? qsTr("Newest first")
+            : root.draftsView ? (draftRows.count === 1 ? qsTr("1 draft") : qsTr("%n drafts", "", draftRows.count))
+            : inbox.searching ? qsTr("Newest first")
             : root.firstSyncs.length > 0
             ? qsTr("%1 threads so far").arg(inbox.threadCount.toLocaleString(Format.locale, "f", 0))
             : listOptions.filtering
             ? qsTr("%1 of %2 threads").arg(inbox.shownCount.toLocaleString(Format.locale, "f", 0)).arg(inbox.threadCount.toLocaleString(Format.locale, "f", 0))
             : inbox.threadCount === 1 ? qsTr("1 thread") : qsTr("%1 threads").arg(inbox.threadCount.toLocaleString(Format.locale, "f", 0))
-        count: inbox.searching || root.draftsView || root.outboxView || inbox.unreadCount === 0 ? ""
-            : qsTr("%1 unread").arg(inbox.unreadCount.toLocaleString(Format.locale, "f", 0))
+        footerEnd: inbox.searching || root.draftsView || root.outboxView || inbox.unreadCount === 0
+            ? threadTotal
+            : qsTr("%1 unread · %2").arg(inbox.unreadCount.toLocaleString(Format.locale, "f", 0)).arg(threadTotal)
         // View options. The Drafts list is its own model: no options there yet.
         viewOptions: !root.draftsView && !root.outboxView
         viewModified: listOptions.modified
@@ -1830,8 +1952,8 @@ AppFrame {
         onFilterToggled: (name, on) => listOptions.setFilter(name, on)
         filterEnd: root.draftsView || root.outboxView ? "" : listOptions.endLine
         onShowAllRequested: listOptions.showAll()
-        grouped: !root.draftsView && !root.outboxView && listOptions.group !== "none"
-        groups: JSON.parse(inbox.groupsJson || "[]")
+        grouped: root.draftsView || (!root.outboxView && listOptions.group !== "none")
+        groups: root.draftsView ? draftRows.groups : JSON.parse(inbox.groupsJson || "[]")
         // A filter that matches nothing shows only its end line, never the mailbox's empty state.
         emptyState: root.outboxView || (listOptions.filtering && !root.draftsView) ? null : inbox.searching ? (inbox.queryError || inbox.folderLoading || root.searchState.busy
             || (root.searchState.eligible && !root.searchState.started && !root.searchState.settled) ? null : noMatches) : root.problem !== null || inbox.folderError ? noMailYet
@@ -1870,29 +1992,6 @@ AppFrame {
                     repeat: true
                     triggeredOnStart: true
                     onTriggered: now = Date.now()
-                }
-            },
-            // Ctrl A (artboard Selection, state all): every loaded thread is checked. The offer
-            // to select the whole mailbox waits for the bulk-by-query contract.
-            Rectangle {
-                visible: root.selecting && inbox.checkedCount > 1 && inbox.checkedCount === list.listView.count
-                Layout.fillWidth: true
-                Layout.leftMargin: 12
-                Layout.rightMargin: 12
-                Layout.bottomMargin: 10
-                // .hb-selall: padding 8px 12px, radius-md, surface-raised; 400 12px/16px fg-muted.
-                implicitHeight: allText.implicitHeight + 16
-                radius: Theme.radiusMd
-                color: Theme.surfaceRaised
-                Label {
-                    id: allText
-                    anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 12; rightMargin: 12 }
-                    style: Theme.text.caption
-                    color: Theme.fgMuted
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    font.features: { "tnum": 1 }
-                    text: qsTr("All %1 threads in view are selected.").arg(inbox.checkedCount.toLocaleString(Format.locale, "f", 0))
                 }
             }
         ]
@@ -1947,7 +2046,6 @@ AppFrame {
             readonly property string wanted: root.listEnd.state ?? ""
             state: wanted === "end" && list.filterEnd !== "" ? ""
                 : list.listView.count === 0 && (wanted !== "loading" || list.showsSkeleton) ? "" : wanted
-            mailbox: root.scope < 0 && root.mailbox === "inbox" && root.folder === "" ? "" : root.mailboxTitle
             account: root.listEnd.account ?? ""
             signInAccount: root.listEnd.signIn ?? ""
             provider: root.listEnd.provider ?? ""
@@ -2103,7 +2201,7 @@ AppFrame {
             body: calendars ? qsTr("Your %1 mail and %n calendars are on this computer.", "", root.addedCalendars.length).arg(root.addedAccount)
                 : ready ? qsTr("Your %1 mail is on this computer. Pick a thread, or add another account.").arg(root.addedAccount)
                 : waiting === "offline" ? qsTr("Your mail downloads when you reconnect. Then pick a thread to read it here.")
-                : waiting === "busy" ? qsTr("%1 asked Hyperbox to wait. Your mail downloads when syncing goes on.").arg(account)
+                : waiting === "busy" ? qsTr("%1 asked Email to wait. Your mail downloads when syncing goes on.").arg(account)
                 : waiting === "signIn" ? qsTr("Open the account in Settings to sign in again.")
                 : waiting === "failed" ? qsTr("Your mail downloads when the sync works again. Retry is above the list.")
                 : qsTr("Mail shows up in the list as it downloads, newest first.")
@@ -2130,14 +2228,15 @@ AppFrame {
     // the reader's width rule, so the panes never shift.
     Rectangle {
         id: summaryPane
+        parent: root.floatingPeek ? peekPaneRow : root.paneRow
         enabled: root.mailContentActive
-        Layout.topMargin: root.islandGap
-        Layout.bottomMargin: root.islandGap
-        Layout.rightMargin: root.islandGap
+        Layout.topMargin: root.floatingPeek ? 0 : root.islandGap
+        Layout.bottomMargin: root.floatingPeek ? 0 : root.islandGap
+        Layout.rightMargin: root.floatingPeek ? 0 : root.islandGap
         visible: root.readerSlot && root.showSummary && !root.addedWanted
         Layout.fillWidth: true
         Layout.fillHeight: true
-        Layout.minimumWidth: root.readerMinimumWidth
+        Layout.minimumWidth: root.floatingPeek ? 0 : root.readerMinimumWidth
         Layout.preferredWidth: root.readerMinimumWidth
         // Islands: the frame draws the island ground under it.
         color: root.islands ? "transparent" : Theme.canvas
@@ -2163,12 +2262,19 @@ AppFrame {
 
     OutboxReader {
         id: outboxReader
+        density: root.density
         enabled: root.mailContentActive
         visible: root.readerSlot && root.outboxView
-        Layout.minimumWidth: root.readerMinimumWidth
+        parent: root.floatingPeek && root.outboxView ? peekPaneRow : root.paneRow
+        Layout.topMargin: root.floatingPeek ? 0 : root.islandGap
+        Layout.bottomMargin: root.floatingPeek ? 0 : root.islandGap
+        Layout.rightMargin: root.floatingPeek ? 0 : root.islandGap
+        Layout.leftMargin: root.peekShown && root.readingMode === "full" ? root.islandGap : 0
+        Layout.fillWidth: true
+        Layout.minimumWidth: root.floatingPeek ? 0 : root.readerMinimumWidth
         Layout.preferredWidth: root.readerMinimumWidth
-        readerPad: root.tight ? 24 : 40
-        toolbar.back: root.compact
+        readerPad: 20
+        toolbar.back: root.compact || root.peekShown
         message: root.outboxMessage
         account: root.accounts.find(a => a.id === message?.account) ?? null
         waiting: outboxRows.signIn.includes(message?.account ?? -1)
@@ -2183,7 +2289,7 @@ AppFrame {
         onSignInClicked: root.openAccountSettings(message.account)
         Connections {
             target: outboxReader.toolbar
-            function onBackClicked() { navigation.back() }
+            function onBackClicked() { root.peekShown ? root.closeThread() : navigation.back() }
         }
     }
     KeyAction {
@@ -2192,8 +2298,7 @@ AppFrame {
         onActivated: root.compose.deleteOutbox(outboxReader.message.id)
     }
 
-    // The reader keeps its place when no Thread is open (an empty reader, as the SearchEmpty
-    // artboard shows), so the panes never shift.
+    // An explicit reader uses the full mail surface or the shared floating peek frame.
     ReaderPane {
         id: pane
         enabled: root.mailContentActive
@@ -2201,13 +2306,18 @@ AppFrame {
         onUsed: root.readerUsed()
         onZoomStepped: steps => root.zoomReaderTo(stack.stepZoom(steps))
         onZoomRequested: scale => pane.endPinch(root.zoomReaderTo(stack.textZoom * scale))
-        Layout.topMargin: root.islandGap
-        Layout.bottomMargin: root.islandGap
-        Layout.rightMargin: root.islandGap
+        Layout.topMargin: root.floatingPeek ? 0 : root.islandGap
+        Layout.bottomMargin: root.floatingPeek ? 0 : root.islandGap
+        Layout.rightMargin: root.floatingPeek ? 0 : root.islandGap
+        Layout.leftMargin: root.peekShown && root.readingMode === "full" ? root.islandGap : 0
         visible: root.readerSlot && !root.addedWanted && !root.showSummary && !root.outboxView
-        Layout.minimumWidth: root.readerMinimumWidth
+        // Both peeks use the floating frame; the list keeps its full width behind it.
+        parent: root.floatingPeek && !root.outboxView ? peekPaneRow : root.paneRow
+        Layout.fillWidth: true
+        Layout.minimumWidth: root.floatingPeek ? 0 : root.readerMinimumWidth
         Layout.preferredWidth: root.readerMinimumWidth
-        readerPad: root.tight ? 24 : 40
+        readerPad: 20
+        readerTopPad: 24
         // The open thread's newest message, once its cards show (not the last thread's).
         anchor: root.threadShown === root.currentThread ? stack.newestCard : null
         subjectItem: threadHeader.title
@@ -2215,7 +2325,7 @@ AppFrame {
         topItem: y => stack.itemAt(y)
         // The compact reader page lays out again when it shows.
         onVisibleChanged: place()
-        toolbar.back: root.compact
+        toolbar.back: root.compact || root.peekShown
         // Reserve the toolbar row from selection so the cold preview starts at its final inset.
         toolbarVisible: root.currentThread >= 0
         toolbar.enabled: root.thread !== null
@@ -2226,7 +2336,9 @@ AppFrame {
 
         Connections {
             target: pane.toolbar
-            function onBackClicked() { navigation.back() }
+            function onBackClicked() { root.peekShown ? root.closeThread() : navigation.back() }
+            function onPreviousClicked() { root.previous() }
+            function onNextClicked() { root.next() }
             function onArchiveClicked() { root.archive("toolbar") }
             function onDeleteClicked() { root.trash("toolbar") }
             function onMoreClicked() {
@@ -2255,6 +2367,9 @@ AppFrame {
             folders: root.thread ? root.thread.folders : []
             starred: root.messages.some(m => m.starred)
             noReply: root.thread?.noReply ?? false
+            messageCount: root.thread ? root.messages.length : 0
+            attachmentCount: root.thread ? root.messages.reduce((n, m) => n + (m.attachments?.length ?? 0), 0) : 0
+            summary: root.thread?.summary ?? ""
         }
         // A thread that takes longer than delay-skeleton to load (LoadingEmptyKit,
         // "Loading thread").
@@ -2268,6 +2383,7 @@ AppFrame {
         }
         // The messages: plain and HTML mail, remote images, attachments.
         MessageStack {
+            density: root.density
             matchHtmlMail: root.matchHtmlMail
             replyAllFirst: root.defaultReplyAll
             preparedPages: root.preparedPages
@@ -2353,7 +2469,7 @@ AppFrame {
                 return who.split(" ")[0]
             }
             Layout.fillWidth: true
-            Layout.topMargin: 6
+            Layout.topMargin: stack.spacing - pane.contentSpacing
             implicitHeight: bar.implicitHeight
             visible: shown
             // In the layout from its entrance until its exit's fade ends.
@@ -2439,6 +2555,42 @@ AppFrame {
                 onReplyClicked: compose.reply(false)
                 onReplyAllClicked: compose.reply(true)
                 onForwardClicked: compose.forward()
+            }
+        }
+    }
+
+    // A peek floats over the unchanged list, centred or at the right. Outside taps close it.
+    Item {
+        id: peekLayer
+        parent: root
+        anchors.fill: parent
+        z: 3
+        visible: root.floatingPeek
+        Rectangle {
+            anchors.fill: parent
+            color: Qt.alpha("black", root.centerPeek ? 0.45 : 0)
+            TapHandler { onTapped: root.closeThread() }
+        }
+        Rectangle {
+            id: peekFrame
+            anchors.fill: parent
+            anchors.leftMargin: root.sidePeek ? parent.width - root.sideReaderWidth - 8
+                : Math.round(parent.width * (parent.width >= 1280 ? 0.2 : 0.14))
+            anchors.rightMargin: root.sidePeek ? 8 : anchors.leftMargin
+            anchors.topMargin: root.sidePeek ? 8 : 32
+            anchors.bottomMargin: anchors.topMargin
+            radius: Theme.radiusLg
+            color: Theme.island
+            border.color: Theme.line
+            clip: true
+            // Clicks on the frame stay in it.
+            TapHandler {}
+            // Keep ReaderPane's ColumnLayout managed by a layout in both destinations. Moving
+            // that layout directly under a Rectangle leaves its scrolling page at height zero.
+            RowLayout {
+                id: peekPaneRow
+                anchors.fill: parent
+                spacing: 0
             }
         }
     }

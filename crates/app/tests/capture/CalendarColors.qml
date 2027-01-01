@@ -7,7 +7,7 @@ import Hyperbox.Ui
 // server colors (artboard CalendarWeek, lever `color`). The out file name picks the state:
 // "menu" (the Family calendar menu), "chooser" (its color menu), "picked" (Pink picked from the
 // menu), "account" (every calendar set to its account color: the fallback); else the server colors.
-//   hyperbox-capture file://…/CalendarColors.qml picked-dark.png 1280 800 dark
+//   email-capture file://…/CalendarColors.qml picked-dark.png 1280 800 dark
 Item {
     id: test
     readonly property string out: String(Qt.application.arguments[2])

@@ -75,7 +75,7 @@ impl HttpImageHost {
         }
         let http = builder
             .build(Arc::new(Limiter::new(BUDGET)), busy)
-            .map_err(|_| Error::Invalid("Hyperbox could not start the image upload.".into()))?;
+            .map_err(|_| Error::Invalid("Email could not start the image upload.".into()))?;
         Ok(HttpImageHost {
             base: base.trim_end_matches('/').to_owned(),
             key: key.to_owned(),
@@ -104,43 +104,43 @@ impl HttpImageHost {
             .await
             .map_err(|e| match e {
                 Transport::Invalid(_) => {
-                    Error::Rejected("Hyperbox could not make the image upload.".into())
+                    Error::Rejected("Email could not make the image upload.".into())
                 }
                 // The same bytes give the same image: an upload cut midway is safe to send again.
                 Transport::Offline(_) | Transport::Cut { .. } => {
-                    Error::Offline("Hyperbox could not reach the image host.".into())
+                    Error::Offline("Email could not reach the image host.".into())
                 }
             })?;
         let status = answer.status;
         if answer.busy.is_some() || status == StatusCode::TOO_MANY_REQUESTS {
             return Err(Error::Server {
-                message: "The image host asked Hyperbox to wait.".into(),
+                message: "The image host asked Email to wait.".into(),
                 retry_after: answer.busy.or_else(|| retry_after(&answer.headers)),
             });
         }
         if status.is_server_error() {
             return Err(Error::Server {
-                message: "The image host did not answer. Hyperbox will try again.".into(),
+                message: "The image host did not answer. Email will try again.".into(),
                 retry_after: retry_after(&answer.headers),
             });
         }
         if answer.too_large || answer.cut {
             return Err(Error::Offline(
-                "Hyperbox could not read the image host's answer.".into(),
+                "Email could not read the image host's answer.".into(),
             ));
         }
         match status {
             StatusCode::OK | StatusCode::CREATED => {
                 let hosted: Hosted = serde_json::from_slice(&answer.body).map_err(|_| {
                     Error::Server {
-                        message: "The image host gave an answer Hyperbox cannot read.".into(),
+                        message: "The image host gave an answer Email cannot read.".into(),
                         retry_after: None,
                     }
                 })?;
                 // Only an address on the host goes into a signature.
                 if !is_hosted_image(&hosted.url) {
                     return Err(Error::Server {
-                        message: "The image host gave an answer Hyperbox cannot read.".into(),
+                        message: "The image host gave an answer Email cannot read.".into(),
                         retry_after: None,
                     });
                 }

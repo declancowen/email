@@ -5,7 +5,7 @@ import Hyperbox.Ui
 import "../../../ui/tests/support"
 
 // Compose windows in the demo mail, one state per run:
-//   hyperbox-capture file://$PWD/crates/app/tests/capture/ComposeWindow.qml <dir>/<state>-dark-1280x800.png 1280 800
+//   email-capture file://$PWD/crates/app/tests/capture/ComposeWindow.qml <dir>/<state>-dark-1280x800.png 1280 800
 // state: sheet (the sheet with its pop-out button) | window (a new message popped out, at its
 // 720 × 640) | empty (a new, empty message in a window) | reply (a reply popped out of the reader)
 Item {

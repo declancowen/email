@@ -1,4 +1,5 @@
 import QtQuick
+import Hyperbox.Ui
 
 // Compose saves are the editable copy. A server message is its mirror only when
 // its Account, stable Message-ID and immutable remote location match our journal.
@@ -11,6 +12,12 @@ KeyedListModel {
     property var accounts: []
     property real scope: -1
     property bool active: false
+
+    readonly property var groups: {
+        const counts = new Map()
+        for (const row of entries) counts.set(row.group, (counts.get(row.group) ?? 0) + 1)
+        return Array.from(counts, ([key, count]) => ({ key, count }))
+    }
 
     readonly property var replyThreads: {
         const threads = {}
@@ -35,7 +42,7 @@ KeyedListModel {
                 accountId: d.account, account: owner?.tone ?? 1,
                 from: d.to.length ? qsTr("To %1").arg(d.to.join(", ")) : qsTr("No recipients"),
                 subject: d.subject || qsTr("No subject"), snippet: d.snippet || "",
-                date: d.updated, status: "draft"
+                date: d.updated, group: Format.mailDateGroup(d.updated), status: "draft"
             })
         }
         // Page the merged timeline. An old local draft must not sit above an unseen

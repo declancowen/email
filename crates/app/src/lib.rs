@@ -74,6 +74,12 @@ pub fn set_identity(app: std::pin::Pin<&mut cxx_qt_lib::QGuiApplication>) {
         .set_organization_domain(&QString::from(hyperbox_core::DOMAIN));
     app.as_mut()
         .set_application_name(&QString::from(hyperbox_core::profile::FOLDER));
+    let display_name = if hyperbox_core::profile::RELEASE {
+        "Email".to_owned()
+    } else {
+        format!("Email {}", hyperbox_core::profile::NAME)
+    };
+    app.set_application_display_name(&QString::from(display_name));
 }
 
 /// Names the app for the desktop: the Wayland app ID and X11 class, so the desktop matches the
@@ -96,6 +102,19 @@ pub unsafe fn configure_rendering() {
     if std::env::var_os("QSG_RENDER_LOOP").is_none() {
         // SAFETY: the caller promises that no other thread runs yet.
         unsafe { platform::set_qt_env("QSG_RENDER_LOOP", "threaded") };
+    }
+}
+
+/// Qt 6.12.0 can collect live QML object wrappers during incremental GC (QTBUG-152364).
+/// Keep full GC, but use its non-incremental path until the runtime contains the Qt fix.
+/// An explicit QV4_GC_TIMELIMIT still wins; other Qt versions keep their own default.
+///
+/// # Safety
+/// Sets an environment variable: call it before any other thread starts, and before QML engines.
+pub unsafe fn configure_qml_runtime() {
+    if diagnostics::qt_version() == "6.12.0" && std::env::var_os("QV4_GC_TIMELIMIT").is_none() {
+        // SAFETY: the caller promises that no other thread runs yet.
+        unsafe { platform::set_qt_env("QV4_GC_TIMELIMIT", "0") };
     }
 }
 

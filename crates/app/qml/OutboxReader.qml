@@ -16,6 +16,7 @@ ReaderPane {
     property var message: null
     // { name, tone, address } of its account.
     property var account: null
+    property string density: "comfortable"
     // Its account needs sign-in: it waits (C14).
     property bool waiting: false
 
@@ -117,10 +118,10 @@ ReaderPane {
         visible: root.scheduled
         Layout.fillWidth: true
         icon: "clock"
-        text: [qsTr("Hyperbox sends this message %1 when it is open. If Hyperbox is closed then, it sends the message the next time it opens.")
+        text: [qsTr("Email sends this message %1 when it is open. If Email is closed then, it sends the message the next time it opens.")
                 .arg(root.message ? Format.sendTime(root.message.sendAt, false) : ""),
             // "Cancel if someone replies" (the send menu).
-            root.message?.cancelOnReply ? qsTr("Hyperbox cancels it if someone replies first.") : ""
+            root.message?.cancelOnReply ? qsTr("Email cancels it if someone replies first.") : ""
         ].filter(line => line !== "").join("\n")
     }
     // C15: the server refused it for good.
@@ -131,7 +132,7 @@ ReaderPane {
         icon: "alert"
         readonly property string reason: (root.message?.reason ?? "").trim().replace(/\.$/, "")
         text: reason !== "" ? qsTr("Could not send: %1. Edit the draft or try again.").arg(reason)
-            : qsTr("Hyperbox could not send this message. Edit the draft or try again.")
+            : qsTr("Email could not send this message. Edit the draft or try again.")
         secondaryAction: qsTr("Retry")
         action: qsTr("Edit draft")
         primary: true
@@ -150,9 +151,11 @@ ReaderPane {
         onActionClicked: root.signInClicked()
     }
     MessageCard {
+        density: root.density
         visible: root.body !== null
         Layout.fillWidth: true
         from: qsTr("You")
+        snippet: root.body?.text.replace(/\s+/g, " ").trim() ?? ""
         email: root.body?.to.length ? qsTr("to %1").arg(root.body.to.join(", ")) : ""
         time: !root.message ? "" : root.scheduled ? Format.sendTime(root.message.sendAt, true) : Format.mailTime(root.message.sendAt)
         readOnly: true

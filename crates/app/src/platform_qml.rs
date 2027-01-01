@@ -66,6 +66,9 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "titleBarChanged"]
         fn title_bar_changed(self: &Platform);
+        #[qinvokable]
+        #[cxx_name = "placeTitleBarButtons"]
+        fn place_title_bar_buttons(self: &Platform, center: f64);
         /// What a double click on the window's top edge does: "zoom", "minimize" or "none".
         #[qinvokable]
         #[cxx_name = "titleBarDoubleClick"]
@@ -106,6 +109,10 @@ impl qobject::Platform {
 
     fn title_bar_changed(&self) {
         crate::platform::current().title_bar_changed();
+    }
+
+    fn place_title_bar_buttons(&self, center: f64) {
+        crate::platform::current().place_title_bar_buttons(center);
     }
 
     fn place_maximize_button(&self, x: f64, y: f64, width: f64, height: f64) {

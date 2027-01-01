@@ -114,8 +114,8 @@ Item {
     Repeater {
         id: pairs
         model: [{ tone: "", message: "Archived “Car for Friday”", action: "Undo", icon: "check" },
-                { tone: "error", message: "Hyperbox could not move 3 threads to Travel. The server did not answer.", action: "Try again", icon: "check" },
-                { tone: "inverse", message: "Hyperbox 0.2 is ready", action: "Restart", icon: "download" }]
+                { tone: "error", message: "Email could not move 3 threads to Travel. The server did not answer.", action: "Try again", icon: "check" },
+                { tone: "inverse", message: "Email 0.2 is ready", action: "Restart", icon: "download" }]
         delegate: Item {
             required property var modelData
             required property int index

@@ -5,7 +5,8 @@ import Hyperbox.Ui
 // - a touchpad moves the content with the fingers, 2.5 px per pixel of finger travel (GTK 4's
 //   factor, so it keeps pace with GTK apps on the same desktop), and glides on when they lift
 //   fast (exponential friction, as GTK); a new swipe during a glide adds to its speed, as in GTK;
-//   fingers that stop before they lift do not glide;
+//   fingers that stop before they lift do not glide. macOS uses AppKit's original pixel
+//   deltas and momentum instead, with no multiplier or second generated glide;
 // - a mouse wheel moves one step per notch (GTK's step: the view height to the power 2/3, scaled
 //   by the desktop's wheel lines), eased over duration-fast; more notches extend the same move;
 //   with Smooth scrolling off (`Theme.smoothScrolling`), each notch and reading key moves at once,
@@ -36,9 +37,33 @@ Item {
 
     required property Flickable flickable
     property bool overscroll: false
+    // Optional intent at the start edge, in finger pixels. It is independent of the visual
+    // stretch so a short view and reduced motion can use the same gesture.
+    property bool trackStartPull: false
+    readonly property real startPull: _startPull
+    property real _startPull: 0
+    // A reversal clears distance, but only an end/cancel rearms a once-per-gesture consumer.
+    signal startPullEnded()
+    onTrackStartPullChanged: endStartPull()
+    onEnabledChanged: if (!enabled) endStartPull()
+    onVisibleChanged: if (!visible) endStartPull()
+    // AppKit supplies the scroll distance and momentum for a precise wheel gesture.
+    property bool nativeTouchpad: Qt.platform.os === "osx"
+    property bool nativeTouchpadMoved: false
+    // The rest of this gesture's momentum is not for the view: an end took it (AppKit drops it
+    // there too), or what also ends a glide (a press, a key's step, new content). Any event from
+    // the fingers, and the gesture's end, clear it.
+    property bool momentumSpent: false
+    onNativeTouchpadChanged: {
+        glide.stop()
+        samples = []
+        carried = null
+        nativeTouchpadMoved = false
+        springBack()
+    }
     // Content pixels per pixel of finger travel (GTK 4: MAGIC_SCROLL_FACTOR). At 1:1 the owner
     // found the app slow next to GTK and browser windows.
-    readonly property real touchpadFactor: 2.5
+    readonly property real touchpadFactor: nativeTouchpad ? 1 : 2.5
     // Friction of the glide, per second (GTK: 4): the speed falls to 1/e in 250 ms.
     readonly property real friction: 4
     // Below this speed (px/s) a glide stops, and a lift does not start one.
@@ -53,6 +78,9 @@ Item {
     // numbers): the stretch is the finger travel / stiffness, and a rebound from x0 at speed v0 is
     // (x0 + v0 · amplitude · t) · e^(−stiffness / period · t).
     readonly property real stiffness: 20
+    // Keep upstream's resistance, and bound held travel as well as release motion. Discard
+    // excess distance at the limit so reversing the fingers responds at once.
+    readonly property real stretchLimit: 32
     readonly property real reboundPeriod: 1.6
     readonly property real reboundAmplitude: 0.31
 
@@ -99,11 +127,34 @@ Item {
     function halt() {
         stop()
         recent.stop() // after step.stop(), which restarts it
+        nativeTouchpadMoved = false
+        momentumSpent = true
+        // A model update can halt motion while the same fingers still hold the gesture.
+        _startPull = 0
+    }
+
+    function endStartPull() {
+        _startPull = 0
+        startPullEnded()
+    }
+    function updateStartPull(wheel, fingers, dy) {
+        if (!trackStartPull) return
+        if (wheel.phase !== Qt.NoScrollPhase) quiet.stop()
+        // Momentum is not another request, and lateral/modified input cancels accumulated
+        // distance without rearming a consumer in this same physical gesture.
+        if (!fingers || wheel.modifiers !== Qt.NoModifier || wheel.phase === Qt.ScrollMomentum || dy <= 0
+                || Math.abs(wheel.pixelDelta.x) > Math.abs(wheel.pixelDelta.y)) {
+            _startPull = 0
+            return
+        }
+        const past = Math.max(0, dy - Math.max(0, flickable.contentY - minY()))
+        _startPull = past > 0 ? _startPull + past / touchpadFactor : 0
     }
 
     function moveBy(dy) {
-        flickable.contentY = clamp(flickable.contentY - dy, minY(), maxY())
+        // Tell the reader about the scroll before contentY can trigger a layout or follow update.
         recent.restart()
+        flickable.contentY = clamp(flickable.contentY - dy, minY(), maxY())
     }
 
     // Reads each wheel event's source before the handler below gets it.
@@ -121,21 +172,36 @@ Item {
     // touchpad (or a Magic Mouse) or from a wheel. Fingers are known by the event's source, never
     // by its deltas: macOS gives a mouse wheel a pixel delta too.
     function handle(wheel, fingers) {
+        // A phase-less gesture stays alive while fingers move in either direction, even after
+        // reversing away from the edge. Only a real pause can rearm its refresh consumer.
+        if (trackStartPull && fingers && wheel.phase === Qt.NoScrollPhase) quiet.restart()
         if (wheel.modifiers & Qt.ControlModifier) {
+            _startPull = 0
             wheel.accepted = false
             return
         }
         // Wayland ends a touchpad scroll with a ScrollEnd of no distance. A sideways swipe ends
         // with one too; the item below that took the swipe needs it.
         if (wheel.phase === Qt.ScrollEnd) {
-            wheel.accepted = samples.length > 0 || stretch !== 0
+            wheel.accepted = samples.length > 0 || nativeTouchpadMoved || momentumSpent || stretch !== 0 || startPull > 0
             springBack()
-            startGlide()
+            nativeTouchpadMoved = false
+            momentumSpent = false
+            if (nativeTouchpad) samples = []
+            else startGlide()
             return
+        }
+        if (wheel.phase !== Qt.ScrollMomentum) momentumSpent = false
+        else if (momentumSpent) return
+        if (wheel.phase === Qt.ScrollBegin) {
+            nativeTouchpadMoved = false
+            if (trackStartPull) quiet.stop()
+            endStartPull()
         }
         // A mouse notch (or a new scroll's begin) ends a stretch whose lift never came.
         if (!fingers) springBack()
         const dy = fingers ? wheel.pixelDelta.y * touchpadFactor : wheel.angleDelta.y / 120 * notch()
+        updateStartPull(wheel, fingers, dy)
         if (dy !== 0 && wheel.phase !== Qt.ScrollMomentum) used()
         if (fingers && overStretch(dy, wheel)) {
             wheel.accepted = true
@@ -152,6 +218,7 @@ Item {
             if (glide.running) carried = { velocity: glide.velocity, time: Date.now() }
             stop()
             moveBy(dy)
+            nativeTouchpadMoved = nativeTouchpad
             const now = Date.now()
             samples = samples.filter(s => now - s.t <= sampleWindow).concat([{ t: now, dy: dy }])
         } else {
@@ -162,22 +229,50 @@ Item {
     // Overscroll: the fingers move past an end, or back from it. True when it took `dy`.
     function overStretch(dy, wheel) {
         if (!overscroll || !elastic || Theme.motionScale === 0 || dy === 0) return false
+        // Momentum further past the end: the fingers that held the stretch are gone. macOS sends no
+        // ScrollEnd for a lift into momentum, only one when the momentum is over, up to seconds
+        // later; the stretch waited for it, and momentum pulled it further out.
+        const momentum = wheel.phase === Qt.ScrollMomentum
+        if (momentum && shift.y * dy > 0) {
+            momentumSpent = true
+            springBack()
+            return true
+        }
         if (bounce.running) {
             bounce.stop()
             stretch = shift.y * stiffness * touchpadFactor
         }
+        let beyond = dy
         if (stretch === 0) {
-            const past = (dy > 0 && flickable.contentY <= minY()) || (dy < 0 && flickable.contentY >= maxY())
-            if (!past || maxY() <= minY()) return false
+            if (maxY() <= minY()) return false
+            const edge = dy > 0 ? minY() : maxY()
+            const to = flickable.contentY - dy
+            if (dy > 0 ? to >= edge : to <= edge) return false
+            // Keep the part of this event that crosses the edge, instead of clamping it away.
+            const inside = flickable.contentY - edge
+            beyond -= inside
+            const velocity = momentum ? speed() : 0
             stop()
             samples = []
+            if (inside !== 0) moveBy(inside)
+            if (momentum) {
+                // It bounces once where it meets the end, as a glide does.
+                momentumSpent = true
+                rebound(velocity)
+                return true
+            }
         }
-        const next = stretch + dy
-        if (stretch !== 0 && Math.sign(next) !== Math.sign(stretch)) {
+        // Fingers that turn back take the content with them, 1:1 as in AppKit: with the resistance
+        // both ways, a 20 px stretch held the content still for the next 400 px of fingers.
+        const resistance = stiffness * touchpadFactor
+        const back = stretch * dy < 0
+        const next = stretch + beyond * (back ? resistance : 1)
+        if (back && next * dy >= 0) {
             // Back past the end: the rest scrolls the content.
             setStretch(0)
-            quiet.stop()
-            moveBy(next)
+            // Phase-less input still needs the pause to end its tracked pull after a reversal.
+            if (!trackStartPull || wheel.phase !== Qt.NoScrollPhase) quiet.stop()
+            moveBy(next / resistance)
             return true
         }
         setStretch(next)
@@ -188,21 +283,26 @@ Item {
     // `value` is in content px, the finger travel times touchpadFactor; AppKit divides the
     // finger travel.
     function setStretch(value) {
-        stretch = value
-        shift.y = value / touchpadFactor / stiffness
+        const limit = stretchLimit * touchpadFactor * stiffness
+        stretch = clamp(value, -limit, limit)
+        shift.y = stretch / touchpadFactor / stiffness
     }
     // The fingers lifted: the content goes back from where it is on the screen.
     function springBack() {
         quiet.stop()
+        endStartPull()
         if (stretch === 0) return
         stretch = 0
         rebound(0)
     }
-    // AppKit's rebound from the stretch on screen, at `speed` px/s past the end (a glide that ran
-    // into it): out a little, then back.
+    // AppKit's rebound from the stretch on screen, at `speed` px/s past the end (a glide or
+    // momentum that ran into it): out a little, then back. From the end it goes out by speed ·
+    // amplitude · period / stiffness / e; the limit is on the speed, so a fast one still turns
+    // in a curve and does not rest at the limit.
     function rebound(speed) {
+        const fastest = stretchLimit * Math.E * stiffness / reboundPeriod / reboundAmplitude
         bounce.from = shift.y
-        bounce.speed = speed
+        bounce.speed = clamp(speed, -fastest, fastest)
         bounce.elapsed = 0
         bounce.restart()
     }
@@ -251,6 +351,7 @@ Item {
     // step. Positive `dy` moves the content down (toward the start), as the wheel's delta.
     function scrollBy(dy) {
         glide.stop()
+        momentumSpent = true
         home.stop()
         if (Theme.motionScale === 0 || !Theme.smoothScrolling) {
             step.stop()
@@ -295,16 +396,20 @@ Item {
         scrollBy(dy)
     }
 
-    function startGlide() {
+    // The speed of the last samples, in px/s; 0 for fingers that stopped.
+    function speed() {
         const now = Date.now()
         const recentSamples = samples.filter(s => now - s.t <= sampleWindow)
+        if (recentSamples.length < 2) return 0
+        return recentSamples.reduce((sum, s) => sum + s.dy, 0) / Math.max(16, now - recentSamples[0].t) * 1000
+    }
+    function startGlide() {
+        const now = Date.now()
         const before = carried
+        let v = speed()
         samples = []
         carried = null
-        if (recentSamples.length < 2 || Theme.motionScale === 0) return
-        const span = Math.max(16, now - recentSamples[0].t) / 1000
-        let v = recentSamples.reduce((sum, s) => sum + s.dy, 0) / span
-        if (Math.abs(v) < minVelocity) return
+        if (Math.abs(v) < minVelocity || Theme.motionScale === 0) return
         if (before) {
             // GTK: the stopped glide's speed now, added in part when this swipe goes the same
             // way at least a third as fast, and up to 6 times over.
@@ -400,6 +505,7 @@ Item {
             if (!active) return
             if (!(point.pressedButtons & Qt.RightButton)) root.used()
             root.stop()
+            root.momentumSpent = true
             root.springBack()
         }
     }

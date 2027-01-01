@@ -10,7 +10,7 @@ import "../qml"
 // results): the window with the app rail, run with HYPERBOX_DEMO_STATE=empty. The scene moves
 // (motion scale 1) and the grab waits `at` ms ("at1500"), so a still shows the motion as the
 // artboard's renders do.
-//   HYPERBOX_DEMO_STATE=empty hyperbox-capture file://$PWD/crates/app/tests/capture/MailOnboard.qml /tmp/mail/inbox-at1500.png 1280 800 dark
+//   HYPERBOX_DEMO_STATE=empty email-capture file://$PWD/crates/app/tests/capture/MailOnboard.qml /tmp/mail/inbox-at1500.png 1280 800 dark
 Item {
     id: test
     property bool busy: true

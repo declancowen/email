@@ -237,7 +237,7 @@ impl Queue {
         let version: u32 = tx.query_row("PRAGMA user_version", [], |r| r.get(0)).db()?;
         if version > VERSION {
             return Err(Error::Storage(format!(
-                "the queue file has schema {version}, newer than this Hyperbox ({VERSION})"
+                "the queue file has schema {version}, newer than this Email ({VERSION})"
             )));
         }
         if version < VERSION {

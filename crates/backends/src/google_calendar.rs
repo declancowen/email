@@ -208,7 +208,7 @@ impl GoogleCalendars {
                 oauth.client_id(),
             )
             .await?
-            .ok_or_else(|| Error::Auth("Allow Hyperbox to save calendar events.".into()))?;
+            .ok_or_else(|| Error::Auth("Allow Email to save calendar events.".into()))?;
             let tokens = GoogleTokens::new(oauth, token).saving_calendar_writes_to(secrets, id);
             entry.insert(CalendarSession::new(tokens, base, self.limiter(id))?);
         }

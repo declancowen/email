@@ -7,9 +7,9 @@ import "../../../ui/tests/support"
 // Capture driver for the account error cards (artboards FixOutlookImap,
 // FixFastmailPlan, FixAdminConsent) in the whole app window. The demo stage picks the board, the
 // out file's folder and name the stills (<name>-<state>.png next to it):
-//   HYPERBOX_DEMO_STATE=fix-fastmail hyperbox-capture file://$PWD/crates/app/tests/capture/AccountFix.qml /tmp/fix/FixFastmailPlan-dark-0.png 1280 800 dark
+//   HYPERBOX_DEMO_STATE=fix-fastmail email-capture file://$PWD/crates/app/tests/capture/AccountFix.qml /tmp/fix/FixFastmailPlan-dark-0.png 1280 800 dark
 // The last part of the name is the group: run 0, 1, 2 … until a run saves nothing. Each run
-// saves three stills (hyperbox-capture waits 15 s at most); the steps before them run without
+// saves three stills (email-capture waits 15 s at most); the steps before them run without
 // grabs.
 // fix-outlook, fix-fastmail, fix-consent. States as the boards name them: banner, bannerFocus,
 // focus, page, hover, pressed, accounts; then per board: waiting and failed (Outlook: the browser

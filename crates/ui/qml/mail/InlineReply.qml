@@ -3,8 +3,8 @@ import QtQuick.Layouts
 import QtQuick.Templates as T
 import Hyperbox.Ui
 
-// The reply box (R, Shift R, F): the recipients with a Reply / Reply all / Reply to list / Forward switch, the body,
-// and a footer with attach, pop out, discard, the draft status and Send (SendButton: Send later,
+// The reply box (R, Shift R, F): the mode and sender, recipients, body, and a footer with attach,
+// pop out, discard, the draft status and Send (SendButton: Send later,
 // and Send and archive with `canSendAndArchive`). `joined`: it is
 // the bottom part of the MessageCard it answers, so the card draws the surface and the ring.
 // InlineReply { to: ["Lina Haddad"]; status: qsTr("Draft saved") }; reply.editor.load(html, text)
@@ -94,7 +94,6 @@ T.Control {
     // Draws the focused look without input, for the gallery: focus.
     property string forceState: ""
 
-    readonly property bool hasModes: canReplyAll || canReplyList || canForward
     readonly property bool showFocus: body.activeFocus || fields.activeRow.input.activeFocus || forceState === "focus" || focusHeld
     // The body, to focus it when the reply opens.
     readonly property alias editor: body
@@ -212,17 +211,6 @@ T.Control {
         acceptedButtons: Qt.AllButtons
     }
 
-    component ModeSwitch: Segmented {
-        label: qsTr("Reply mode")
-        options: [{ value: "reply", label: qsTr("Reply") }].concat(
-            root.canReplyAll ? [{ value: "replyAll", label: qsTr("Reply all") }] : [],
-            root.canReplyList ? [{ value: "replyList", label: qsTr("Reply to list") }] : [],
-            root.canForward ? [{ value: "forward", label: qsTr("Forward"), disabled: root.forwardOffline && root.mode !== "forward",
-                                 reason: qsTr("Connect to the internet to forward this message.") }] : [])
-        value: root.mode
-        onActivated: v => root.mode = v
-    }
-
     // Esc: the drop target first, then the reply closes.
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Escape && dropTarget.active)
@@ -251,36 +239,76 @@ T.Control {
     contentItem: ColumnLayout {
         spacing: 0
 
-        // The From line: the same columns as To under it.
-        ComposeField {
-            visible: root.showFrom
+        // The cowen reply header: what the box does (the button that opened it decides: Reply,
+        // Reply all, Forward) and from which address, then Close.
+        RowLayout {
+            id: replyHeader
             Layout.fillWidth: true
-            label: qsTr("From")
-            labelFor: fromSelect.trigger
-            labelWidth: fields.labelWidth
-            leftPadding: 18
-            rightPadding: 12
+            Layout.preferredHeight: 48
+            Layout.leftMargin: 18
+            Layout.rightMargin: 10
+            spacing: Theme.space2
 
+            // Measured from the common label edge to the sender's address.
+            readonly property real addressOffset: fromLabel.width + spacing
+                + (root.showFrom && (fromSelect.current?.account ?? 0) > 0 ? Theme.space2 + fromSelect.trigger.spacing : 0)
+
+            Label {
+                id: fromLabel
+                Layout.minimumWidth: 0
+                Layout.preferredWidth: Math.min(Math.ceil(implicitWidth), Math.floor(root.width / 2))
+                style: Theme.text.control
+                font.weight: 500
+                color: Theme.fg
+                elide: Text.ElideRight
+                text: root.mode === "forward" ? qsTr("Forward from")
+                    : root.mode === "replyAll" ? qsTr("Reply all from")
+                    : root.mode === "replyList" ? qsTr("Reply to list from") : qsTr("Reply from")
+            }
             Select {
                 id: fromSelect
+                visible: root.showFrom
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                Layout.maximumWidth: 360
                 variant: "inline"
+                constrainInlineWidth: true
                 label: qsTr("From")
-                // Room for a name and its address.
                 listWidth: 360
-                options: root.senders.map(a => ({ value: a.address, label: a.name || a.address, hint: a.name ? a.address : "", account: a.tone }))
+                options: root.senders.map(a => ({ value: a.address, label: a.address, detail: a.name ?? "", account: a.tone }))
                 value: root.fromAddress
                 onActivated: address => { if (address !== root.fromAddress) root.fromChanged(address) }
             }
+            Label {
+                visible: !root.showFrom
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                style: Theme.text.control
+                font.weight: 500
+                color: Theme.fg
+                elide: Text.ElideRight
+                text: root.fromAddress
+            }
+            Item { Layout.fillWidth: root.showFrom }
+            IconButton {
+                objectName: "replyClose"
+                size: "sm"
+                onCard: true
+                icon.name: "x"
+                text: qsTr("Close reply")
+                onClicked: root.closeRequested()
+            }
         }
+        Separator {}
         RecipientFields {
             id: fields
             Layout.fillWidth: true
             inline: true
-            labelWidth: root.showFrom ? 40 : 28
+            // A recipient chip has 8 px of left padding. Keep its text and the empty input
+            // in the same column as the sender address.
+            labelWidth: Math.round(replyHeader.addressOffset)
+                - (rowFor("to")?.indices.length > 0 ? Theme.space2 : 0)
             recipients: root.recipients
-            trailing: ModeSwitch { visible: root.hasModes && !root.narrow }
-            showBelowTo: root.hasModes && root.narrow
-            belowTo: ModeSwitch {}
             onRecipientEntered: (text, field) => root.recipientEntered(text, field)
             onRecipientRemoved: index => root.recipientRemoved(index)
             onSuggestionAccepted: (index, field) => root.suggestionAccepted(index, field)
@@ -314,7 +342,7 @@ T.Control {
                 // given, so it cannot also set the implicit width. The height follows contentHeight, as
                 // the Qt styles do; implicitContentHeight gave a polish loop.
                 implicitWidth: leftPadding + rightPadding
-                implicitHeight: Math.max(root.mode === "forward" && length === 0 ? 52 : 72, Math.round(contentHeight + topPadding + bottomPadding))
+                implicitHeight: Math.max(160, Math.round(contentHeight + topPadding + bottomPadding))
                 placeholderText: root.mode === "forward" ? qsTr("Add a message") : ""
 
                 Label {
@@ -493,14 +521,40 @@ T.Control {
             Layout.topMargin: 4
         }
 
-        // .hb-reply__foot: height 48px, padding 0 10px 0 12px, gap 2px.
+        // The cowen reply foot: Send and the draft's status on the left, the tools on the right.
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: false
-            Layout.preferredHeight: 48
-            Layout.leftMargin: 12
+            Layout.preferredHeight: 56
+            Layout.leftMargin: 16
             Layout.rightMargin: 10
             spacing: 2
+            SendButton {
+                id: sendButton
+                canSend: root.canSend && root.sendReason === ""
+                reason: root.sendReason
+                sending: root.sending
+                canSendLater: root.canSendLater
+                canArchive: root.canSendAndArchive
+                onSendClicked: root.send()
+                onSendLaterChosen: when => root.send(when)
+                onSendAndArchiveClicked: root.send(null, true)
+            }
+            // .hb-reply__status: 400 12px/16px, fg-subtle (danger when saving failed), margin 0 8px 0 4px.
+            Label {
+                Layout.leftMargin: 10
+                Layout.rightMargin: 8
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                Layout.maximumWidth: Math.ceil(implicitWidth)
+                style: Theme.text.caption
+                color: root.statusError ? Theme.danger : Theme.fgSubtle
+                elide: Text.ElideRight
+                text: root.status
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
+            }
+            Item { Layout.fillWidth: true }
             IconButton {
                 visible: root.canAttach
                 size: "sm"
@@ -544,33 +598,6 @@ T.Control {
                 icon.name: "more"
                 text: qsTr("More")
                 onClicked: root.moreClicked(replyMore)
-            }
-            // .hb-reply__status: 400 12px/16px, fg-subtle (danger when saving failed), margin 0 8px 0 4px.
-            Label {
-                Layout.leftMargin: 4
-                Layout.rightMargin: 8
-                Layout.fillWidth: true
-                Layout.minimumWidth: 0
-                Layout.maximumWidth: Math.ceil(implicitWidth)
-                style: Theme.text.caption
-                color: root.statusError ? Theme.danger : Theme.fgSubtle
-                elide: Text.ElideRight
-                text: root.status
-                Accessible.role: Accessible.StaticText
-                Accessible.name: text
-            }
-            Item { Layout.fillWidth: true }
-            SendButton {
-                id: sendButton
-                Layout.leftMargin: 8
-                canSend: root.canSend && root.sendReason === ""
-                reason: root.sendReason
-                sending: root.sending
-                canSendLater: root.canSendLater
-                canArchive: root.canSendAndArchive
-                onSendClicked: root.send()
-                onSendLaterChosen: when => root.send(when)
-                onSendAndArchiveClicked: root.send(null, true)
             }
         }
     }

@@ -480,15 +480,15 @@ async fn exchange(
             let message = match permission {
                 Permission::Calendar {
                     scope: CALENDAR_EVENTS_SCOPE,
-                } => "Allow Hyperbox to save events in Google Calendar.".into(),
+                } => "Allow Email to save events in Google Calendar.".into(),
                 Permission::Calendar { .. } => {
-                    "Allow calendar access to see your events in Hyperbox.".into()
+                    "Allow calendar access to see your events in Email.".into()
                 }
                 _ if profile.issuer == IssuerId::Google => {
-                    "Hyperbox needs access to Gmail: sign in again and allow it".into()
+                    "Email needs access to Gmail: sign in again and allow it".into()
                 }
                 _ => format!(
-                    "Hyperbox needs access to your {} mail: sign in again and allow it",
+                    "Email needs access to your {} mail: sign in again and allow it",
                     profile.name
                 ),
             };
@@ -503,7 +503,7 @@ async fn exchange(
             })
         {
             return Err(SignInFailure::NotGranted(format!(
-                "Hyperbox needs your verified {} email address.",
+                "Email needs your verified {} email address.",
                 profile.name
             )));
         }
@@ -517,7 +517,7 @@ async fn exchange(
                 .and_then(|t| id_token::email(t, &oauth.client.id))
                 .ok_or_else(|| {
                     SignInFailure::Refused(format!(
-                        "Hyperbox needs the email address of your {} account.",
+                        "Email needs the email address of your {} account.",
                         profile.name
                     ))
                 })?,

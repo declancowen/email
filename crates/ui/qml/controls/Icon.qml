@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import Hyperbox.Ui
 
-// A Lucide outline icon from Icons.qml: Icon { name: "archive"; size: 16; color: … }.
+// A Hugeicons outline icon from Icons.qml: Icon { name: "archive"; size: 16; color: … }.
 // It takes the color of the text it sits with. It is decoration: screen readers skip it.
 // A name ending in "-fill" is drawn filled: a set mark. star-fill, the mark of a starred thread or
 // message, is always Theme.star (owner, 2026-11-12), in a row, a header, a button or a menu item.
@@ -15,8 +15,8 @@ Item {
     // icon comes from (AccountMark), saved with the account.
     property string path
     property int size: 16
-    // Stroke width on the 24 px grid. "more" is three dots, drawn as thick round points.
-    property real stroke: name === "more" ? 3 : 1.75
+    // Stroke width on the 24 px grid (Hugeicons: 1.5).
+    property real stroke: 1.5
     property color color: Theme.fgMuted
     readonly property color ink: name === "star-fill" ? Theme.star : color
 

@@ -21,6 +21,8 @@ T.Control {
     property bool clearable: false
     // The hint of the key that focuses the field (`Keymap.hint("workspace.search")`).
     property string kbd: ""
+    // On the sidebar's ground: the base color with a line round it, so it reads as a field there.
+    property bool onNav: false
     // Draws a state without input, for the gallery and the state matrix: hover | focus.
     property string forceState: ""
     // Names for the addresses in from: and to: chips, by lowercase address.
@@ -91,9 +93,9 @@ T.Control {
     background: Rectangle {
         implicitHeight: Theme.controlMd
         radius: Theme.radiusMd
-        color: root.showFocus ? Theme.canvas : Theme.surfaceHover
+        color: root.showFocus || root.onNav ? Theme.canvas : Theme.surfaceHover
         border.width: 1
-        border.color: root.showFocus ? Theme.accentSolid : root.showHover ? Theme.controlOff : "transparent"
+        border.color: root.showFocus ? Theme.accentSolid : root.showHover ? Theme.controlOff : root.onNav ? Theme.line : "transparent"
         StateFade on border.color { instant: () => root.showHover || root.showFocus }
     }
 

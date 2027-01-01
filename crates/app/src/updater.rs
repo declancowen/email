@@ -15,7 +15,7 @@ use velopack::sources::{AutoSource, GithubSource, UpdateSource};
 use velopack::{UpdateCheck, UpdateInfo, UpdateManager, VelopackApp};
 
 /// The public repo whose GitHub releases hold the packages and the `releases.linux.json` feed.
-const FEED: &str = "https://github.com/daedlock/hyperbox";
+const FEED: &str = "https://github.com/declancowen/email";
 /// Another feed (a folder or a URL), to test an update before a release.
 const FEED_OVERRIDE: &str = "HYPERBOX_UPDATE_FEED";
 
@@ -154,6 +154,6 @@ pub fn apply_on_quit() {
     if let Err(e) =
         manager.wait_exit_then_apply_updates(&update, true, restart, Vec::<String>::new())
     {
-        log::error!("cannot apply Hyperbox {}: {e}", update.Version);
+        log::error!("cannot apply Email {}: {e}", update.Version);
     }
 }

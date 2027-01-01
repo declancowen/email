@@ -5,7 +5,7 @@ import Hyperbox.Ui
 // Capture driver for the calendar scoped to an account that cannot have a calendar while another
 // account has one (artboard CalendarTurnOn, lever partial "proton"), on a fake calendar model: no
 // account, browser or network. The scene rests, so any moment shows the same frame.
-//   hyperbox-capture file://$PWD/crates/app/tests/capture/CalendarCalendarlessScope.qml /tmp/p/proton-dark.png 1280 800 dark
+//   email-capture file://$PWD/crates/app/tests/capture/CalendarCalendarlessScope.qml /tmp/p/proton-dark.png 1280 800 dark
 Item {
     id: test
     property bool busy: true

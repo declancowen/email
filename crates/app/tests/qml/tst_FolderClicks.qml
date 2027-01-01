@@ -78,7 +78,7 @@ Item {
             { what: "the Inbox again", until: () => shell.mailbox === "inbox" && shell.folder === "" && shell.threads.threadCount > 0,
               then: () => test.click("Receipts") },
             { what: "a folder after the Inbox", until: () => test.settled("Receipts"),
-              then: () => check(shell.windowTitle === "Receipts · Gmail · Hyperbox", "the window title, got " + shell.windowTitle) },
+              then: () => check(shell.windowTitle === "Receipts · Gmail · Email", "the window title, got " + shell.windowTitle) },
         ]
     }
 }

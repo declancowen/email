@@ -39,6 +39,40 @@ Date: 2026-11-11. Status: accepted. Task: HB-098 (architect). Extends 0006 (loca
 - Before: Qt's Flickable turned one notch into a kinetic flick of 72 px with a 250 ms tail (measured: 57 px after 64 ms, 72 px after 260 ms), and HTML mail had its own wheel code (24 px lines). A mouse drag also moved the list and the reader: now only touch drags them (`acceptedButtons: Qt.NoButton`).
 - `ScrollBar` (Hyperbox.Ui): a thin overlay bar (6 px thumb in line-strong, fg-subtle on hover; the design's `scrollbar-width: thin`), shown while the view scrolls and 700 ms after, while hovered or dragged; it fades out over duration-slow.
 
+### macOS native scroll distance (2026-12-21)
+
+On macOS, every WheelScroller uses AppKit pixel deltas and momentum by default. A
+60 px touchpad gesture moves content 60 px; the GTK multiplier and generated glide
+remain for platforms without native momentum. A native lift adds no generated
+glide. Mail lists, full readers and peeks use the same path.
+
+Edge motion keeps upstream's resistance of 20: an 80 px pull moves 4 px and a 400 px
+pull moves 20 px. Held stretch and rebound are bounded to 32 px in either direction.
+Excess held distance is discarded at that limit, and fingers that turn back take the
+content with them 1:1, as in AppKit: with the resistance both ways, a 20 px stretch held
+the content still for the next 400 px of fingers.
+The spring keeps its existing return timing; pull-to-refresh intent is measured
+separately and keeps its threshold.
+
+Momentum is not fingers (2027-01-01). Qt's Cocoa plugin (`qnsview_mouse.mm`) sends no
+`ScrollEnd` when the fingers lift into momentum: the first momentum event is one more
+`ScrollUpdate`, then come `ScrollMomentum` events, and the `ScrollEnd` only when the
+momentum is over, a second or more later. So:
+
+- Momentum that runs into an end bounces there once, at its speed (at most 32 px out), and
+  the rest of it is dropped; a stretch the fingers held goes back at the first
+  `ScrollMomentum`. Before, momentum pulled the stretch on and held it until it died out.
+  WebKit's `ScrollingEffectsController`, which follows AppKit, does the same.
+- Momentum stays in the view its fingers scrolled, also when the pointer moves to another
+  pane. macOS sends it to the pointer, and Qt Quick has no grab for it as QtWidgets has
+  (`wheel_widget`); the window's gesture filter (`gestures.cpp`, `keepPlace`) sends it on to
+  where the fingers were.
+- A press, a reading key, back to the start and another thread in the reader end the
+  momentum, as they end a generated glide.
+
+`tst_MailMomentum.qml` sends this sequence. A test of a Mac swipe sends no `ScrollEnd`
+before the momentum: one that did passed while the edge was wrong.
+
 ### Dev switches (never in the UI, never default)
 - `HYPERBOX_DATA_DIR=<folder>`: the app uses that folder in place of the mail data in the profile's home folder (`~/.hyperbox`).
 - `HYPERBOX_OFFLINE=1`: no Account loop starts and the keyring is not used; actions stay in the folder's queue. `hyperbox-bench` with `HYPERBOX_DATA_DIR` is always offline. `design/review/bench.py --data <folder>` runs the bench on a fresh copy of the folder and deletes the copy after.

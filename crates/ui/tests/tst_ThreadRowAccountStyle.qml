@@ -53,12 +53,12 @@ Item {
             { what: "the bar", until: () => find(row, "rowAccountBar").visible,
               then: () => {
                   const bar = find(row, "rowAccountBar")
-                  check(bar.x === row.leftInset - 8 && bar.width === 3, "3 px, 8 px left of the fill: x " + bar.x)
+                  check(bar.x === row.leftInset && bar.width === 3, "3 px, aligned with the row inset: x " + bar.x)
                   check(bar.y === 7 && bar.height === row.height - 14, "7 px from the top and bottom")
                   check(Qt.colorEqual(bar.color, Theme.accountColor(7)), "the account's color (Green)")
                   check(!find(row, "rowAccountDot").visible, "no dot with the bar")
                   row.forceState = "hover"
-                  check(bar.visible && bar.x === row.leftInset - 8, "hover does not touch the bar")
+                  check(bar.visible && bar.x === row.leftInset, "hover does not touch the bar")
                   row.forceState = ""
                   row.density = "comfortable"
               } },

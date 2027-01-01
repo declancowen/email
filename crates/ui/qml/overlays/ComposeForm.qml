@@ -78,6 +78,9 @@ T.Control {
     property bool canSendLater: true
     property bool canSendAndArchive: false
     property bool canPopOut: true
+    property bool canExpand: false
+    property bool expanded: false
+    signal expandClicked()
     property alias canAddCc: fields.canAddCc
     // A reply's quote or a forward's message waits folded under the text ("•••"): `quoteOpened`
     // asks to put it in the text. `quoteLabel` is the button's name.
@@ -183,7 +186,7 @@ T.Control {
     }
     // In its own window: flat, and the body takes the height the window gives it.
     property bool windowed: false
-    // The height the sheet has around it: the body grows up to 360 px within it.
+    // The height around the sheet limits its writing area.
     property real roomHeight: 800
     // The close button, and Esc in a window (the sheet closes on Esc itself).
     signal closeClicked()
@@ -288,6 +291,17 @@ T.Control {
                 Accessible.name: text
             }
             IconButton {
+                objectName: "composeExpand"
+                visible: control.canExpand
+                size: "sm"
+                onCard: true
+                active: control.expanded
+                focusPolicy: Qt.TabFocus
+                icon.name: "fit"
+                text: control.expanded ? qsTr("Restore composer size") : qsTr("Expand composer")
+                onClicked: control.expandClicked()
+            }
+            IconButton {
                 visible: control.canPopOut
                 size: "sm"
                 onCard: true
@@ -384,7 +398,9 @@ T.Control {
             id: draftScroll
             Layout.fillWidth: true
             Layout.fillHeight: control.windowed
-            Layout.preferredHeight: control.windowed ? 120 : Math.max(120, Math.min(360, control.roomHeight - 448
+            // The expanded sheet is centred, so it needs less room above the form.
+            Layout.preferredHeight: control.windowed ? 120 : Math.max(120, Math.min(
+                control.expanded ? 460 : 360, control.roomHeight - (control.expanded ? 368 : 448)
                 - (formatBar.visible ? formatBar.implicitHeight + 8 : 0)))
             contentWidth: width
             contentHeight: writingArea.height + fileTray.height
@@ -414,7 +430,7 @@ T.Control {
                 RichTextArea {
                     id: bodyEdit
                     x: 16; y: 16
-                    width: Math.min(parent.width - 32, 52 * bodyMetrics.ch)
+                    width: Math.min(parent.width - 32, (control.expanded ? 72 : 52) * bodyMetrics.ch)
                     height: parent.height - 32
                     implicitHeight: contentHeight
                     onCursorRectangleChanged: draftScroll.showCaret()

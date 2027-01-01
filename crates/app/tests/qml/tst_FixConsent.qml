@@ -64,19 +64,19 @@ Item {
             { what: "the blocked mail shows in the banner", until: () => test.shell !== null && main.visible && test.work()?.fix === "adminConsent"
                   && test.shell.problem?.fix === "adminConsent" && test.banner?.visible,
               then: () => {
-                  check(test.banner.text === "Work mail is paused. Hyperbox needs your approval or your admin’s.", "the banner, got " + test.banner.text)
+                  check(test.banner.text === "Work mail is paused. Email needs your approval or your admin’s.", "the banner, got " + test.banner.text)
                   check(test.shell.fixStatus === "Work: mail paused", "the footer, got " + test.shell.fixStatus)
                   check(test.work().blocked.mail?.reason === "adminConsent", "the engine blocked the mail")
                   test.click(test.find(test.banner, "Fix"))
               } },
             { what: "Fix opens the page with the focus on Try again", until: () => test.page?.visible && test.card?.visible && test.card.actionButton(0)?.activeFocus,
               then: () => {
-                  check(test.card.title === "Approve Hyperbox again", "the card's title, got " + test.card.title)
+                  check(test.card.title === "Approve Email again", "the card's title, got " + test.card.title)
                   check(test.card.actionButton(0).text === "Try again" && test.card.actionButton(1).text === "Sign in again", "Try again and Sign in again")
                   check(test.page.approvalLink.value === test.work().blocked.mail.help && test.page.approvalLink.value.indexOf("/adminconsent?client_id=") > 0,
                         "the approval link from the engine, got " + test.page.approvalLink.value)
                   const services = test.page.services.services
-                  check(services[0].state === "paused" && services[0].detail === "paused until Hyperbox is approved", "Mail is paused: " + JSON.stringify(services[0]))
+                  check(services[0].state === "paused" && services[0].detail === "paused until Email is approved", "Mail is paused: " + JSON.stringify(services[0]))
                   check(services[1].state === undefined, "only the blocked services are paused: " + JSON.stringify(services[1]))
                   test.page.approvalLink.copied.connect(() => test.copies += 1)
                   test.click(test.page.approvalLink.button)

@@ -38,7 +38,7 @@ pub trait Platform: Sync {
         None
     }
 
-    /// The scene graph backend that `hyperbox-capture` forces, or `None` for Qt's own choice.
+    /// The scene graph backend that `email-capture` forces, or `None` for Qt's own choice.
     /// Linux names OpenGL: the offscreen platform there falls back to the software renderer,
     /// which cannot draw shaders. macOS keeps Qt's choice (Metal): its offscreen platform has no
     /// OpenGL, and a forced OpenGL ends the threaded render loop in `-[NSOpenGLContext setView:]`.
@@ -135,6 +135,10 @@ pub trait Platform: Sync {
 
     /// The main window's content moved under the title bar or out of it (its flags changed).
     fn title_bar_changed(&self) {}
+
+    /// The native title bar buttons' centre relative to the top of the client area in logical
+    /// pixels. A negative value restores the system's placement.
+    fn place_title_bar_buttons(&self, _center: f64) {}
 
     /// The menu word for a new message. macOS menus say "New Message", as Mail's File menu does.
     fn compose_word(&self) -> &'static str {

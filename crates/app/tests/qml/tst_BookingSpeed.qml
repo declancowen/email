@@ -10,7 +10,7 @@ import "../../../ui/tests/support"
 // copy is read once per change: one JSON.parse of the snapshot for every screen that shows it.
 // The numbers print as info lines, which test runs hide; to see them:
 //     QT_LOGGING_RULES=qml.info=true dbus-run-session --config-file=tools/dbus/session.conf -- \
-//         env HYPERBOX_QML_SOURCE=1 target/debug/hyperbox-capture file://$PWD/crates/app/tests/qml/tst_BookingSpeed.qml /tmp/s.png 800 600
+//         env HYPERBOX_QML_SOURCE=1 target/debug/email-capture file://$PWD/crates/app/tests/qml/tst_BookingSpeed.qml /tmp/s.png 800 600
 Item {
     id: test
     readonly property bool busy: driver.busy

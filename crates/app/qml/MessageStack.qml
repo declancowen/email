@@ -7,14 +7,15 @@ import Hyperbox.Ui
 
 // The messages of the open thread as cards: plain text in QML, HTML mail in its own page
 // (docs/adr/0007) with its remote images (or, with `blockRemoteImages`, blocked until the user
-// allows them), and attachments that open and save. Put it in a ReaderPane; it keeps the pane's 6 px gap between cards.
+// allows them), and attachments that open and save. Put it in a ReaderPane; the message cards and replies share the same gap.
 ColumnLayout {
     id: root
 
     // ThreadReader's messages (view::MessageView), oldest first.
     property var messages: []
+    property string density: "comfortable"
     property real accountId: -1
-    // Who answers for the thread's server, in "Gmail asked Hyperbox to wait." (the account name
+    // Who answers for the thread's server, in "Gmail asked Email to wait." (the account name
     // for IMAP).
     property string provider: "Gmail"
     property bool gravatar: false
@@ -570,7 +571,7 @@ ColumnLayout {
     // Per thread: messages whose images load this time ("Show images").
     property var loadOnce: ({})
 
-    spacing: 6 // .hb-reader__scroll gap
+    spacing: Theme.messageCardGap
 
     Settings {
         location: AppInfo.settingsFile
@@ -820,6 +821,7 @@ ColumnLayout {
         id: cardComponent
         MessageCard {
             id: card
+            density: root.density
             instantMotion: root.instantMotion
 
             required property real messageId
@@ -935,6 +937,8 @@ ColumnLayout {
             replyAllFirst: root.replyAllFirst
             onReplyClicked: root.composeRequested("reply", messageId)
             onReplyAllClicked: root.composeRequested("replyAll", messageId)
+            onForwardClicked: root.composeRequested("forward", messageId)
+            forwardBlocked: root.forwardBlocked(messageId)
             onEditDraftClicked: root.draftEditRequested(message)
             onDiscardDraftClicked: root.draftDiscardRequested(message)
             replying: messageId === root.replyMessage
@@ -1169,7 +1173,7 @@ ColumnLayout {
                 // that the first new row shows, in the same motion.
                 let scrollBy = 0
                 if (f && top > f.height - 64)
-                    scrollBy = Math.max(0, (last ? top : top + fold.height + 6) + block.rowHeight - f.height)
+                    scrollBy = Math.max(0, (last ? top : top + fold.height + root.spacing) + block.rowHeight - f.height)
                 block.start(scrollBy, last && focused && keyboard)
                 if (last) {
                     guard.restart()
@@ -1248,7 +1252,7 @@ ColumnLayout {
                     // The height it starts from: the fold's, when it takes the fold's place.
                     required property real from
                     required property bool animate
-                    readonly property int pad: last ? 0 : 6
+                    readonly property int pad: last ? 0 : root.spacing
                     // The motion, 0 … 1: the height grows with it, so one eased value drives the
                     // block, the cards below it and the reader's scroll.
                     property real progress: 1
@@ -1401,7 +1405,7 @@ ColumnLayout {
                         ColumnLayout {
                             id: rows
                             anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 8; rightMargin: 8; topMargin: 8 + block.pad }
-                            spacing: 6
+                            spacing: root.spacing
                             readonly property bool foldRows: true
                             // While a step's block grows, a row comes in as it gets fully inside
                             // the block, so the clip never cuts through a row's words; and the

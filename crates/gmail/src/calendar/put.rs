@@ -110,7 +110,7 @@ fn merged_guests(current: &Value, guests: &[String], removed: &[String]) -> Resu
     // A partial list would replace the full one and drop the guests Google left out.
     if current["attendeesOmitted"] == true {
         return Err(Error::Rejected(
-                "Google sent only part of the guest list, so Hyperbox cannot change the guests of this event. Change them in Google Calendar."
+                "Google sent only part of the guest list, so Email cannot change the guests of this event. Change them in Google Calendar."
                     .into(),
             ));
     }

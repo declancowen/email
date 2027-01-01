@@ -97,7 +97,7 @@ Item {
               then: () => click(flow.otherButton) },
             { what: "Other provider: the address", until: () => flow.settled && flow.step === "address" && flow.addressField.input.activeFocus,
               then: () => {
-                  check(flow.sceneTitle.text === "Your email address" && flow.sceneBody.text === "Hyperbox finds the settings of your provider.", "the MailOnboard address words")
+                  check(flow.sceneTitle.text === "Your email address" && flow.sceneBody.text === "Email finds the settings of your provider.", "the MailOnboard address words")
                   check(flow.primaryButton.text === "Continue" && !flow.primaryButton.enabled, "Continue is off with no address")
                   check(flow.backButton.text === "Back", "Back")
                   type("lina@north")

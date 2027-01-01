@@ -6,7 +6,7 @@ import "../../../ui/tests/support"
 // The menu bar item hidden (Settings › Notifications › Show Hyperbox in the menu bar, off), then
 // shown again after the event loop ran: the item must come back, and the app must not crash. It
 // needs the real menu bar, so it runs on macOS in the GUI session with the cocoa platform:
-//     python3 packaging/macos/bundle.py target/debug/hyperbox-capture target/debug/HyperboxCapture.app --version 0.0.0-dev --dev Devel
+//     python3 packaging/macos/bundle.py target/debug/email-capture target/debug/HyperboxCapture.app --version 0.0.0-dev --dev Devel
 //     open -n target/debug/HyperboxCapture.app --env HYPERBOX_CAPTURE_PLATFORM=cocoa --env HYPERBOX_QML_SOURCE=1 \
 //          -o out.log --args file://$PWD/crates/app/tests/capture/MenuBarToggle.qml out.png 400 300
 // "MENUBAR OK" in the log is the pass.

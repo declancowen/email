@@ -13,7 +13,10 @@ fn main() {
         std::process::exit(64);
     }
     // SAFETY: no other thread exists yet.
-    unsafe { hyperbox::memory::configure_heap() };
+    unsafe {
+        hyperbox::memory::configure_heap();
+        hyperbox::configure_qml_runtime();
+    }
     // Engine warnings on stderr, as the app logs them; no log file.
     hyperbox::diagnostics::start_stderr();
     // The real desktop and its GPU path, as the app runs. Only the settings are kept apart, so the

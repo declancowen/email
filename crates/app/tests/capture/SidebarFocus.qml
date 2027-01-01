@@ -6,7 +6,7 @@ import Hyperbox.Ui
 import "../../../ui/tests/support"
 
 // The sidebar row's keyboard focus ring in one account's view, classic and islands:
-//   hyperbox-capture file://$PWD/crates/app/tests/capture/SidebarFocus.qml <dir>/classic-dark-1440x900.png 1440 900
+//   email-capture file://$PWD/crates/app/tests/capture/SidebarFocus.qml <dir>/classic-dark-1440x900.png 1440 900
 Item {
     id: test
     readonly property bool busy: true

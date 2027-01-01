@@ -22,8 +22,13 @@ T.Button {
     // 0: 10 px from the left; 1: 30 px (a mailbox under its account, or the account row next to
     // its chevron); 2: 50 px (a sub-folder).
     property int depth: 0
-    // An account's color: its mark takes the icon's place.
+    // An account's color: its mark takes the icon's place, with its letter, icon or photo.
     property int tone: 0
+    property string letter
+    property string iconPath
+    property string avatar
+    // A label (a folder): its name picks the icon and its color (LabelIcon) in the icon's place.
+    property string label: ""
     // An account problem in place of the count: signIn | offline | cert | failed | syncing.
     // Sign-in and certificate problems are danger, offline is warning (.hb-side__health).
     property string health: ""
@@ -47,12 +52,15 @@ T.Button {
 
     implicitWidth: Math.round(Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding))
     implicitHeight: Math.round(Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding))
-    // .hb-folders__item: height 30, padding 0 10px, gap 10px; .hb-side__item--d1/d2: 30/50 px.
-    leftPadding: [10, 30, 50][Math.min(depth, 2)]
-    rightPadding: 10
+    // The cowen nav row: 28 px high, 8 px in, 8 px between the icon and the name.
+    leftPadding: [8, 24, 40][Math.min(depth, 2)]
+    rightPadding: 8
     topPadding: 0
     bottomPadding: 0
-    spacing: 10
+    // Separate adjacent hover/current fills without shrinking the 28 px click target.
+    topInset: 1
+    bottomInset: 1
+    spacing: 8
     hoverEnabled: true
     focusPolicy: Qt.TabFocus
     icon.name: "folder"
@@ -63,28 +71,37 @@ T.Button {
 
     contentItem: RowLayout {
         spacing: control.spacing
-        // .hb-side__mark: 15 px wide, the mark centered.
+        // A 20 px slot, the icon centered.
         Item {
-            implicitWidth: 15
-            implicitHeight: 15
+            implicitWidth: 20
+            implicitHeight: 20
             Icon {
-                visible: control.tone === 0
+                visible: control.tone === 0 && control.label === ""
                 anchors.centerIn: parent
                 name: control.icon.name
-                size: 15
+                size: 16
                 color: control.foreground
+            }
+            LabelIcon {
+                visible: control.label !== ""
+                anchors.centerIn: parent
+                label: control.label
             }
             AccountMark {
                 visible: control.tone > 0
                 anchors.centerIn: parent
                 tone: Math.max(1, control.tone)
+                glyph: control.letter !== ""
+                letter: control.letter
+                iconPath: control.iconPath
+                avatar: control.avatar
             }
         }
         Label {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             style: Theme.text.control
-            font.weight: control.strong || control.unread ? 600 : 400
+            font.weight: control.unread ? 600 : control.strong ? 500 : 400
             color: control.unread ? Theme.fg : control.foreground
             elide: Text.ElideRight
             text: control.text
@@ -132,7 +149,7 @@ T.Button {
 
     // Pressed over current over hover, as the CSS rules are ordered. Instant in, faded out (S6).
     background: Rectangle {
-        implicitHeight: 30
+        implicitHeight: 26
         radius: Theme.radiusMd
         color: control.showActive ? (control.onIsland ? Theme.surfacePressed : Theme.navPressed)
             : control.current ? (control.onIsland ? Theme.surfaceSelected : Theme.navSelected)

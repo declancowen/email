@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The macOS release build for one architecture: HYPERBOX_MAC_ARCH (arm64 or x86_64), by default
 # this Mac's. One cargo build, one app bundle, and from that bundle (docs/adr/0017):
-#   dist/macos/Hyperbox-<version>-macos-<arch>.dmg
-#                                             the disk image people download: Hyperbox.app and a
+#   dist/macos/Email-<version>-macos-<arch>.dmg
+#                                             the disk image people download: Email.app and a
 #                                             link to Applications on the brand background
 #   dist/macos/Hyperbox-*-macos-<arch>-full.nupkg, releases.macos-<arch>.json, assets.macos-<arch>.json
 #                                             the app's own updates (Velopack), as on Linux
@@ -10,7 +10,7 @@
 # Qt's macOS builds hold both architectures), ICU (Homebrew's icu4c for this Mac's architecture;
 # for x86_64 on Apple silicon, icu.sh builds it under Rosetta), vpk (dotnet tool install -g vpk --version 1.3.39-g8d2844f) and dmgbuild (pip install dmgbuild).
 # Signing: APPLE_SIGN_IDENTITY names a code signing identity in the keychain (its SHA-1 hash or
-# its name): Hyperbox's self-signed certificate, or a "Developer ID Application" certificate. With
+# its name): an upstream Hyperbox self-signed certificate, or a "Developer ID Application" certificate. With
 # a Developer ID, APPLE_NOTARY_PROFILE names a notarytool keychain profile, and the DMG is signed
 # and notarized too (only then: see below). Without an identity
 # the bundle gets an ad hoc signature (docs/release.md).
@@ -57,7 +57,7 @@ mkdir -p dist/symbols
 cp -R "$target/release/hyperbox.dSYM" dist/symbols/
 
 work=$(mktemp -d)
-app="$work/Hyperbox.app"
+app="$work/Email.app"
 python3 packaging/macos/bundle.py "$target/release/hyperbox" "$app" --version "$version"
 # Qt's frameworks, the plugins and the QML modules that
 # the sources import, next to the binary, with their install names fixed. It prints errors for
@@ -88,7 +88,7 @@ if [ -n "${PREVIOUS_RELEASES:-}" ]; then
   vpk download github --repoUrl "$PREVIOUS_RELEASES" --channel "$channel" --outputDir "$out" \
     || echo "no earlier release in $PREVIOUS_RELEASES: no delta package"
 fi
-vpk pack --yes --skip-updates --packId Hyperbox --packTitle Hyperbox --packVersion "$version" \
+vpk pack --yes --skip-updates --packId Hyperbox --packTitle Email --packVersion "$version" \
   --channel "$channel" --packDir "$app" --mainExe hyperbox \
   --icon crates/desktop/data/icons/macos/hyperbox.icns --noInst --outputDir "$out" \
   ${sign_args[@]+"${sign_args[@]}"}
@@ -97,8 +97,8 @@ vpk pack --yes --skip-updates --packId Hyperbox --packTitle Hyperbox --packVersi
 rm -rf "$work/dmg"
 mkdir -p "$work/dmg"
 ditto -x -k "$out/Hyperbox-$channel-Portable.zip" "$work/dmg"
-final="$work/dmg/Hyperbox.app"
-[ -d "$final" ] || { echo "vpk made no Hyperbox.app in the portable zip"; exit 1; }
+final="$work/dmg/Email.app"
+[ -d "$final" ] || { echo "vpk made no Email.app in the portable zip"; exit 1; }
 if [ -z "$identity" ]; then
   # An ad hoc signature on every part: Apple silicon runs no unsigned code at all.
   codesign --force --deep --sign - "$final"
@@ -110,10 +110,10 @@ rm -f "$out/Hyperbox-$channel-Portable.zip"
 tiffutil -cathidpicheck packaging/macos/dmg/background.png packaging/macos/dmg/background@2x.png \
   -out "$work/background.tiff"
 # Every file people download names its version (owner, 2026-12-05).
-dmg="$out/Hyperbox-$version-$channel.dmg"
+dmg="$out/Email-$version-$channel.dmg"
 rm -f "$dmg"
 dmgbuild -s packaging/macos/dmg/settings.py -D app="$final" -D background="$work/background.tiff" \
-  -D icon="$PWD/crates/desktop/data/icons/macos/hyperbox-volume.icns" "Hyperbox" "$dmg"
+  -D icon="$PWD/crates/desktop/data/icons/macos/hyperbox-volume.icns" "Email" "$dmg"
 # Only a notarized image gets a signature. macOS checks a signed image when it opens, so a
 # self-signed or not-yet-notarized one stops at "Not Opened" before anyone sees the app. macOS
 # does not check an unsigned image, and the app inside it gets the usual Open Anyway.

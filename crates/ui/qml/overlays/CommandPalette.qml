@@ -33,6 +33,8 @@ T.Popup {
     readonly property alias input: input
 
     property bool shortcutLink: false
+    // The keys that open this palette, shown at the end of the input row in place of Close.
+    property string openKeys
     signal shortcutsRequested()
     signal activated(var item)
 
@@ -57,16 +59,16 @@ T.Popup {
         close()
     }
 
-    // The list's most height: 420 px, or 96 px above the window bottom in a low window. The input
-    // row (48 px) and the footer (34 px) take the rest of the card.
-    readonly property int listMax: Math.max(120, Math.min(420, (parent ? parent.height : 800) - 96 - 96 - 82))
+    // The card's most height: 530 px, or 24 px above the window bottom in a low window. The input
+    // row (56 px) and the footer (34 px) take part of it.
+    readonly property int listMax: Math.max(120, Math.min(530, (parent ? parent.height : 800) - y - 24) - 56 - 34)
 
     // Keeps the active item in view, clear of the edge fades.
     function reveal() {
         const item = itemAt(activeIndex)
         if (!item || !scroller.interactive)
             return
-        const top = item.mapToItem(list, 0, 0).y + 6
+        const top = item.mapToItem(scroller.contentItem, 0, 0).y
         const margin = 24
         if (top - margin < scroller.contentY)
             scroller.contentY = Math.max(0, top - margin)
@@ -95,12 +97,12 @@ T.Popup {
     }
     Component.onCompleted: if (activeIndex < 0) activeIndex = enabledFrom(0, 1)
 
-    // .hb-palette: 560 px wide, at most the window's width; centered, 96 px from the top. A modal
-    // places itself (docs/adr/0003).
+    // cowen's command modal: 800 px wide, 16 px clear of each window side; centered, at 15% of the
+    // window's height. A modal places itself (docs/adr/0003).
     parent: T.Overlay.overlay
     x: Math.round(((parent ? parent.width : 0) - width) / 2)
-    y: 96
-    width: Math.min(560, parent ? parent.width : 560)
+    y: Math.round((parent ? parent.height : 0) * 0.15)
+    width: Math.min(800, (parent ? parent.width : 832) - 32)
     implicitHeight: implicitContentHeight
     padding: 0
     modal: true
@@ -118,25 +120,25 @@ T.Popup {
 
         background: Surface {
             level: Theme.shadow.popover
-            radius: Theme.radiusXl
+            radius: Theme.radiusLg
             color: Theme.surfaceRaised
         }
 
         contentItem: ColumnLayout {
             spacing: 0
 
-            // .hb-palette__input: 48 px with its bottom border, padding 0 14px, gap 10px.
+            // The input row: 56 px with its bottom border, padding 0 16px, gap 12px.
             RowLayout {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 47
-                Layout.leftMargin: 14
-                Layout.rightMargin: 14
-                spacing: 10
+                Layout.preferredHeight: 55
+                Layout.leftMargin: 16
+                Layout.rightMargin: 16
+                spacing: 12
 
                 Icon {
                     visible: control.prefix === ""
                     name: "search"
-                    size: 16
+                    size: 18
                     color: Theme.fgSubtle
                 }
                 // .hb-palette__prefix: padding 2px 8px, radius-sm.
@@ -168,9 +170,8 @@ T.Popup {
                     padding: 0
                     focus: true
                     verticalAlignment: TextInput.AlignVCenter
-                    // .hb-palette__input input: 400 15px; there is no token for it.
-                    font.family: Theme.fontSans
-                    font.pixelSize: Theme.px(15)
+                    font.family: Theme.text.body.font.family
+                    font.pixelSize: Theme.text.body.font.pixelSize
                     font.weight: Font.Normal
                     color: Theme.fg
                     selectionColor: Theme.accentSoft
@@ -199,7 +200,14 @@ T.Popup {
                         text: control.placeholder
                     }
                 }
+                Kbd {
+                    visible: control.openKeys !== ""
+                    keys: control.openKeys
+                    keyColor: Theme.surfaceRaised
+                    textColor: Theme.fgSubtle
+                }
                 IconButton {
+                    visible: control.openKeys === ""
                     size: "sm"
                     onCard: true
                     icon.name: "x"
@@ -210,16 +218,15 @@ T.Popup {
             }
             Separator {}
 
-            // .hb-palette__list: padding 6px. Groups are named by their title. At most 420 px (in a
-            // window under 720 px high, it stops 96 px above the bottom), then it scrolls; a 24 px
-            // fade at an edge says that more is there.
+            // The results scroll above listMax. The 24 px fades show when more results
+            // are outside the viewport.
             Flickable {
                 id: scroller
                 visible: !control.loading && control.groups.length > 0
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.min(contentHeight, control.listMax)
                 contentWidth: width
-                contentHeight: list.implicitHeight + 12
+                contentHeight: list.implicitHeight + list.y * 2
                 interactive: contentHeight > height
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
@@ -254,7 +261,7 @@ T.Popup {
 
                 ColumnLayout {
                     id: list
-                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6 }
+                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8; topMargin: 6 }
                     spacing: 0
                     Accessible.role: Accessible.List
                     Accessible.name: control.title
@@ -274,13 +281,12 @@ T.Popup {
                             Accessible.role: Accessible.Grouping
                             Accessible.name: modelData.title
 
-                            // .hb-palette__group: padding 10px 12px 4px.
                             Label {
                                 Layout.fillWidth: true
-                                topPadding: 10
+                                topPadding: 8
                                 leftPadding: 12
                                 rightPadding: 12
-                                bottomPadding: 4
+                                bottomPadding: 3
                                 style: Theme.text.labelSm
                                 color: Theme.fgSubtle
                                 elide: Text.ElideRight

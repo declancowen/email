@@ -10,6 +10,8 @@ T.Switch {
 
     // A setting row that names the feature beside the switch hides the switch's own label.
     property bool hideLabel: false
+    // A page with repeated choices can use duration-fast; other switches keep duration-base.
+    property int transitionDuration: Theme.duration.base
     // Draws a state without input, for the gallery and the state matrix: hover | active | focus.
     property string forceState: ""
 
@@ -61,12 +63,12 @@ T.Switch {
                 radius: height / 2
                 color: Theme.canvas
                 Behavior on width {
-                    NumberAnimation { duration: Theme.duration.base * Theme.motionScale; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easing.standard }
+                    NumberAnimation { duration: control.transitionDuration * Theme.motionScale; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easing.standard }
                 }
                 transform: Translate {
                     x: control.checked ? track.travel - knob.stretch : 0
                     Behavior on x {
-                        NumberAnimation { duration: Theme.duration.base * Theme.motionScale; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easing.standard }
+                        NumberAnimation { duration: control.transitionDuration * Theme.motionScale; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easing.standard }
                     }
                 }
             }

@@ -7,15 +7,28 @@ use std::pin::Pin;
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{QModelIndex, QString};
 use hyperbox_core::contract::Error;
-use hyperbox_core::contract::model::{AccountId, ThreadId};
+use hyperbox_core::contract::model::{AccountId, ThreadId, ThreadRow, Timestamp};
 use hyperbox_core::contract::source::SyncCursor;
 use hyperbox_core::contract::store::Page;
 use hyperbox_sync::AccountState;
 
 use super::rows::{Row, rows};
-use super::{PAGE, display, qobject};
+use super::{PAGE, qobject};
 use crate::mailbox::Mailbox;
 use crate::service::service;
+
+/// Only the contiguous query page advances its cursor. Retained filter rows and checked
+/// outliers can be older than mail the next page has not read yet.
+pub(super) fn page_tail<'a>(
+    rows: impl IntoIterator<Item = &'a ThreadRow>,
+    kept: &HashSet<ThreadId>,
+    selected_extra: &HashSet<ThreadId>,
+) -> Option<(Timestamp, ThreadId)> {
+    rows.into_iter()
+        .filter(|r| !kept.contains(&r.id) && !selected_extra.contains(&r.id))
+        .map(|r| (r.date, r.id))
+        .min()
+}
 
 #[derive(Default)]
 pub(super) struct FolderWindow {
@@ -469,15 +482,15 @@ impl qobject::ThreadListModel {
             self.reload_search();
             return;
         }
-        // Grouped rows are not in date order: the next page starts after the oldest row.
-        let Some(last) = self
-            .rows
-            .iter()
-            .max_by(|a, b| display::newest_first(&a.thread, &b.thread))
-        else {
+        // Grouped rows are not in date order; retained outliers are not part of the page.
+        let before = page_tail(
+            self.rows.iter().map(|r| &r.thread),
+            &self.kept,
+            &self.selected_extra,
+        );
+        if before.is_none() {
             return;
-        };
-        let before = Some((last.thread.date, last.thread.id));
+        }
         let view = self.view.clone();
         let generation = self.generation;
         self.as_mut().rust_mut().fetching = true;
@@ -512,6 +525,16 @@ impl qobject::ThreadListModel {
 
     fn append(mut self: Pin<&mut Self>, page: Vec<Row>) {
         let full = page.len() >= PAGE as usize;
+        // A page can consist of already shown checked rows. It still advances the contiguous
+        // window, so do not mistake that bridge for an exhausted local mailbox.
+        let previous_extras = self.selected_extra.len();
+        for row in &page {
+            self.as_mut()
+                .rust_mut()
+                .selected_extra
+                .remove(&row.thread.id);
+        }
+        let bridged = self.selected_extra.len() < previous_extras;
         let skip: HashSet<ThreadId> = self
             .rows
             .iter()
@@ -522,15 +545,21 @@ impl qobject::ThreadListModel {
             .into_iter()
             .filter(|r| !skip.contains(&r.thread.id))
             .collect();
-        self.as_mut().rust_mut().more = full
-            && !fresh.is_empty()
-            && self.rows.len() - self.kept.len() + fresh.len() < self.matches;
-        if !fresh.is_empty() {
+        let empty = fresh.is_empty();
+        self.as_mut().rust_mut().more =
+            full && (!fresh.is_empty() || bridged) && self.page_rows() + fresh.len() < self.matches;
+        if !empty {
             let mut rows = self.rows.clone();
             rows.extend(fresh);
             self.as_mut().replace_rows(rows);
         }
-        self.as_mut().fill();
+        if empty && bridged && self.more && self.fill_to == 0 {
+            // Qt's own fetchMore needs new rows too: a bridge inserts none and emits no
+            // rowsInserted signal that would otherwise make it request the following page.
+            self.as_mut().fetch_more(&QModelIndex::default());
+        } else {
+            self.as_mut().fill();
+        }
         self.update_list_end();
     }
 }

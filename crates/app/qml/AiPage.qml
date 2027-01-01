@@ -4,7 +4,7 @@ import Hyperbox.Ui
 
 // Settings › AI (Hyperbox Screens, page Signatures, section Settings: off, on, looking, missing;
 // board SettingsAgents: AgentsOff, AgentsEmpty, AgentsList, AgentsListHover, AgentsPaused).
-// AI in Hyperbox (docs/adr/0024): "Use AI in Hyperbox", then the backend and its model; no backend on
+// AI in Hyperbox (docs/adr/0024): "Use AI in Email", then the backend and its model; no backend on
 // this computer: how to install one. Then "Allow agents to connect", then the agents. Off with no agent:
 // what to know before turning it on. On with no agent: "No agents yet" and Connect an agent.
 // Agents: one row each (its summary and whether it is connected) and "Connect an agent". Off
@@ -52,7 +52,7 @@ SettingsPage {
     signal connectClicked()
 
     title: qsTr("AI")
-    lede: qsTr("AI in Hyperbox, and the AI agents that can use your mail and calendar.")
+    lede: qsTr("AI in Email, and the AI agents that can use your mail and calendar.")
 
     AgentWords { id: words; columns: root.columns }
 
@@ -77,24 +77,24 @@ SettingsPage {
         if (backend?.state === "signedOut")
             return qsTr("%1 is not signed in. Sign in to it in a terminal: %2").arg(backend.name).arg(backend.signIn)
         if (backend?.state === "missing")
-            return qsTr("Hyperbox cannot find %1 on this computer. Install it, then sign in to it.").arg(backend.name)
+            return qsTr("Email cannot find %1 on this computer. Install it, then sign in to it.").arg(backend.name)
         if (backend?.state === "unknown")
-            return qsTr("Hyperbox could not check the sign-in of %1. It checks again when you open this page.").arg(backend.name)
-        return qsTr("It uses your own sign-in. Hyperbox has no AI account of its own.")
+            return qsTr("Email could not check the sign-in of %1. It checks again when you open this page.").arg(backend.name)
+        return qsTr("It uses your own sign-in. Email has no AI account of its own.")
     }
 
     SettingGroup {
-        title: qsTr("AI in Hyperbox")
-        subtitle: qsTr("Hyperbox sends the AI tool only what a task needs. For a signature: your name, address, company and logo, and the signature from your sent mail. Never a message.")
+        title: qsTr("AI in Email")
+        subtitle: qsTr("Email sends the AI tool only what a task needs. For a signature: your name, address, company and logo, and the signature from your sent mail. Never a message.")
         SettingCard {
             SettingRow {
-                title: qsTr("Use AI in Hyperbox")
-                description: root.prefs.enabled ? qsTr("Hyperbox asks an AI tool on this computer when you ask for it.")
-                    : qsTr("Off: Hyperbox sends nothing to an AI tool.")
+                title: qsTr("Use AI in Email")
+                description: root.prefs.enabled ? qsTr("Email asks an AI tool on this computer when you ask for it.")
+                    : qsTr("Off: Email sends nothing to an AI tool.")
                 Switch {
                     id: useAiSwitch
                     objectName: "useAiSwitch"
-                    text: qsTr("Use AI in Hyperbox")
+                    text: qsTr("Use AI in Email")
                     hideLabel: true
                     checked: root.prefs.enabled
                     onToggled: {
@@ -108,7 +108,7 @@ SettingsPage {
                 objectName: "aiMissingRow"
                 visible: root.prefs.enabled && root.noBackend
                 title: qsTr("No AI tool on this computer")
-                description: qsTr("Install Claude Code or Codex and sign in to it. Hyperbox finds it on its own.")
+                description: qsTr("Install Claude Code or Codex and sign in to it. Email finds it on its own.")
                 leadingSize: 15
                 leading: Icon {
                     anchors.centerIn: parent
@@ -177,8 +177,8 @@ SettingsPage {
         SettingCard {
             SettingRow {
                 title: qsTr("Allow agents to connect")
-                description: root.allowed ? qsTr("Agents use Hyperbox through MCP while Hyperbox runs, also in the background.")
-                    : qsTr("No agent can use Hyperbox. Agents use it through MCP.")
+                description: root.allowed ? qsTr("Agents use Email through MCP while Email runs, also in the background.")
+                    : qsTr("No agent can use Email. Agents use it through MCP.")
                 Switch {
                     id: allowSwitch
                     objectName: "allowAgentsSwitch"
@@ -253,7 +253,7 @@ SettingsPage {
     // Off with no agent: before turning it on; on with no agent: how agents use Hyperbox.
     SettingGroup {
         visible: root.agents.length === 0
-        title: root.allowed ? qsTr("How agents use Hyperbox") : qsTr("Before you turn it on")
+        title: root.allowed ? qsTr("How agents use Email") : qsTr("Before you turn it on")
         SettingCard {
             Fact {
                 icon: "eye"

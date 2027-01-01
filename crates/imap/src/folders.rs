@@ -1,6 +1,8 @@
 //! The LIST answer as Folders: SPECIAL-USE roles (RFC 6154), common names when the server
 //! gives none, and names people can read (modified UTF-7, RFC 3501 5.1.3).
 
+use std::collections::HashMap;
+
 use hyperbox_core::contract::model::FolderRole;
 use hyperbox_core::contract::source::RemoteFolder;
 use imap_proto::NameAttribute;
@@ -10,11 +12,23 @@ use crate::session::Listed;
 /// The selectable mailboxes, INBOX first, then in the server's order. `\Noselect` and
 /// `\NonExistent` mailboxes hold no mail and are skipped.
 pub(crate) fn folders(listed: Vec<Listed>) -> Vec<RemoteFolder> {
+    // Role guesses use the original leaf, before the full display path is built. A server
+    // with no delimiter can have a literal slash in a folder's name; that is not a parent.
+    let common_roles: HashMap<_, _> = listed
+        .iter()
+        .filter_map(|l| {
+            let leaf = match l.delimiter.as_deref().filter(|d| !d.is_empty()) {
+                Some(d) => l.path.rsplit(d).next().unwrap_or(&l.path),
+                None => &l.path,
+            };
+            role_by_name(&display_name(leaf, None)).map(|role| (l.path.clone(), role))
+        })
+        .collect();
     let mut folders = server_folders(listed);
     // Common names give a role only when no mailbox has that role from the server.
     for i in 0..folders.len() {
         if folders[i].role.is_none()
-            && let Some(role) = role_by_name(&folders[i].name)
+            && let Some(&role) = common_roles.get(&folders[i].remote_id)
             && !folders.iter().any(|f| f.role == Some(role))
         {
             folders[i].role = Some(role);
@@ -85,16 +99,21 @@ fn role_by_name(name: &str) -> Option<FolderRole> {
     })
 }
 
-/// The last level of the path, decoded; INBOX shows as "Inbox".
+/// The full decoded path, with the server's hierarchy separator shown as `/`.
+/// Split before decoding so a separator in an encoded name stays part of that name.
+/// INBOX shows as "Inbox"; the remote id is never changed.
 fn display_name(path: &str, delimiter: Option<&str>) -> String {
     if path.eq_ignore_ascii_case("INBOX") {
         return "Inbox".into();
     }
-    let leaf = match delimiter.filter(|d| !d.is_empty()) {
-        Some(d) => path.rsplit(d).next().unwrap_or(path),
-        None => path,
-    };
-    decode_utf7(leaf).unwrap_or_else(|| leaf.to_owned())
+    match delimiter.filter(|d| !d.is_empty()) {
+        Some(d) => path
+            .split(d)
+            .map(|part| decode_utf7(part).unwrap_or_else(|| part.to_owned()))
+            .collect::<Vec<_>>()
+            .join("/"),
+        None => decode_utf7(path).unwrap_or_else(|| path.to_owned()),
+    }
 }
 
 /// Modified UTF-7: `&` starts base64 of UTF-16BE (with `,` for `/`), `-` ends it, `&-` is `&`.
@@ -171,10 +190,73 @@ mod tests {
                 ("Sent Items", "Sent Items", None),
                 ("Mail Sent", "Mail Sent", Some(FolderRole::Sent)),
                 ("Trash", "Trash", Some(FolderRole::Trash)),
-                ("Work/Travel", "Travel", None),
+                ("Work/Travel", "Work/Travel", None),
                 ("Junk", "Junk", Some(FolderRole::Spam)),
             ]
         );
+    }
+
+    #[test]
+    fn full_paths_keep_root_and_nested_labels_distinct() {
+        let folders = server_folders(vec![
+            listed("DevOps", vec![]),
+            listed("Input/DevOps", vec![]),
+            listed("Finance", vec![]),
+            listed("Input/Finance", vec![]),
+            listed("Entw&APw-rfe/&ZeVnLIqe-", vec![]),
+        ]);
+        let names: Vec<_> = folders
+            .iter()
+            .map(|f| (f.remote_id.as_str(), f.name.as_str()))
+            .collect();
+        assert_eq!(
+            names,
+            [
+                ("DevOps", "DevOps"),
+                ("Input/DevOps", "Input/DevOps"),
+                ("Finance", "Finance"),
+                ("Input/Finance", "Input/Finance"),
+                ("Entw&APw-rfe/&ZeVnLIqe-", "Entwürfe/日本語"),
+            ]
+        );
+    }
+
+    #[test]
+    fn display_paths_use_only_the_servers_hierarchy_separator() {
+        for (path, delimiter, expected) in [
+            ("Input.Finance", Some("."), "Input/Finance"),
+            ("Input/Finance", None, "Input/Finance"),
+            ("Input.Finance", None, "Input.Finance"),
+            ("Input.Finance", Some(""), "Input.Finance"),
+            ("Input/&AP", Some("/"), "Input/&AP"),
+            ("INBOX", Some("."), "Inbox"),
+        ] {
+            assert_eq!(display_name(path, delimiter), expected, "{path}");
+        }
+    }
+
+    #[test]
+    fn fallback_roles_still_use_the_original_leaf() {
+        let mut sent = listed("INBOX.Sent", vec![]);
+        sent.delimiter = Some(".".into());
+        let mut literal = listed("Work/Trash", vec![]);
+        literal.delimiter = None;
+        let mut empty = listed("Work/Archive", vec![]);
+        empty.delimiter = Some("".into());
+        let got = folders(vec![sent, listed("Work/Drafts", vec![]), literal, empty]);
+        assert_eq!(got[0].name, "INBOX/Sent");
+        assert_eq!(got[0].remote_id, "INBOX.Sent");
+        assert_eq!(got[0].role, Some(FolderRole::Sent));
+        assert_eq!(got[1].role, Some(FolderRole::Drafts));
+        assert_eq!(got[2].role, None);
+        assert_eq!(got[3].role, None);
+        // A server's explicit SPECIAL-USE role still wins over a common-name guess.
+        let got = folders(vec![
+            listed("Work/Sent", vec![]),
+            listed("Other", vec![NameAttribute::Sent]),
+        ]);
+        assert_eq!(got[0].role, None);
+        assert_eq!(got[1].role, Some(FolderRole::Sent));
     }
 
     #[test]

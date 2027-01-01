@@ -7,6 +7,9 @@
 void hyperbox_app_follow_title_bar(QQmlApplicationEngine &engine);
 // Shows or hides the main window's title text again, after its flags changed.
 void hyperbox_app_apply_title_bar();
+// Vertically centers the original AppKit buttons on the shell header. A negative value
+// restores the native position.
+void hyperbox_app_place_title_bar_buttons(double center);
 
 // What a double click on the title bar does, from System Settings › Desktop & Dock:
 // 0 nothing, 1 zoom, 2 minimize.

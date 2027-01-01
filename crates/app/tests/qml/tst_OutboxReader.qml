@@ -116,7 +116,7 @@ Item {
               } },
             { what: "a failed message with no reason", until: () => test.reads === 1,
               then: () => {
-                  check(test.banner().text === "Hyperbox could not send this message. Edit the draft or try again.",
+                  check(test.banner().text === "Email could not send this message. Edit the draft or try again.",
                       "a sentence with no empty reason, got " + test.banner().text)
                   reader.body = { to: ["Karim Mansour"], text: "Thanks Karim, both redlines look fine.",
                                   files: [{ name: "Contract-v3-signed.pdf", size: 19293798 }, { name: "scans.zip", size: 9542041 }] }

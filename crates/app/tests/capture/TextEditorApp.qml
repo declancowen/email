@@ -9,7 +9,7 @@ import "../../../ui/tests/support/reveal.js" as Scroll
 
 // The message text in the person's own editor, on the real window (Main.qml) in the demo, one
 // state per run (artboards ExternalEditorStates and Settings2Editor):
-//   PATH=<fake bin>:$PATH TERMINAL=kitty EDITOR=nvim hyperbox-capture \
+//   PATH=<fake bin>:$PATH TERMINAL=kitty EDITOR=nvim email-capture \
 //     file://$PWD/crates/app/tests/capture/TextEditorApp.qml <dir>/<state>-dark-1440x900.png 1440 900
 // The reply box: menu, rich, writing, saved, done, cancelled, notfound. Settings › Advanced:
 // editor-off, editor, editor-tested, editor-testfail, editor-unset, editor-error.

@@ -5,7 +5,7 @@ import Hyperbox.Ui
 import "../../../ui/tests/support"
 
 // The quote, images and window toasts of the composer in the demo mail, one state per run:
-//   hyperbox-capture file://$PWD/crates/app/tests/capture/ComposeQuote.qml <dir>/<state>-dark-1280x900.png 1280 900
+//   email-capture file://$PWD/crates/app/tests/capture/ComposeQuote.qml <dir>/<state>-dark-1280x900.png 1280 900
 // state: fold (a reply with its quote folded, "•••") | quote (the quote unfolded in the text) |
 // forward (a forward, its message folded) | image (a new message with an image, its menu open) |
 // sent (a compose window after a send, with its own "Sending" toast)

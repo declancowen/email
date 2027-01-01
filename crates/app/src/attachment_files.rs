@@ -956,7 +956,7 @@ fn error_text(e: &Error, name: &str) -> String {
                 format!("Could not save {name}.")
             }
         }
-        _ => "Hyperbox could not get the file.".into(),
+        _ => "Email could not get the file.".into(),
     }
 }
 

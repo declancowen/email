@@ -6,7 +6,7 @@ import Hyperbox.Ui
 import "../../../ui/tests/support"
 
 // The composer's formatted text in the demo mail, one state per run:
-//   hyperbox-capture file://$PWD/crates/app/tests/capture/Composer.qml <dir>/<state>-dark-1440x900.png 1440 900
+//   email-capture file://$PWD/crates/app/tests/capture/Composer.qml <dir>/<state>-dark-1440x900.png 1440 900
 // state: sheet (the new message with its formatting bar) | link (Ctrl K on a selection) |
 // reply (the inline reply with its bar shown) | plain (the reply in plain text mode)
 Item {

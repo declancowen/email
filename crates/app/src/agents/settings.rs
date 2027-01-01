@@ -64,9 +64,7 @@ fn seed(value: &Value, version: &str, known: &[String]) -> Result<Seed> {
             for (name, value) in colors {
                 if !known.iter().any(|k| k == name) {
                     let name: String = name.chars().take(40).collect();
-                    return Err(invalid(format!(
-                        "{name} is not a color of Hyperbox's themes."
-                    )));
+                    return Err(invalid(format!("{name} is not a color of Email's themes.")));
                 }
                 let text = value
                     .as_str()

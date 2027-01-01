@@ -19,7 +19,7 @@ Item {
             test.warm = preload
         }
     }
-    // A 180 px reader: hyperbox-capture sizes the test's root to its 1280 x 800 window, where all
+    // A 180 px reader: email-capture sizes the test's root to its 1280 x 800 window, where all
     // the cards would show.
     Flickable {
         id: viewport

@@ -95,7 +95,7 @@ async fn each_hyperbox_box_allows_only_its_own_settings_and_tools() {
                 .0;
             assert!(refused.starts_with("No access"), "{refused}");
             assert!(refused.contains(other.label()), "names the box: {refused}");
-            assert!(refused.contains("Hyperbox group"), "{refused}");
+            assert!(refused.contains("Email group"), "{refused}");
             let (tool, call) = tool_for(other);
             assert!(
                 hub.call(agent, tool, args(call)).await.is_err(),
@@ -309,7 +309,7 @@ async fn the_tool_list_and_status_follow_the_hyperbox_boxes() {
         .unwrap_err()
         .0;
     assert!(
-        refused.contains("“Compose, mail list and snippets” in the Hyperbox group"),
+        refused.contains("“Compose, mail list and snippets” in the Email group"),
         "{refused}"
     );
     let status = hub

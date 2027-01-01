@@ -643,7 +643,7 @@ async fn calendar_consent_requires_the_selected_account_and_calendar_permission(
                 );
                 assert!(
                     page.contains(
-                        "You signed in as other@example.com. Go back to Hyperbox and choose \
+                        "You signed in as other@example.com. Go back to Email and choose \
                          p@example.com on the Google page."
                     ),
                     "{page}"

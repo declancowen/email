@@ -83,7 +83,7 @@ impl Platform for Windows {
             .map_err(|e| e.to_string())
             .and_then(|exe| hyperbox_desktop::windows::install::register(&exe));
         if let Err(e) = registered {
-            log::warn!("Windows does not know this install of Hyperbox: {e}");
+            log::warn!("Windows does not know this install of Email: {e}");
         }
     }
 

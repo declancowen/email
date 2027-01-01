@@ -128,7 +128,7 @@ Item {
                   check(row() === "notSent", "the row's alert, got " + row())
                   check(card().banner.kind === "recipient", "a refused recipient, got " + JSON.stringify(card().banner))
                   check(note().tint && note().Accessible.role === Accessible.AlertMessage, "the note is a tint and an alert")
-                  check(note().text.startsWith("Gmail could not deliver to ") && note().text.endsWith("Hyperbox kept the message in the Outbox."),
+                  check(note().text.startsWith("Gmail could not deliver to ") && note().text.endsWith("Email kept the message in the Outbox."),
                         "the note names the refused address, got " + note().text)
                   check(note().action === "Try again" && note().secondaryAction === "Edit", "Try again and Edit, got " + note().action + ", " + note().secondaryAction)
                   reveal()
@@ -154,7 +154,7 @@ Item {
               } },
             { what: "a sign-in that expired: Not sent, and Sign in", until: () => at("failed", "failed") && noting("signed you out"),
               then: () => {
-                  check(note().text === "Gmail signed you out. Sign in and Hyperbox sends it.", "the sign-in note, got " + note().text)
+                  check(note().text === "Gmail signed you out. Sign in and Email sends it.", "the sign-in note, got " + note().text)
                   check(note().action === "Sign in", "Sign in, got " + note().action)
                   check(test.announced.includes(note().text), "the note is announced")
                   reveal()

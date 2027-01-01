@@ -386,6 +386,9 @@ pub struct ThreadListModelRust {
     /// Rows the list keeps although they stopped matching a filter (V6): they leave when the
     /// view, the mailbox or the search changes.
     kept: HashSet<ThreadId>,
+    /// Checked rows outside the contiguous local page. They stay visible, but must not move
+    /// the cursor past the unchecked mail between that page and these rows.
+    selected_extra: HashSet<ThreadId>,
     /// The Threads that match the filters in the store (the paging limit).
     matches: usize,
     /// The query generation of the rows on screen: rows of an older query are never kept.
@@ -414,6 +417,8 @@ struct Loaded {
     total: Count,
     matches: Count,
     kept: Vec<ThreadId>,
+    selected: Vec<ThreadId>,
+    selected_extra: HashSet<ThreadId>,
     folders: Vec<(AccountId, Option<String>)>,
     drafts: Option<(String, bool)>,
     sending: HashMap<ThreadId, SendingThread>,
@@ -621,6 +626,27 @@ fn read_sending(
     Ok(read)
 }
 
+/// A checked Thread can fall outside the newest page when mail arrives. Read it only while
+/// it still matches this query; a move or a removal must still take it out of the selection.
+fn read_selected(
+    store: &dyn Store,
+    query: &Query,
+    selected: &[ThreadId],
+    page: &[ThreadRow],
+) -> hyperbox_core::contract::Result<Vec<ThreadRow>> {
+    let present: HashSet<_> = page.iter().map(|row| row.id).collect();
+    let outside: Vec<_> = selected
+        .iter()
+        .copied()
+        .filter(|id| !present.contains(id))
+        .collect();
+    if outside.is_empty() {
+        return Ok(Vec::new());
+    }
+    let matching = store.matching_thread_ids(query, &outside)?;
+    store.thread_rows(&matching)
+}
+
 /// What `read_sending` found, with each row as the list shows it.
 fn sending_threads(
     s: &Service,
@@ -726,6 +752,7 @@ impl qobject::ThreadListModel {
                 Vec::new()
             };
         let sending = self.sending_ids();
+        let selected = self.selection.ids().to_vec();
         let number = self.started + 1;
         self.as_mut().rust_mut().started = number;
         let qt = self.qt_thread();
@@ -737,6 +764,7 @@ impl qobject::ThreadListModel {
             };
             let pinned = pinned(s, &view).await;
             let pinned_ids: HashSet<ThreadId> = pinned.keys().copied().collect();
+            let checked = selected.clone();
             let read = s
                 .list_read(move |store| {
                     let folders = view.folders(store)?;
@@ -764,6 +792,7 @@ impl qobject::ThreadListModel {
                             total,
                             total,
                             Vec::new(),
+                            HashSet::new(),
                             folders,
                             Some((serde_json::json!({ "rows": drafts, "more": more }).to_string(), more)),
                             HashMap::new(),
@@ -772,6 +801,9 @@ impl qobject::ThreadListModel {
                     let query = view.query(store)?;
                     let mut threads = store.threads(&query, page)?;
                     let matches = store.count(&query)?;
+                    let selected_rows = read_selected(store, &query, &checked, &threads)?;
+                    let selected_extra = selected_rows.iter().map(|r| r.id).collect();
+                    display::merge_kept(&mut threads, selected_rows);
                     if !view.only.any() {
                         // The Threads of fired reminders are on top; one the store's Inbox
                         // does not hold counts as a kept row.
@@ -784,7 +816,7 @@ impl qobject::ThreadListModel {
                         }
                         let extra = display::merge_pinned(&mut threads, rows, &pinned);
                         let sending = read_sending(store, &query, &sending, &threads, &pinned)?;
-                        return Ok((threads, total, matches, extra, folders, None, sending));
+                        return Ok((threads, total, matches, extra, selected_extra, folders, None, sending));
                     }
                     let all = view.query_all(store)?;
                     let total = store.count(&all)?;
@@ -800,11 +832,11 @@ impl qobject::ThreadListModel {
                         display::merge_kept(&mut threads, store.thread_rows(&still)?);
                     }
                     let sending = read_sending(store, &query, &sending, &threads, &pinned)?;
-                    Ok((threads, total, matches, kept, folders, None, sending))
+                    Ok((threads, total, matches, kept, selected_extra, folders, None, sending))
                 })
                 .await;
             match read {
-                Ok((threads, total, matches, kept, folders, drafts, sending)) => {
+                Ok((threads, total, matches, kept, selected_extra, folders, drafts, sending)) => {
                     let mut rows = rows(s, threads);
                     for row in &mut rows {
                         row.no_reply = pinned_ids.contains(&row.thread.id);
@@ -818,6 +850,8 @@ impl qobject::ThreadListModel {
                         total,
                         matches,
                         kept,
+                        selected,
+                        selected_extra,
                         folders,
                         drafts,
                         sending: sending_threads(s, sending, &pinned_ids),
@@ -862,11 +896,19 @@ impl qobject::ThreadListModel {
             total,
             matches,
             kept,
+            selected,
+            selected_extra,
             folders,
             drafts,
             sending,
         } = loaded;
         if self.generation != generation || self.server.local.is_some() || number <= self.applied {
+            return;
+        }
+        // A check made while this worker read ran needs its own membership check. Do not let
+        // an older snapshot remove that check (or restore a row that was just unchecked).
+        if self.selection.ids() != selected.as_slice() {
+            self.reload();
             return;
         }
         if drafts.is_some() && draft_limit < self.draft_limit {
@@ -892,11 +934,12 @@ impl qobject::ThreadListModel {
         if !self.searching {
             self.as_mut().open_folders(folders, number);
         }
-        let loaded = rows.len() - kept.len();
+        let loaded = rows.len() - kept.len() - selected_extra.len();
         let more = loaded >= limit as usize && (limit as usize) < matches.threads as usize;
         let mut rust = self.as_mut().rust_mut();
         rust.matches = matches.threads as usize;
         rust.kept = kept.into_iter().collect();
+        rust.selected_extra = selected_extra;
         rust.sending_threads.extend(sending);
         // The rows of this read are the store's: none came in for a send yet.
         rust.sending_extra.clear();
@@ -907,6 +950,7 @@ impl qobject::ThreadListModel {
     fn page_rows(&self) -> usize {
         (self.rows.len())
             .saturating_sub(self.kept.len())
+            .saturating_sub(self.selected_extra.len())
             .saturating_sub(self.sending_extra.len())
     }
 
@@ -1209,6 +1253,7 @@ impl qobject::ThreadListModel {
         rust.generation += 1;
         rust.more = false;
         rust.kept.clear();
+        rust.selected_extra.clear();
         self.as_mut().clear_checked();
         if self.searching {
             self.as_mut().clear_server_search();
@@ -1334,6 +1379,10 @@ impl qobject::ThreadListModel {
     /// Drops checked Threads that left the rows, then publishes the selection.
     fn prune_checked(mut self: Pin<&mut Self>) {
         let shown: HashSet<ThreadId> = self.rows.iter().map(|r| r.thread.id).collect();
+        self.as_mut()
+            .rust_mut()
+            .selected_extra
+            .retain(|id| shown.contains(id));
         self.as_mut().rust_mut().selection.retain(&shown);
         self.selection_changed();
     }
@@ -1550,6 +1599,7 @@ impl qobject::ThreadListModel {
         rust.generation += 1;
         rust.more = false;
         rust.kept.clear();
+        rust.selected_extra.clear();
         // What the sends' Threads look like depends on the view.
         rust.sending_threads.clear();
         rust.sending_extra.clear();
@@ -1607,6 +1657,155 @@ impl qobject::ThreadListModel {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn checked_rows_survive_arrivals_without_skipping_the_mail_before_them() {
+        use hyperbox_core::contract::model::FolderRole;
+        use hyperbox_core::contract::source::RemoteFolder;
+
+        let mut store = hyperbox_store::SqliteStore::in_memory().unwrap();
+        let mut account = crate::service::gmail_api_account("you@example.org", "Work", 1);
+        account.id = store.add_account(&account).unwrap();
+        let folders = store
+            .set_folders(
+                account.id,
+                &[
+                    RemoteFolder {
+                        remote_id: "INBOX".into(),
+                        name: "Inbox".into(),
+                        role: Some(FolderRole::Inbox),
+                    },
+                    RemoteFolder {
+                        remote_id: "TRASH".into(),
+                        name: "Trash".into(),
+                        role: Some(FolderRole::Trash),
+                    },
+                ],
+            )
+            .unwrap();
+        let add = |store: &mut dyn Store, n: usize| {
+            let raw = format!(
+                "From: Sender <sender@example.com>\r\nSubject: Thread {n}\r\n\
+                 Date: Mon, 09 Nov 2026 {:02}:{:02}:00 +0000\r\nMessage-ID: <m{n}@example.com>\r\n\
+                 \r\nText {n}.\r\n",
+                10 + n / 60,
+                n % 60
+            );
+            let (mut meta, body) =
+                hyperbox_mime::parse(raw.as_bytes(), account.id, &format!("m{n}"), None).unwrap();
+            meta.folders = vec![folders[0].id];
+            meta.provider_thread = Some(format!("t{n}"));
+            store.upsert_message(&meta, &body).unwrap();
+        };
+        for n in 0..120 {
+            add(&mut store, n);
+        }
+        let query = Query::unified_inbox();
+        let page = Page {
+            before: None,
+            limit: PAGE,
+        };
+        let original = store.threads(&query, page).unwrap();
+        let mut selection = selection::Selection::default();
+        for row in &original {
+            selection.toggle(row.id);
+        }
+        for n in 120..220 {
+            add(&mut store, n);
+        }
+
+        let mut shown = store.threads(&query, page).unwrap();
+        let extra = read_selected(&store, &query, selection.ids(), &shown).unwrap();
+        assert_eq!(
+            extra.len(),
+            PAGE as usize,
+            "every selected row moved outside the newest page"
+        );
+        let mut selected_extra: HashSet<_> = extra.iter().map(|r| r.id).collect();
+        display::merge_kept(&mut shown, extra);
+        assert!(
+            !selection.retain(&shown.iter().map(|r| r.id).collect()),
+            "new arrivals do not clear checks"
+        );
+        assert_eq!(
+            shown.len() - selected_extra.len(),
+            PAGE as usize,
+            "outliers do not enlarge the contiguous page"
+        );
+        let mut bridge = false;
+        let mut pages = 0;
+        loop {
+            let before = paging::page_tail(&shown, &HashSet::new(), &selected_extra);
+            let next = store
+                .threads(
+                    &query,
+                    Page {
+                        before,
+                        limit: PAGE,
+                    },
+                )
+                .unwrap();
+            if next.is_empty() {
+                break;
+            }
+            pages += 1;
+            assert!(pages < 10, "the cursor always advances");
+            let old_extra = selected_extra.len();
+            for row in &next {
+                selected_extra.remove(&row.id);
+            }
+            let all_shown = next.iter().all(|r| shown.iter().any(|s| s.id == r.id));
+            bridge |= next.len() == PAGE as usize && all_shown && selected_extra.len() < old_extra;
+            let full = next.len() == PAGE as usize;
+            display::merge_kept(&mut shown, next);
+            assert!(!selection.retain(&shown.iter().map(|r| r.id).collect()));
+            if !full {
+                break;
+            }
+        }
+        assert!(
+            bridge,
+            "one full page only bridges already displayed checked rows"
+        );
+        assert!(selected_extra.is_empty());
+        let expected = store
+            .threads(
+                &query,
+                Page {
+                    before: None,
+                    limit: u32::MAX,
+                },
+            )
+            .unwrap();
+        assert_eq!(
+            shown, expected,
+            "continued paging includes every intervening unchecked thread"
+        );
+
+        let moved = original.last().unwrap();
+        let remote = format!("m{}", moved.subject.strip_prefix("Thread ").unwrap());
+        store
+            .set_message_folders(account.id, &remote, &[folders[1].id])
+            .unwrap();
+        let mut fresh = store.threads(&query, page).unwrap();
+        let extra = read_selected(&store, &query, selection.ids(), &fresh).unwrap();
+        display::merge_kept(&mut fresh, extra);
+        assert!(selection.retain(&fresh.iter().map(|r| r.id).collect()));
+        assert!(
+            !selection.contains(moved.id),
+            "true membership changes still prune the moved thread"
+        );
+        assert_eq!(selection.ids().len(), PAGE as usize - 1);
+
+        // show()/set_display() clear checks on a destination/query change. No retained row can
+        // return after that clear, even if it still belongs to the old mailbox.
+        selection.clear();
+        assert!(
+            read_selected(&store, &query, selection.ids(), &fresh)
+                .unwrap()
+                .is_empty()
+        );
+    }
 
     #[test]
     fn mixed_starred_view_uses_remote_and_local_sources_in_the_chosen_scope() {

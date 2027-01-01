@@ -212,7 +212,7 @@ Item {
                   test.check(JSON.stringify(to) === JSON.stringify(["lina@example.com"]), "a reply goes to the people it went to, got " + JSON.stringify(to))
                   test.check(test.started.subject === "Re: Car for Friday", "the subject, got " + test.started.subject)
                   test.check(test.quote.includes("Booked the car for 10."), "the quote is the sent text, got " + test.quote)
-                  test.check(test.attached.json === "" && test.attached.error === "Hyperbox can attach it once it is in Sent",
+                  test.check(test.attached.json === "" && test.attached.error === "Email can attach it once it is in Sent",
                              "no file on the server yet, got " + JSON.stringify(test.attached))
                   Composer.loadSelectionQuote(test.pendingId, "the car")
               } },
@@ -349,7 +349,7 @@ Item {
               } },
             { what: "a forward of it says when its files can come", until: () => test.forwardFiles !== null,
               then: () => test.check(test.forwardFiles.json === "[]"
-                                     && test.forwardFiles.error === "Hyperbox can add its files once the message is in Sent",
+                                     && test.forwardFiles.error === "Email can add its files once the message is in Sent",
                                      "the words for a forward, got " + JSON.stringify(test.forwardFiles)) },
         ]
     }

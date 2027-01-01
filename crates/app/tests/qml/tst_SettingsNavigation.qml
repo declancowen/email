@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Templates as T
 import QtTest
 import Hyperbox
 import Hyperbox.Ui
@@ -21,8 +22,10 @@ Item {
         if (!ok) console.error("FAIL: " + what)
     }
     function findBy(item, match) {
+        if (!item || !item.visible) return null
         for (const c of item.children) {
-            if (c.visible && match(c)) return c
+            if (!c || !c.visible) continue
+            if (match(c)) return c
             const found = findBy(c, match)
             if (found) return found
         }
@@ -32,24 +35,28 @@ Item {
     function find(item, text) {
         return findBy(item, c => c.clicked !== undefined && c.title === undefined && (c.text === text || c.Accessible.name === text))
     }
-    function click(item) {
-        check(item !== null && item !== undefined, "a control to click")
-        if (item) Scroll.reveal(item)
-        if (item) events.mouseClick(item, item.width / 2, item.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
+    function click(item, button = Qt.LeftButton) {
+        if (!item) throw new Error("The requested navigation control is missing")
+        Scroll.reveal(item)
+        events.mouseClick(item, item.width / 2, item.height / 2, button, Qt.NoModifier, -1)
     }
     function accountRows() {
         return test.settings.accountList.children[0].children.filter(c => c.objectName === "accountRow")
     }
-    TestEvent { id: events }
+    Item { parent: main.contentItem; TestEvent { id: events } }
 
-    Main { id: main; width: 1280; height: 800 }
+    Main { id: main; x: 40; y: 40; width: 1280; height: 800; flags: Qt.Window | Qt.FramelessWindowHint }
+    Item { id: probe; parent: main.contentItem; readonly property var overlay: T.Overlay.overlay }
 
     readonly property var shell: main.contentItem.children[0].children.find(c => c.item && c.item.compose)?.item ?? null
     readonly property var settings: main.contentItem.children[0].children.find(c => c.item && c.item.removeDialog)?.item ?? null
     readonly property var pages: settings?.pages ?? null
     readonly property var stack: pages?.stack ?? null
+    readonly property var tabs: findBy(main.contentItem, item => item.objectName === "workspaceTabs")
     property var opener: null
     property real pillFrom: 0
+    property int sourceTab: -1
+    property int newTab: -1
 
     StepDriver {
         id: driver
@@ -57,13 +64,39 @@ Item {
         timeout: 3000
         steps: [
             { what: "the inbox loads", until: () => test.shell !== null && main.visible && JSON.parse(MailService.accountsJson).length > 0,
-              then: () => test.click(test.find(main.contentItem, "Settings")) },
+              then: () => {
+                  check(WheelInput.focusWindow(main), "the test window has Qt keyboard focus")
+                  test.click(test.find(main.contentItem, "Settings"))
+              } },
             { what: "Settings opens on General", until: () => test.settings !== null && test.settings.parent.opacity === 1 && !test.stack.busy,
               then: () => {
                   check(test.stack.depth === 1 && test.stack.holds(test.stack.currentItem, test.pages.loginSwitch), "General is the one page")
                   check(test.settings.nav.visible && !test.pages.narrow, "a wide window shows the menu")
-                  test.settings.appearance.motion = "full"
+                  test.click(test.findBy(main.contentItem, item => item.objectName === "sidebarToggle"))
               } },
+            { what: "Settings shares the collapsed sidebar", until: () => !test.settings.panelShown && test.settings.navWidth === 0,
+              then: () => {
+                  check(!test.settings.nav.enabled, "the collapsed navigation cannot take input")
+                  test.click(test.findBy(main.contentItem, item => item.objectName === "sidebarToggle"))
+              } },
+            { what: "the shared toggle restores Settings navigation", until: () => test.settings.panelShown && test.settings.nav.visible,
+              then: () => {
+                  check(test.settings.section === "General", "collapse keeps the selected section")
+                  test.sourceTab = tabs.current
+                  test.newTab = tabs.count
+                  test.click(test.find(test.settings.nav, "Privacy"), Qt.RightButton)
+              } },
+            { what: "open Privacy in a new tab", until: () => !!test.find(probe.overlay, "Open in new tab"),
+              then: () => test.click(test.find(probe.overlay, "Open in new tab")) },
+            { what: "the current Settings section stays open", until: () => tabs.count === test.newTab + 1,
+              then: () => {
+                  check(test.settings.section === "General", "the section opens in the background")
+                  tabs.show(test.newTab)
+              } },
+            { what: "the new tab restores its requested section", until: () => test.settings.section === "Privacy" && !test.stack.busy,
+              then: () => tabs.show(test.sourceTab) },
+            { what: "the source tab retains its section", until: () => test.settings.section === "General" && !test.stack.busy,
+              then: () => test.settings.appearance.motion = "full" },
             { what: "full motion applies", until: () => Theme.motionScale === 1,
               then: () => {
                   test.pillFrom = test.settings.nav.pill.y
@@ -132,10 +165,9 @@ Item {
                   test.click(test.findBy(test.pages.listPage, c => c.title === "Privacy"))
               } },
             { what: "the row opens its section again", until: () => !test.stack.busy && test.stack.depth === 2,
-              then: () => {
-                  main.requestActivate()
-                  events.keyClick(Qt.Key_Escape, Qt.NoModifier, -1)
-              } },
+              then: () => check(WheelInput.focusWindow(main), "the test gives the Settings window Qt keyboard focus") },
+            { what: "the section has keyboard focus before Escape", until: () => main.active && !test.stack.busy,
+              then: () => events.keyClick(Qt.Key_Escape, Qt.NoModifier, -1) },
             { what: "Esc goes back to the list", until: () => !test.stack.busy && test.stack.currentItem === test.pages.listPage && test.settings !== null,
               then: () => {
                   main.width = 1280
@@ -148,12 +180,14 @@ Item {
             { what: "narrow again", until: () => test.pages.narrow,
               then: () => {
                   test.pages.showList()
-                  main.requestActivate()
+                  check(WheelInput.focusWindow(main), "the narrow Settings list has Qt keyboard focus")
               } },
             { what: "the list shows", until: () => test.stack.currentItem === test.pages.listPage && !test.stack.busy,
               then: () => events.keyClick(Qt.Key_Escape, Qt.NoModifier, -1) },
             { what: "Esc on the list goes back to the mail", until: () => !test.settings.visible && test.shell.visible,
-              then: () => main.width = 1280 },
+              then: () => {
+                  main.width = 1280
+              } },
         ]
     }
 }

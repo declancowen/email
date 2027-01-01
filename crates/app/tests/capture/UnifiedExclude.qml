@@ -8,7 +8,7 @@ import "../../../ui/tests/support"
 // "Show in Unified Inbox" on the real window (Main.qml) in the demo: the first account is turned
 // out of the unified mailboxes, then the view is captured. Prints the Unified Inbox's threads and
 // counts before and after. The out file's name picks the view, the theme and the window size:
-//   hyperbox-capture file://$PWD/crates/app/tests/capture/UnifiedExclude.qml <dir>/inbox-dark-1440x900.png 1440 900 dark
+//   email-capture file://$PWD/crates/app/tests/capture/UnifiedExclude.qml <dir>/inbox-dark-1440x900.png 1440 900 dark
 // Views: inbox (the Unified Inbox), account (the first account's page in Settings).
 Item {
     id: test

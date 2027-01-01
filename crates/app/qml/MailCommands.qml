@@ -58,7 +58,7 @@ Item {
         showShortcuts: via => commands.openShortcuts(via)
         groups: () => {
             const shell = commands.shell
-            const actions = [{id: "search", label: qsTr("Search"), icon: "search", kbd: Keymap.hint("workspace.search"), run: () => shell.listPane.search.input.forceActiveFocus()}]
+            const actions = [{id: "search", label: qsTr("Search"), icon: "search", kbd: Keymap.hint("workspace.search"), run: () => shell.focusSearch()}]
                 .concat(shell.folderGroupItems())
                 .concat([{id: "shortcuts", label: qsTr("Keyboard shortcuts"), icon: "keyboard", kbd: Keymap.hint("workspace.shortcuts"), run: () => commands.openShortcuts("palette")}])
             const folders = [{id: "folder:-1:inbox:", label: qsTr("Unified Inbox"), icon: "inbox", run: () => shell.go(-1, "inbox", "")}]

@@ -38,7 +38,7 @@ Item {
     Dialog {
         id: dialog
         title: "Remove Work?"
-        body: "Hyperbox deletes this account’s mail from this computer."
+        body: "Email deletes this account’s mail from this computer."
         details: ["2 unsent messages in the Outbox will be deleted."]
         extraText: "Open Outbox"
         confirmText: "Remove account"

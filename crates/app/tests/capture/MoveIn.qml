@@ -7,7 +7,7 @@ import Hyperbox.Ui
 // chooser with the found card), choose, signin (account 1, an IMAP account), signin-google
 // (account 2), summary; `-reduced` runs it at motion scale 0. Without the fake home the chooser
 // shows no card (`none`).
-//   HYPERBOX_IMPORT_HOME=crates/app/tests/fixtures/import-home hyperbox-capture file://$PWD/crates/app/tests/capture/MoveIn.qml /tmp/movein/choose.png 1280 800 dark
+//   HYPERBOX_IMPORT_HOME=crates/app/tests/fixtures/import-home email-capture file://$PWD/crates/app/tests/capture/MoveIn.qml /tmp/movein/choose.png 1280 800 dark
 Item {
     id: test
     property bool busy: true

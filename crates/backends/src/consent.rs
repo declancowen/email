@@ -74,7 +74,7 @@ impl Consent {
                 reason: Blocked::AdminConsent,
                 ..
             } if (self.personal)() => Error::Auth(
-                "Microsoft did not let Hyperbox send mail. Sign in again and allow it.".into(),
+                "Microsoft did not let Email send mail. Sign in again and allow it.".into(),
             ),
             Error::Blocked {
                 reason: Blocked::AdminConsent,

@@ -1,19 +1,23 @@
-# Install
+# Install Email
 
-Hyperbox runs on Linux (x86_64; aarch64 in beta), on macOS (Apple silicon and Intel, macOS 15 and later) and on Windows (x64, Windows 10 version 1903 and later; ARM64 in beta). Each release is on the [releases page](https://github.com/daedlock/hyperbox/releases), with a `SHA256SUMS` file. The channels are in [ADR 0017](adr/0017-distribution-and-updates.md).
+Email runs on Linux (x86_64; aarch64 in beta), on macOS (Apple silicon and Intel, macOS 15 and later) and on Windows (x64, Windows 10 version 1903 and later; ARM64 in beta). Each release is on the [releases page](https://github.com/declancowen/email/releases), with a `SHA256SUMS` file. The channels are in [ADR 0017](adr/0017-distribution-and-updates.md).
+
+This guide's direct downloads and installers use Email, the `declancowen/email` fork of upstream Hyperbox.
+AUR, Homebrew and Scoop packages listed here belong to upstream Hyperbox and do
+not install this fork. The first Email release is `0.0.1`. The executable, bundle identifier, data paths and Linux/Windows package filenames retain their existing `hyperbox`/`Hyperbox` identities. The macOS installer also accepts legacy Hyperbox DMGs, installs as `Email.app`, and leaves any separate `Hyperbox.app` untouched.
 
 ## One line (Linux and macOS)
 
 ```sh
-curl -fsSL https://hyperbox.email/install.sh | sh
+curl -fsSL https://github.com/declancowen/email/releases/latest/download/install.sh | sh
 ```
 
-The installer (`packaging/install.sh`, attached to each release; `hyperbox.email/install.sh` sends you to the latest one) does these steps for your user. It never uses `sudo` without asking you, and does not run as root.
+The installer (`packaging/install.sh`, attached to each release; the GitHub latest-download URL selects the latest release) does these steps for your user. It never uses `sudo` without asking you, and does not run as root.
 
 1. It finds your system and architecture. On a Mac it installs the DMG's app (see **macOS**). On a Mac it takes the build of the Mac's hardware (Apple silicon or Intel), also from a Terminal that runs under Rosetta. It stops with a clear message on a system without glibc 2.35 (Ubuntu 22.04, Debian 12, Fedora 36 and later have it; aarch64 needs glibc 2.39: Ubuntu 24.04, Debian 13, Fedora 40 and later).
 2. It downloads `SHA256SUMS` and the release's AppImage (`Hyperbox-X.Y.Z-linux-x86_64.AppImage`, or `linux-aarch64` on ARM: each release file names its version, and the installer shows it), and stops if the checksum is wrong. A file that is installed and correct is not downloaded again.
 3. It installs the AppImage as `~/Applications/Hyperbox.AppImage` (the usual place for AppImages, a folder you can write to, so the app updates itself there) and links `~/.local/bin/hyperbox` to it. An AppImage that an older installer put in `~/.local/share/hyperbox` moves there. The installer looks only at that file: an older one is updated, the same one repaired, a newer one (an older `--version`) left as it is. It does not look for AppImages in other places: those are yours. An AppImage that you start from any folder adds that path to your launcher.
-4. It runs `Hyperbox.AppImage --register`, which writes the desktop entry, the D-Bus service file and the icons and exits, so Hyperbox is in your launcher before the first start. (The AppImages of 0.1.0 and 0.1.1 do not have `--register`; with them, the first start does this.)
+4. It runs `Hyperbox.AppImage --register`, which writes the desktop entry, the D-Bus service file and the icons and exits, so Hyperbox is in your launcher before the first start.
 5. It checks what the AppImage needs from the system: FUSE (it shows the package for apt, dnf, zypper or pacman), the libraries (like `ldd`).
 6. It tells you when `gapplication` (GLib) is missing: the launcher entry uses it to open a running Hyperbox at once (a few ms); without it, a launch starts the AppImage, which hands over to the running Hyperbox (seconds). Debian and Ubuntu: `libglib2.0-bin`; Fedora and Arch: `glib2`; openSUSE: `glib2-tools`.
 7. On Arch Linux, it shows the AUR package first. It tells you how to put `~/.local/bin` on your `PATH` (bash, zsh, fish) when it is not there.
@@ -31,21 +35,21 @@ Environment variables (all optional):
 | Variable | What |
 | --- | --- |
 | `HYPERBOX_VERSION=X.Y.Z` | The same as `--version`. |
-| `HYPERBOX_RELEASE_BASE_URL` | A mirror of `https://github.com/daedlock/hyperbox/releases` with the same layout: `latest/download/<file>` and `download/vX.Y.Z/<file>`, each folder with its `SHA256SUMS`. A local folder works as `file:///path` (curl). |
-| `HYPERBOX_INSTALL_DIR` | The AppImage's folder (default `~/Applications`). It must be a folder you can write to, or the app cannot update itself. On macOS: the folder of `Hyperbox.app` (default `/Applications`, or `~/Applications` when `/Applications` is not yours). |
+| `HYPERBOX_RELEASE_BASE_URL` | A mirror of `https://github.com/declancowen/email/releases` with the same layout: `latest/download/<file>` and `download/vX.Y.Z/<file>`, each folder with its `SHA256SUMS`. A local folder works as `file:///path` (curl). |
+| `HYPERBOX_INSTALL_DIR` | The AppImage's folder (default `~/Applications`). It must be a folder you can write to, or the app cannot update itself. On macOS: the folder of `Email.app` (default `/Applications`, or `~/Applications` when `/Applications` is not yours). |
 | `HYPERBOX_BIN_DIR` | Where the `hyperbox` link goes (default `~/.local/bin`). |
 | `NO_COLOR=1` | No colors and no animation. |
 
 A relative folder is taken from the current folder, and trailing slashes are removed. Give `--uninstall` the same `HYPERBOX_INSTALL_DIR` and `HYPERBOX_BIN_DIR`, for example:
 
 ```sh
-curl -fsSL https://hyperbox.email/install.sh | HYPERBOX_INSTALL_DIR=~/.local/opt/hyperbox sh
+curl -fsSL https://github.com/declancowen/email/releases/latest/download/install.sh | HYPERBOX_INSTALL_DIR=~/.local/opt/hyperbox sh
 ```
 
 Run the installer again to update or repair an install. For example, to remove Hyperbox:
 
 ```sh
-curl -fsSL https://hyperbox.email/install.sh | sh -s -- --uninstall
+curl -fsSL https://github.com/declancowen/email/releases/latest/download/install.sh | sh -s -- --uninstall
 ```
 
 The other ways:
@@ -58,7 +62,7 @@ The other ways:
 | macOS 15 and later, Apple silicon or Intel | Homebrew or the DMG (see **macOS**) |
 | Windows 10 (1903) and later, x64 | Installer or Scoop (see **Windows**) |
 
-## Arch Linux (AUR)
+## Arch Linux (AUR, upstream only)
 
 ```sh
 yay -S hyperbox-bin        # or: paru -S hyperbox-bin
@@ -69,15 +73,15 @@ The package holds the same files as the AppImage, with its own Qt, in `/opt/hype
 ## Nix
 
 ```sh
-nix profile install github:daedlock/hyperbox
+nix profile install github:declancowen/email
 ```
 
-The repo is a flake (`flake.nix`, `nix/package.nix`) for x86_64 and aarch64 Linux. Nix builds Hyperbox from source with the Qt of nixpkgs (nixos-unstable, Qt 6.12), so the first install compiles for a while. The build has no updater: `nix profile upgrade hyperbox` updates it, and About says so. To install a release (0.1.65 and later), name its tag: `github:daedlock/hyperbox/v0.1.65`.
+The repo is a flake (`flake.nix`, `nix/package.nix`) for x86_64 and aarch64 Linux. Nix builds Hyperbox from source with the Qt of nixpkgs (nixos-unstable, Qt 6.12), so the first install compiles for a while. The build has no updater: `nix profile upgrade hyperbox` updates it, and About says so. Once a fork release is published, name its tag, for example `github:declancowen/email/v0.0.1`.
 
 On NixOS, add the flake to your configuration's inputs:
 
 ```nix
-inputs.hyperbox.url = "github:daedlock/hyperbox";
+inputs.hyperbox.url = "github:declancowen/email";
 # in your configuration:
 environment.systemPackages = [ inputs.hyperbox.packages.${pkgs.system}.default ];
 ```
@@ -90,7 +94,7 @@ On a Linux that is not NixOS, a program from Nix does not find the system's grap
 
 ## AppImage by hand (Ubuntu, Debian, Fedora and others)
 
-1. Download `Hyperbox-X.Y.Z-linux-x86_64.AppImage` from the [releases page](https://github.com/daedlock/hyperbox/releases) (`linux-aarch64` on an ARM machine: beta). The file name gives the version.
+1. Download `Hyperbox-X.Y.Z-linux-x86_64.AppImage` from the [releases page](https://github.com/declancowen/email/releases) (`linux-aarch64` on an ARM machine: beta). The file name gives the version.
 2. Put it in a folder that stays, for example `~/Applications`, as `Hyperbox.AppImage`, and make it executable. The app updates this file in place and keeps its name, so a name with a version would soon be wrong:
 
    ```sh
@@ -104,7 +108,7 @@ The AppImage brings its own Qt. It has no browser engine: Hyperbox draws HTML ma
 
 ### Updates
 
-The AppImage updates itself. It looks for a new version at start and every 6 hours (one request to the releases of `daedlock/hyperbox`), downloads it in the background, and replaces the AppImage file when Hyperbox quits. If Hyperbox did not quit (for example, you logged out), the next start puts the new version in place first. The file keeps its name and its folder, so the launcher entry and the AppArmor profile stay right. If the AppImage is in a folder that you cannot write to, the update asks for your password (`pkexec`). Downloads wait in `/var/tmp/velopack/Hyperbox`.
+The AppImage updates itself. It looks for a new version at start and every 6 hours (one request to the releases of `declancowen/email`), downloads it in the background, and replaces the AppImage file when Hyperbox quits. If Hyperbox did not quit (for example, you logged out), the next start puts the new version in place first. The file keeps its name and its folder, so the launcher entry and the AppArmor profile stay right. If the AppImage is in a folder that you cannot write to, the update asks for your password (`pkexec`). Downloads wait in `/var/tmp/velopack/Hyperbox`.
 
 ### Remove the AppImage
 
@@ -118,30 +122,33 @@ Your mail data and settings stay in `~/.hyperbox`.
 
 ## macOS
 
-Hyperbox for macOS is a disk image with `Hyperbox.app` inside: `Hyperbox-X.Y.Z-macos-arm64.dmg` for Apple silicon, `Hyperbox-X.Y.Z-macos-x86_64.dmg` for an Intel Mac. It brings its own Qt. It needs macOS 15 or later.
+Email for macOS is a disk image with `Email.app` inside: `Email-X.Y.Z-macos-arm64.dmg` for Apple silicon, `Email-X.Y.Z-macos-x86_64.dmg` for an Intel Mac. It brings its own Qt. It needs macOS 15 or later.
 
-- **One line:** `curl -fsSL https://hyperbox.email/install.sh | sh` downloads the DMG, checks it against `SHA256SUMS`, copies `Hyperbox.app` to `/Applications` and links `~/.local/bin/hyperbox` to it. `sh -s -- --uninstall` removes both.
-- **Homebrew:** `brew install --cask daedlock/tap/hyperbox` takes the cask from Hyperbox's tap ([daedlock/homebrew-tap](https://github.com/daedlock/homebrew-tap)); each release updates it. The app updates itself, so `brew upgrade` leaves it alone; `brew uninstall --cask hyperbox` removes it, and `--zap` also removes your mail and settings (`~/.hyperbox`). Homebrew downloads with a quarantine mark, so the first open asks as below.
-- **By hand:** open the DMG from the [releases page](https://github.com/daedlock/hyperbox/releases) and drag Hyperbox to Applications.
+- **One line:** `curl -fsSL https://github.com/declancowen/email/releases/latest/download/install.sh | sh` downloads the DMG, checks it against `SHA256SUMS`, copies `Email.app` to `/Applications` and links `~/.local/bin/hyperbox` to it. `sh -s -- --uninstall` removes both.
+- **Homebrew (upstream only):** `brew install --cask daedlock/tap/hyperbox` takes the upstream Hyperbox cask from its tap ([daedlock/homebrew-tap](https://github.com/daedlock/homebrew-tap)); each release updates it. The app updates itself, so `brew upgrade` leaves it alone; `brew uninstall --cask hyperbox` removes it, and `--zap` also removes your mail and settings (`~/.hyperbox`). Homebrew downloads with a quarantine mark, so the first open asks as below.
+- **By hand:** open the DMG from the [releases page](https://github.com/declancowen/email/releases) and drag Email to Applications.
 
-The first open: the releases are signed with Hyperbox's own certificate, but not notarized by Apple (the Apple Developer Program is an open point in [ADR 0017](adr/0017-distribution-and-updates.md)). The one-line installer downloads with `curl`, which sets no download quarantine, so the app opens at once. A DMG from the browser is quarantined: the DMG opens, and at the app's first open macOS says it cannot verify it. Click Done, then allow it in System Settings › Privacy & Security › Open Anyway, and open it again. To skip this, run the one-line installer after the drag: it checks the installed copy and takes the quarantine off. This happens once: the app's own updates need no second allow, and they keep the keychain access and the permissions you gave.
+The fork's release workflow signs the app with a Developer ID Application
+certificate, notarizes the app and DMG, and staples Apple's tickets. These releases
+should pass Gatekeeper without an Open Anyway workaround. A local or unsigned
+source build is different; do not treat it as a notarized release.
 
-What works as on Linux: the account secrets go in the login keychain (Keychain Access shows them under `email.hyperbox.Hyperbox`); notifications come through Notification Center (macOS asks you to allow them at the first start; the app's banners and sounds are in System Settings › Notifications › Hyperbox); the Unified Inbox's new-mail count is the Dock badge; closing the window keeps Hyperbox running, and a click on the Dock icon brings it back; "Open at login" in Settings › Notifications adds Hyperbox to the login items; a `mailto:` link in the browser starts a new message when Hyperbox is the default mail app (System Settings › Desktop & Dock › Default email app, or Mail › Settings › General). The app follows the system appearance (light or dark) and the accent colour.
+What works as on Linux: the account secrets go in the login keychain (Keychain Access shows them under `email.hyperbox.Hyperbox`); notifications come through Notification Center (macOS asks you to allow them at the first start; the app's banners and sounds are in System Settings › Notifications › Email); the Unified Inbox's new-mail count is the Dock badge; closing the window keeps Email running, and a click on the Dock icon brings it back; "Open at login" in Settings › Notifications adds Email to the login items; a `mailto:` link in the browser starts a new message when Email is the default mail app (System Settings › Desktop & Dock › Default email app, or Mail › Settings › General). The app follows the system appearance (light or dark) and the accent colour.
 
-Updates: the app looks for a new version at start and every 6 hours, downloads it in the background, and replaces `Hyperbox.app` when Hyperbox quits ([ADR 0017](adr/0017-distribution-and-updates.md)).
+Updates: the app looks for a new version at start and every 6 hours, downloads it in the background, and replaces `Email.app` when Email quits ([ADR 0017](adr/0017-distribution-and-updates.md)).
 
-To remove Hyperbox by hand: move `Hyperbox.app` to the Bin. Your mail and settings stay in `~/.hyperbox`; the secrets stay in the keychain.
+To remove Email by hand: move `Email.app` to the Bin. Your mail and settings stay in `~/.hyperbox`; the secrets stay in the keychain.
 
 ## Windows
 
-Hyperbox for Windows is an installer, `Hyperbox-X.Y.Z-windows-x86_64-Setup.exe`, on the [releases page](https://github.com/daedlock/hyperbox/releases). It brings its own Qt, and the Microsoft C++ runtime when the PC does not have it. It needs Windows 10 (version 1903) or later on an x64 PC. For an ARM PC (Windows 11 on ARM, such as a Snapdragon laptop) there is `Hyperbox-X.Y.Z-windows-arm64-Setup.exe` and its portable zip; it is a beta: it is built and checked like the x64 one, but not yet tested on an ARM device.
+Hyperbox for Windows is an installer, `Hyperbox-X.Y.Z-windows-x86_64-Setup.exe`, on the [releases page](https://github.com/declancowen/email/releases). It brings its own Qt, and the Microsoft C++ runtime when the PC does not have it. It needs Windows 10 (version 1903) or later on an x64 PC. For an ARM PC (Windows 11 on ARM, such as a Snapdragon laptop) there is `Hyperbox-X.Y.Z-windows-arm64-Setup.exe` and its portable zip; it is a beta: it is built and checked like the x64 one, but not yet tested on an ARM device.
 
 The installer puts Hyperbox in your user's folder (no administrator) and adds it to the Start menu and the desktop.
 
 **One line in PowerShell** (`packaging/install.ps1`, a file of each release; Windows PowerShell 5.1, which Windows 10 and 11 have):
 
 ```powershell
-irm https://hyperbox.email/install.ps1 | iex
+irm https://github.com/declancowen/email/releases/latest/download/install.ps1 | iex
 ```
 
 1. It finds the processor of Windows itself (x64, or ARM64), also from a PowerShell that runs under x64 emulation on an ARM PC, and checks the Windows version (10 version 1903 or later; Windows 11 for ARM64).
@@ -150,7 +157,7 @@ irm https://hyperbox.email/install.ps1 | iex
 
 The options are environment variables, because `iex` passes no arguments: `$env:HYPERBOX_VERSION = 'X.Y.Z'` installs that release, `$env:HYPERBOX_UNINSTALL = '1'` removes Hyperbox (the mail, settings and secrets stay), `$env:HYPERBOX_FORCE = '1'` installs again, `$env:HYPERBOX_RELEASE_BASE_URL` names a mirror of the releases. A Setup.exe that the script downloads has no "downloaded from the internet" mark, so SmartScreen does not ask.
 
-**Scoop:** the portable build from Hyperbox's bucket ([daedlock/scoop-bucket](https://github.com/daedlock/scoop-bucket)); each release updates it. It adds Hyperbox to the Start menu (Scoop Apps) and a `hyperbox` command.
+**Scoop (upstream only):** the portable build from Hyperbox's bucket ([daedlock/scoop-bucket](https://github.com/daedlock/scoop-bucket)); each release updates it. It adds Hyperbox to the Start menu (Scoop Apps) and a `hyperbox` command.
 
 ```powershell
 scoop bucket add hyperbox https://github.com/daedlock/scoop-bucket

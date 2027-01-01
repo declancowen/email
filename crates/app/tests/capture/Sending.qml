@@ -7,7 +7,7 @@ import "../../../ui/tests/support"
 
 // From and signatures in the composer, in the demo mail: the Gmail account gets a name, an alias
 // and a signature for each address first. One state per run:
-//   hyperbox-capture file://$PWD/crates/app/tests/capture/Sending.qml <dir>/<state>-dark-1440x900.png 1440 900
+//   email-capture file://$PWD/crates/app/tests/capture/Sending.qml <dir>/<state>-dark-1440x900.png 1440 900
 // state: sheet (a new message with its signature, the From list open) | reply (the inline reply
 // with its From line, the alias chosen)
 Item {

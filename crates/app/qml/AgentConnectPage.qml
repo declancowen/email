@@ -45,7 +45,7 @@ SettingsPage {
         SettingCard {
             SettingRow {
                 title: qsTr("Agent")
-                description: qsTr("Hyperbox makes a key for this agent only.")
+                description: qsTr("Email makes a key for this agent only.")
                 Segmented {
                     objectName: "agentKind"
                     Layout.minimumWidth: 300
@@ -62,7 +62,7 @@ SettingsPage {
             SettingRow {
                 visible: root.kind === "other"
                 title: qsTr("Name")
-                description: qsTr("Hyperbox shows it in the list and in the activity.")
+                description: qsTr("Email shows it in the list and in the activity.")
                 TextField {
                     id: nameField
                     objectName: "agentName"

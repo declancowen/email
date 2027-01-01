@@ -8,7 +8,7 @@ Date: 2026-11-10. Status: accepted.
 - Shadows are drawn the way the CSS tokens define them, by `Surface.qml` in `Hyperbox.Ui`:
   - each blur layer is a `BoxShadow` `ShaderEffect`: an exact Gaussian of a rounded rectangle (sigma = blur / 2, like Chrome), one quad per layer;
   - sharp rings are `Rectangle` borders, and the inset top highlight is a `Shape` crescent.
-- `hyperbox-capture` forces the RHI OpenGL backend, so test captures use the same renderer as the app.
+- `email-capture` forces the RHI OpenGL backend, so test captures use the same renderer as the app.
 - Text uses `Text.CurveRendering` (GPU vector glyphs), set in `Label.qml`. `Label` also moves the glyphs down by half the leading, as CSS does. **Replaced by 0004:** text uses `Text.NativeRendering`; the half-leading shift stays. 0004 also makes sure the threaded render loop is used.
 
 ## Why

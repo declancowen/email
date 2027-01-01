@@ -10,7 +10,7 @@ import "../../../ui/tests/support"
 // Settings) on the real window in the demo, with fake backends only (`tests/qml/fake-ai`): a real
 // tool is never found or started. Run it with a new scratch TMPDIR each time (the capture keeps
 // its home and settings there).
-//   TMPDIR=<scratch> hyperbox-capture file://$PWD/crates/app/tests/capture/AiBackendsApp.qml <dir>/ready-dark-1280x800.png
+//   TMPDIR=<scratch> email-capture file://$PWD/crates/app/tests/capture/AiBackendsApp.qml <dir>/ready-dark-1280x800.png
 // Views: off, looking (the first look still runs), ready (Claude Code signed in), signedout
 // (Codex chosen, not signed in), missing (no tool on this computer). Before it saves, the capture
 // prints what LayoutAudit finds wrong ("layout: …" lines).

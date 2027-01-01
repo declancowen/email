@@ -10,7 +10,7 @@ import "../../../ui/tests/support"
 // booking pages and states that have no artboard, on the real window (Main.qml) in the demo,
 // islands layout, with the demo booking service (no network, no real account). The out file's
 // name picks the board, the theme and the window size:
-//   HYPERBOX_CAPTURE_TZ=Europe/Berlin hyperbox-capture file://$PWD/crates/app/tests/capture/BookingApp.qml \
+//   HYPERBOX_CAPTURE_TZ=Europe/Berlin email-capture file://$PWD/crates/app/tests/capture/BookingApp.qml \
 //       <dir>/BookAppHubDark.png 1440 900 dark
 //   … <dir>/Hours-light-1890x992.png 1890 992 light
 // HubFull is 1440 × 1720. A name that ends in "xfull" (Hours-dark-1440xfull.png) grows the

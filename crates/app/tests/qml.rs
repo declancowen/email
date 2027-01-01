@@ -1,4 +1,4 @@
-//! Runs each tst_*.qml in crates/ui/tests (the kit) and crates/app/tests/qml (the app) in hyperbox-capture. A test passes when it loads and
+//! Runs each tst_*.qml in crates/ui/tests (the kit) and crates/app/tests/qml (the app) in email-capture. A test passes when it loads and
 //! prints nothing: a failed check, a QML error and a QML warning all print to stderr.
 //! A test whose first lines are `// env: KEY=VALUE` runs with those variables, such as
 //! `HYPERBOX_DEMO_STATE=busy` for the demo in one sync state; `// args: --background` runs the
@@ -62,7 +62,7 @@ fn qml_tests() {
         let scratch = tempfile::tempdir().expect("isolated capture profile");
         // To a file, not a pipe: nothing reads it while the test runs, and a full pipe would block it.
         let log = scratch.path().join("stderr.log");
-        let mut run = Command::new(env!("CARGO_BIN_EXE_hyperbox-capture"))
+        let mut run = Command::new(env!("CARGO_BIN_EXE_email-capture"))
             // Errors only, as the logger printed before the log file: the app's info and warning
             // lines (a private bus has no tray or keyring) are not test failures.
             .env("RUST_LOG", "error")
@@ -81,10 +81,10 @@ fn qml_tests() {
             .stdout(Stdio::null())
             .stderr(File::create(&log).expect("stderr log"))
             .spawn()
-            .expect("hyperbox-capture runs");
+            .expect("email-capture runs");
         let start = Instant::now();
         let status = loop {
-            if let Some(status) = run.try_wait().expect("hyperbox-capture state") {
+            if let Some(status) = run.try_wait().expect("email-capture state") {
                 break Some(status);
             }
             if start.elapsed() > TEST_LIMIT {

@@ -90,6 +90,10 @@ impl Platform for MacOS {
         ffi::hyperbox_app_apply_title_bar();
     }
 
+    fn place_title_bar_buttons(&self, center: f64) {
+        ffi::hyperbox_app_place_title_bar_buttons(center);
+    }
+
     fn compose_word(&self) -> &'static str {
         "New Message"
     }

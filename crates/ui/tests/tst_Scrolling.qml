@@ -29,18 +29,19 @@ Item {
         id: view
         anchors.fill: parent
         contentHeight: 20000
-        WheelScroller { id: scroller; flickable: view }
+        WheelScroller { id: scroller; flickable: view; nativeTouchpad: false }
         T.ScrollBar.vertical: ScrollBar { id: bar; scrolling: scroller.scrolling }
     }
 
-    // The same list with overscroll, as ListPane and ReaderPane set it, as on macOS. Not visible:
+    // GTK/manual momentum stays explicit here; native Mac distance/momentum has its own tests.
+    // The same list with overscroll, as on macOS. Not visible:
     // it takes no real wheel event; the steps hand it fingers.
     Flickable {
         id: elastic
         anchors.fill: parent
         visible: false
         contentHeight: 20000
-        WheelScroller { id: elasticScroller; flickable: elastic; overscroll: true; elastic: true }
+        WheelScroller { id: elasticScroller; flickable: elastic; nativeTouchpad: false; overscroll: true; elastic: true }
     }
     // With overscroll, on Linux (the platform's default).
     Flickable {
@@ -48,7 +49,7 @@ Item {
         anchors.fill: parent
         visible: false
         contentHeight: 20000
-        WheelScroller { id: firmScroller; flickable: firm; overscroll: true }
+        WheelScroller { id: firmScroller; flickable: firm; nativeTouchpad: false; overscroll: true; elastic: false }
     }
     // The stretch on screen, and the largest since `peak` was reset.
     function stretched() { return elastic.contentItem.transform[0].y }
@@ -140,7 +141,8 @@ Item {
                 check(root.stretched() < 20, `it springs back after the lift, got ${root.stretched()}`)
             } },
             { what: "a fast swipe up that glides into the top", until: () => root.stretched() === 0, then: () => {
-                elastic.contentY = 100
+                // The direct swipe stays inside; its momentum then reaches the edge.
+                elastic.contentY = 150
                 peakWatch.target = elastic.contentItem.transform[0]
                 root.peak = 0
                 finger(0, Qt.ScrollBegin, elasticScroller)
@@ -149,7 +151,7 @@ Item {
             } },
             { what: "the bounce at the top", until: () => root.peak > 0 && root.stretched() === 0, then: () => {
                 check(elastic.contentY === 0, `the glide ends at the top, got ${elastic.contentY}`)
-                check(root.peak > 1, `the content bounces past the top, peak ${root.peak}`)
+                check(root.peak > 1 && root.peak <= 32, `the bounce stays within 32 px, peak ${root.peak}`)
             } },
             { what: "back to the start from far down", then: () => {
                 view.contentY = 15000

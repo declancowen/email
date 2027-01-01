@@ -6,7 +6,7 @@ import Hyperbox.Ui
 // Capture driver for the long thread fold (artboards LongThread, LongThreadNarrow): the
 // demo's "Q4 offsite" thread (26 messages, in Gmail's Travel folder) in the whole app. The out file's name
 // picks the scenario, and the driver saves its stills and motion frames next to it:
-//   hyperbox-capture file://$PWD/crates/app/tests/capture/LongThread.qml /tmp/lt/<scenario>.png 1280 800 dark
+//   email-capture file://$PWD/crates/app/tests/capture/LongThread.qml /tmp/lt/<scenario>.png 1280 800 dark
 // Scenarios: states (folded, hover, focus, pressed, step, all; a frame each), scrollbar (peek, rest,
 // near, hot), step (Show 10 more),
 // last and lastmouse (the step that empties the fold, by Enter and by a click on the chevron: the

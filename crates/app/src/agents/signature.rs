@@ -72,7 +72,7 @@ pub(crate) fn apply(
     let mut sig = match before.map(Signature::from_stored) {
         Some(Ok(sig)) => sig,
         Some(Err(StoredError::Newer)) => {
-            return Err("A newer Hyperbox saved this signature. Change it in that version.".into());
+            return Err("A newer Email saved this signature. Change it in that version.".into());
         }
         Some(Err(StoredError::Invalid)) | None => edit::start(name, address),
     };
@@ -168,7 +168,7 @@ fn set_fields(sig: &mut Signature, fields: &Value) -> Result<(), String> {
             .ok_or("Each link needs a url.")?;
         if url.chars().count() > MAX_FIELD || href(url).is_none() {
             return Err(format!(
-                "“{url}” is not a link Hyperbox can send: use http, https, mailto or tel."
+                "“{url}” is not a link Email can send: use http, https, mailto or tel."
             ));
         }
         let label = match link.get("label") {

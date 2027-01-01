@@ -7,7 +7,7 @@ import "../../../ui/tests/support/reveal.js" as Scroll
 
 // Run by crates/app/tests/qml.rs. Settings › General › Usage data on the real window in the demo,
 // with real clicks: the switch shows on, a click turns analytics off (Analytics.setEnabled) with
-// the toast and the off text, "What Hyperbox sends" opens the list, and a second click turns them
+// the toast and the off text, "What Email sends" opens the list, and a second click turns them
 // on again.
 Item {
     id: test
@@ -62,7 +62,7 @@ Item {
                   check(test.row && test.usageSwitch && test.toggle && test.list, "the usage data row, its switch, toggle and list")
                   check(Analytics.enabled && !Analytics.blocked, "analytics are on by default")
                   check(test.usageSwitch.checked && test.usageSwitch.enabled, "the switch shows on")
-                  check(test.row.description === "Hyperbox sends which features and settings you use, crashes and system details to find what to fix.",
+                  check(test.row.description === "Email sends which features and settings you use, crashes and system details to find what to fix.",
                         "the on text, got " + test.row.description)
                   check(!test.list.expanded, "the list starts closed")
                   test.click(test.usageSwitch)
@@ -70,12 +70,12 @@ Item {
             { what: "the switch turns analytics off", until: () => !Analytics.enabled,
               then: () => {
                   check(!test.usageSwitch.checked, "the switch shows off")
-                  check(test.row.description === "Hyperbox sends no usage data.", "the off text, got " + test.row.description)
-                  check(test.pages.toast.visible && test.pages.toast.message === "Hyperbox stopped sending usage data",
+                  check(test.row.description === "Email sends no usage data.", "the off text, got " + test.row.description)
+                  check(test.pages.toast.visible && test.pages.toast.message === "Email stopped sending usage data",
                         "the toast, got " + test.pages.toast.message)
                   test.click(test.toggle)
               } },
-            { what: "What Hyperbox sends opens the list", until: () => test.list.expanded && test.list.item !== null && test.list.height > 0,
+            { what: "What Email sends opens the list", until: () => test.list.expanded && test.list.item !== null && test.list.height > 0,
               then: () => {
                   const lines = []
                   const walk = item => { for (const c of item.children) { if (c.text !== undefined && c.text !== "") lines.push(c.text); walk(c) } }
@@ -87,7 +87,7 @@ Item {
             { what: "a second click turns analytics on again", until: () => Analytics.enabled,
               then: () => {
                   check(test.usageSwitch.checked, "the switch shows on again")
-                  check(test.row.description.startsWith("Hyperbox sends which features"), "the on text again")
+                  check(test.row.description.startsWith("Email sends which features"), "the on text again")
                   test.pages.toast.dismiss()
               } },
             { what: "the toast closes", until: () => !test.pages.toast.visible }

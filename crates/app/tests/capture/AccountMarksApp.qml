@@ -8,7 +8,7 @@ import "../../../ui/tests/support/reveal.js" as Scroll
 
 // Captures of the account marks (artboard AccountMarks) on the real window (Main.qml) in the demo.
 // The out file's name picks the view, the theme, the layout and the window size:
-//   hyperbox-capture file://$PWD/crates/app/tests/capture/AccountMarksApp.qml <dir>/list+bar-dark-islands-1440x900.png 1440 900 dark
+//   email-capture file://$PWD/crates/app/tests/capture/AccountMarksApp.qml <dir>/list+bar-dark-islands-1440x900.png 1440 900 dark
 // Views: list+bar, list+dot, list+icon (the Unified Inbox in that style; "+comfortable" after the
 // style for that density, list+icon+comfortable), list+letters (the Icon style with no icons
 // chosen), appearance (Settings › Appearance at Account in the list), account (the first account's

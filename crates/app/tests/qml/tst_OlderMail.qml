@@ -9,7 +9,7 @@ import "../../../ui/tests/support"
 // with real input: wheel notches through Qt's platform path (WheelInput) scroll the Unified
 // Inbox to its end; the older pages load with skeleton rows; the first server page of each
 // account fails once ("Older Work mail did not load." · Try again) and the rows that came
-// stay; a click on "Try again" loads it; the list ends with "No older mail.".
+// stay; a click on "Try again" loads it; exhaustion has no message or reserved line.
 Item {
     id: test
     width: 1280
@@ -41,6 +41,10 @@ Item {
     property int rowsAtError: 0
     property bool sawSkeleton: false
     property bool sawError: false
+    property int prefetchedCount: 0
+    property real anchorThread: -1
+    property real anchorOffset: 0
+    property int cursor: -1
 
     // The skeleton rows show only while a page loads: look for them on each tick.
     Timer {
@@ -56,7 +60,40 @@ Item {
         interval: 50
         timeout: 20000
         steps: [
-            { what: "the first rows", until: () => list.count > 20, then: () => scrollDown() },
+            { what: "the first rows settle", until: () => list.count > 20 && shell.localRead && !shell.threads.folderLoading,
+              then: () => {
+                  list.forceLayout()
+                  // Isolate the explicit paging lead from ListView's own delegate-cache reads.
+                  list.cacheBuffer = 0
+                  test.prefetchedCount = list.count
+                  shell.workspaceActive = false
+                  // Beyond the old 100 px trigger, but inside the new one-screen lead.
+                  list.contentY = list.originY + list.contentHeight - list.height * 1.75
+              } },
+            { what: "an inactive mailbox does not prefetch", until: () => driver.waited >= 150,
+              then: () => {
+                  check(list.count === test.prefetchedCount, "inactive rows stay unchanged")
+                  check(!Object.values(JSON.parse(shell.threads.folderRequestsJson)).some(Boolean), "inactive mail starts no provider request")
+                  for (let y = 1; y < list.height; y += 4) {
+                      const index = list.indexAt(list.width / 2, list.contentY + y)
+                      const row = list.itemAtIndex(index)
+                      if (!row) continue
+                      test.anchorThread = shell.threads.threadId(index)
+                      test.anchorOffset = row.mapToItem(list, 0, 0).y
+                      break
+                  }
+                  test.cursor = list.currentIndex
+                  shell.workspaceActive = true
+              } },
+            { what: "older mail arrives before the swipe reaches the end", until: () => list.count > test.prefetchedCount,
+              then: () => {
+                  const remaining = list.contentHeight - (list.contentY - list.originY + list.height)
+                  check(remaining > 100, "the next batch arrives with rows still ahead: " + remaining)
+                  const anchor = list.itemAtIndex(shell.threads.rowOf(test.anchorThread))
+                  check(anchor && Math.abs(anchor.mapToItem(list, 0, 0).y - test.anchorOffset) < 1, "loading ahead preserves the visible row's position")
+                  check(list.currentIndex === test.cursor, "loading ahead does not move the selection")
+                  scrollDown()
+              } },
             { what: "an older server page fails", until: () => { if (test.state() !== "error") scrollDown(); return test.state() === "error" && lineText() !== "" },
               then: () => {
                   test.sawError = true
@@ -76,12 +113,17 @@ Item {
             { what: "the end of the mail", until: () => {
                   if (test.state() === "error") {
                       const link = named("listEndAction")
-                      if (link?.visible) events.mouseClick(link, link.width / 2, link.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
+                      if (link?.visible) {
+                          list.positionViewAtEnd()
+                          events.mouseClick(link, link.width / 2, link.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
+                      }
                   } else if (test.state() !== "end") scrollDown()
-                  return test.state() === "end" && lineText() !== ""
+                  const line = named("listEndLine")
+                  return test.state() === "end" && line && !line.visible
               },
               then: () => {
-                  check(lineText() === "No older mail.", "the Unified Inbox end line: " + lineText())
+                  check(lineText() === "", "exhausted mail has no announcement")
+                  check(named("listEndLine").parent.implicitHeight === 0, "exhausted mail reserves no footer space")
                   check(list.count > test.rowsAtError, "Try again loaded older rows: " + test.rowsAtError + " → " + list.count)
               } },
         ]

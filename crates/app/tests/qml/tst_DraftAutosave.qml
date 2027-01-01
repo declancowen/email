@@ -19,7 +19,7 @@ Item {
     StepDriver {
         id: driver
         interval: 40
-        // As long as hyperbox-capture waits: this test has no shorter limit of its own.
+        // As long as email-capture waits: this test has no shorter limit of its own.
         timeout: 15000
         steps: [
             { what: "the inbox loads", until: () => shell.threads.threadCount !== 0,

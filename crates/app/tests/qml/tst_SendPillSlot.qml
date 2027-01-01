@@ -22,7 +22,7 @@ Item {
     readonly property var sends: compose.sends
     readonly property var sheet: compose.sheet
     readonly property var toast: compose.toast
-    readonly property string reason: "Hyperbox could not send all queued messages. Check the Outbox and try again: the server does not take mail for this address now"
+    readonly property string reason: "Email could not send all queued messages. Check the Outbox and try again: the server does not take mail for this address now"
 
     function check(ok, what) { if (!ok) console.error("FAIL: " + what) }
     TestEvent { id: events }
@@ -62,7 +62,7 @@ Item {
             } },
             { what: "the pill counts down; the quit question holds it",
               until: () => test.record()?.shown === "pending" && toast.opened && toast.counting && stage.idle,
-              then: () => test.check(!compose.mayQuit(), "Hyperbox asks before it quits") },
+              then: () => test.check(!compose.mayQuit(), "Email asks before it quits") },
             { what: "held; the message leaves its countdown", until: () => compose.quitDialog.opened && toast.held,
               then: () => Composer.retry(test.record().outbox) },
             { what: "refused while the question shows", until: () => test.record()?.phase === "failed" && toast.error, then: () => {

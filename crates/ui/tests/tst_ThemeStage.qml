@@ -105,7 +105,7 @@ Item {
             { what: "every snapshot goes after its fade", until: () => test.snapshots().length === 0, then: () => test.finish() },
         ]
     }
-    // hyperbox-capture waits at most 5 s for `busy`.
+    // email-capture waits at most 5 s for `busy`.
     Timer {
         running: true
         interval: 4000

@@ -147,7 +147,7 @@ fn kernel() -> String {
     format!("Windows_NT {version} {}", std::env::consts::ARCH)
 }
 
-fn qt_version() -> String {
+pub(crate) fn qt_version() -> String {
     // SAFETY: Qt returns a static NUL-terminated string.
     unsafe { CStr::from_ptr(qVersion()) }
         .to_string_lossy()

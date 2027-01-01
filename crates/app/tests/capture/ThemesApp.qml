@@ -9,7 +9,7 @@ import "../../../ui/tests/support"
 // Captures of the theme engine's screens (Hyperbox Screens canvas, artboards ThemePicker,
 // ThemeEditor and ThemeImport) on the real window (Main.qml) in the demo. The out file's name picks
 // the state, the mode and the window size:
-//   TMPDIR=$(mktemp -d) hyperbox-capture file://$PWD/crates/app/tests/capture/ThemesApp.qml <dir>/picker-dark-1440x900.png 1440 900
+//   TMPDIR=$(mktemp -d) email-capture file://$PWD/crates/app/tests/capture/ThemesApp.qml <dir>/picker-dark-1440x900.png 1440 900
 // States: picker, picker-stock (Nord in use), hover, add (the Add theme menu),
 // menu (a card's menu), deleted, editor, editor-single,
 // import, import-error. Run each with its own TMPDIR: the themes it saves stay in its home.

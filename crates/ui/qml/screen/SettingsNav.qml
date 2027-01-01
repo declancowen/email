@@ -19,6 +19,8 @@ T.Pane {
     // Section name to its icon name.
     property var icons: ({})
     property string current
+    // The macOS window buttons' room above "Back to mail" (the window has no rail).
+    property real buttonsRoom: 0
     // A section that needs the person: its name to what it needs ("Booking is paused"). It shows
     // a warning mark, with the text in its tooltip and accessible description.
     property var attention: ({})
@@ -26,7 +28,18 @@ T.Pane {
     property string shown: current
     readonly property alias pill: pill
 
+    property bool tabsAvailable: false
+    signal newSectionTabRequested(string name)
     signal sectionActivated(string name)
+    Menu {
+        id: sectionMenu
+        property string section
+        MenuItem {
+            text: qsTr("Open in new tab")
+            icon.name: "external"
+            onTriggered: root.newSectionTabRequested(sectionMenu.section)
+        }
+    }
     signal backClicked()
 
     // Gives the keyboard focus to the current section.
@@ -78,7 +91,7 @@ T.Pane {
         // label on the section labels' edge.
         Button {
             Layout.leftMargin: 2
-            Layout.topMargin: 12
+            Layout.topMargin: 12 + root.buttonsRoom
             variant: "ghost"
             onNav: true
             size: "sm"
@@ -168,6 +181,14 @@ T.Pane {
                         Accessible.selected: current
 
                         onClicked: root.sectionActivated(modelData)
+                        TapHandler {
+                            enabled: root.tabsAvailable
+                            acceptedButtons: Qt.RightButton
+                            onTapped: point => {
+                                sectionMenu.section = item.modelData
+                                sectionMenu.popup(item, point.position.x, point.position.y)
+                            }
+                        }
                         Keys.onPressed: event => {
                             if (event.key === Qt.Key_Up) root.moveFocus(index - 1)
                             else if (event.key === Qt.Key_Down) root.moveFocus(index + 1)

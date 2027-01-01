@@ -10,7 +10,7 @@ use crate::model::ErrorBody;
 /// app (the spec's "Service unreachable" state).
 pub const UNREACHABLE: &str = "Booking cannot reach the service. Your links still work.";
 const AUTH: &str = "Booking needs you to sign in again.";
-const BUSY: &str = "The booking service is busy. Hyperbox tries again soon.";
+const BUSY: &str = "The booking service is busy. Email tries again soon.";
 const REFUSED: &str = "The booking service refused this change.";
 
 /// A failed call: what the app does (`error`), and the service's own code and field, so a

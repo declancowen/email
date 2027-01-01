@@ -229,7 +229,7 @@ pub(crate) fn no_message_id() -> Error {
 /// The mailbox has a folder named like the hidden folder of outgoing drafts, and it is not
 /// hidden: it is the person's, and drafts never go there.
 pub(crate) fn outgoing_taken() -> Error {
-    Error::Rejected("a folder in this mailbox has the name Hyperbox uses for large messages".into())
+    Error::Rejected("a folder in this mailbox has the name Email uses for large messages".into())
 }
 
 /// Graph said the hidden folder exists (409), and a look did not find it yet: a new try

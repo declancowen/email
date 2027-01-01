@@ -500,14 +500,14 @@ fn message_body(message: &str) -> Value {
 fn to_json(value: &impl Serialize) -> Result<Value> {
     serde_json::to_value(value).map_err(|_| {
         Failure::new(Error::Invalid(
-            "Hyperbox could not write this booking change.".into(),
+            "Email could not write this booking change.".into(),
         ))
     })
 }
 
 fn unreadable() -> Failure {
     Failure::new(Error::Server {
-        message: "The booking service sent an answer Hyperbox cannot read.".into(),
+        message: "The booking service sent an answer Email cannot read.".into(),
         retry_after: None,
     })
 }

@@ -77,9 +77,7 @@ async fn an_agent_connects_with_its_key_only_and_a_new_key_cuts_it_off() {
         .add("Claude Code", Kind::Claude, &Access::new(&columns))
         .unwrap();
     let hub = Arc::new(Hub::new(Arc::clone(&agents), Arc::new(FakeHost::default())));
-    let listener = server::bind(dir.path())
-        .unwrap()
-        .expect("no other Hyperbox");
+    let listener = server::bind(dir.path()).unwrap().expect("no other Email");
     tokio::spawn(server::serve(Arc::clone(&hub), listener));
     let path = server::socket_path(dir.path());
     {

@@ -37,7 +37,7 @@ Item {
     TestEvent { id: events }
     TextEdit { id: clipboard; visible: false }
 
-    Main { id: main }
+    Main { id: main; x: 40; y: 40; width: 1280; height: 800; flags: Qt.Window | Qt.FramelessWindowHint }
 
     readonly property Item stage: main.contentItem.children[0]
     readonly property var settings: stage.children.find(c => c.item && c.item.removeDialog)?.item ?? null
@@ -66,7 +66,7 @@ Item {
               then: () => test.settings.pages.openSection("Appearance") },
             { what: "Settings shows the themes", until: () => test.section !== null && test.card("Kanagawa") !== null && test.settings.parent.opacity === 1,
               then: () => {
-                  check(test.card("Hyperbox") && test.card("Desktop"), "Hyperbox and Desktop come first")
+                  check(test.card("Email") && test.card("Desktop"), "Email and Desktop come first")
                   check(test.card("Kanagawa").height === 36, "one row per theme, got " + test.card("Kanagawa").height)
                   test.click(test.card("Kanagawa"))
               } },
@@ -98,7 +98,7 @@ Item {
               } },
             { what: "the card menu opens", until: () => test.section.cardMenu.opened,
               then: () => test.click(test.find(test.section.cardMenu.contentItem, "Delete")) },
-            { what: "Delete goes back to Hyperbox with Undo", until: () => test.settings.appearance.theme === "hyperbox" && !test.list.some(e => e.id === test.savedId)
+            { what: "Delete goes back to Email with Undo", until: () => test.settings.appearance.theme === "hyperbox" && !test.list.some(e => e.id === test.savedId)
                       && test.card("Untitled theme")?.deleted && (Theme.current === "dark" || Theme.current === "light"),
               then: () => {
                   test.click(test.find(test.card("Untitled theme"), "Undo"))

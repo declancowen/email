@@ -64,7 +64,7 @@ Item {
               then: () => test.outbox = test.rows[0].id },
             { what: "its failure shows in its card", until: () => test.rows[0]?.state === "failed" && test.card()?.status === "failed"
                                                                && test.note()?.opacity === 1 && compose.stage.idle, then: () => {
-                test.check(test.note().text.includes("Hyperbox kept"), "the card's note, got " + test.note().text)
+                test.check(test.note().text.includes("Email kept"), "the card's note, got " + test.note().text)
                 test.check(shell.sidebarOutbox.count === 1, "the sidebar counts it, got " + shell.sidebarOutbox.count)
             } },
             { what: "once", until: () => driver.waited >= 1500, then: () => {

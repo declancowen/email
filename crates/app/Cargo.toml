@@ -95,8 +95,8 @@ dotenvy = "0.15"
 cxx-qt-build.workspace = true
 
 [[bin]]
-name = "hyperbox-capture"
-path = "src/bin/hyperbox-capture.rs"
+name = "email-capture"
+path = "src/bin/email-capture.rs"
 
 [[bin]]
 name = "hyperbox-bench"

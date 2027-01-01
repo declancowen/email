@@ -17,7 +17,17 @@ FocusScope {
     signal addAccountRequested()
     // One account choice for both apps (sidebar.md rule 2): the rail's account, -1 for all.
     property real accountScope: -1
+    property var mailAccounts: []
+    property Item sidebarToggle: null
+    property bool tabsAvailable: false
+    signal newWorkspaceTabRequested(string kind)
+    signal newEventTabRequested(string eventKey, string eventDate, string eventTitle)
+    readonly property var tabLocation: ({ date: key(viewDate), key: selectedKey, booking: bookingView })
+    readonly property string tabTitle: bookingView ? qsTr("Bookings") :
+        visibleEvents.find(e => e.key === selectedKey)?.title || qsTr("Calendar")
     signal accountScopeRequested(real account)
+    property real buttonsRoom: 0
+    property string moreNote
     // The app rail in Main.qml, and the window's width beside it.
     property Item appRail: null
     property real frameWidth: width
@@ -35,7 +45,7 @@ FocusScope {
     readonly property real contentLeft: compact ? 0 : dockMotion.visualWidth
     // Islands: the sidebar on the chrome, the calendar as one island beside it.
     readonly property bool islands: Theme.islands && !compact
-    readonly property int islandGap: islands ? 6 : 0
+    readonly property int islandGap: islands ? 8 : 0
     readonly property bool navCover: navigationOpen && !docked
     property Item returnFromNavigation
     property int leaveReason: Qt.TabFocusReason
@@ -75,11 +85,13 @@ FocusScope {
     }
     function focusNavigationToggle(reason = Qt.TabFocusReason) {
         if (compact) toolbar.backButton.forceActiveFocus(reason)
+        else if (sidebarToggle?.visible) sidebarToggle.forceActiveFocus(reason)
         else appRail?.focusToggle(reason)
     }
     function focusDestination(reason = Qt.TabFocusReason) {
         if (compact && !navigationOpen) toolbar.backButton.forceActiveFocus(reason)
         else if (navigationOpen || docked && sidebarExpanded) expandedNav.item?.focusDestination(reason)
+        else if (sidebarToggle?.visible) sidebarToggle.forceActiveFocus(reason)
         else appRail?.focusCurrent(reason)
     }
     function toggleNavigation(reason = Qt.TabFocusReason) {
@@ -310,7 +322,7 @@ FocusScope {
         }
         return ""
     }
-    readonly property string windowTitle: (scopeName || qsTr("Unified Calendar")) + " · Hyperbox"
+    readonly property string windowTitle: (scopeName || qsTr("Unified Calendar")) + " · Email"
     readonly property var busyDays: {
         const counts = Array(band.mode === "month" ? 42 : 7).fill(0)
         for (const event of band.data.events ?? []) {
@@ -592,7 +604,7 @@ FocusScope {
             if (choice.keep && shown) {
                 card.refused = message
             } else {
-                conflictToastFor(choice.keep ? qsTr("Hyperbox could not keep your version of “%1”. %2 refused the change.").arg(title).arg(provider) : message,
+                conflictToastFor(choice.keep ? qsTr("Email could not keep your version of “%1”. %2 refused the change.").arg(title).arg(provider) : message,
                     { tone: "error", action: choice.keep ? qsTr("Show") : "", onAct: () => root.showConflict(choice.key) })
             }
             conflictChoices.delete(request)
@@ -728,7 +740,9 @@ FocusScope {
     function showMenu(anchor, occurrence, point = null) {
         if (creating || editing || actionPanel.item?.visible) return
         eventMenu.active = true
-        eventMenu.item.showFor(anchor, point, occurrence, eventActions(occurrence))
+        const actions = eventActions(occurrence)
+        if (tabsAvailable) actions.splice(1, 0, {id: "newTab", label: qsTr("Open in new tab"), icon: "external"})
+        eventMenu.item.showFor(anchor, point, occurrence, actions)
     }
     // An event's actions after "Open event", as its menu and the palette show them: { id (the
     // invokeEventAction name), label, icon, response (Accept, Maybe, Decline), current, danger }.
@@ -750,6 +764,10 @@ FocusScope {
     function invokeEventAction(action, anchor, point, occurrence) {
         if (!occurrence || creating || editing || actionPanel.item?.visible) return
         if (action === "open") { showDetails(anchor, occurrence, point); return }
+        if (action === "newTab") {
+            newEventTabRequested(occurrence.key, key(new Date(occurrence.startMs)), occurrence.title || qsTr("Calendar"))
+            return
+        }
         if (action === "copy" || action === "join") {
             if (occurrence.cancelled || !/^https:\/\/[^\s]+$/i.test(occurrence.joinUrl ?? "")) return
             details.active = true
@@ -942,6 +960,22 @@ FocusScope {
     }
     readonly property bool searchShown: toolbar.search.visible
     function focusSearch() { toolbar.search.input.forceActiveFocus() }
+
+    // The tab strip (Main.qml): the docked sidebar's width and toggle, Search, and New event.
+    readonly property real navWidth: compact ? 0 : contentLeft
+    function toggleSidebar(reason) { toggleNavigation(reason) }
+    function openSearch() { focusSearch() }
+    readonly property bool createEnabled: !!defaultCalendar && draftAvailable
+    readonly property string createText: createEnabled ? qsTr("New event")
+        : offAccounts.length ? qsTr("Connect a calendar first")
+        : qsTr("Add an account that has a calendar first")
+    readonly property string createIcon: "plus"
+    readonly property string createKbd: Keymap.hint("calendar.newEvent")
+    function create() {
+        closeNavigation()
+        if (hasRetainedDraft) resumeDraft()
+        else createOnDate(viewDate)
+    }
     KeyAction { action: "workspace.search"; enabled: root.calendarKeys && root.searchShown; onActivated: root.focusSearch() }
 
     component Block: CalendarEventBlock {
@@ -1000,12 +1034,18 @@ FocusScope {
         openGroups: root.openGroups
         onGroupsRequested: keys => root.openGroups = keys
         onMonthRequested: date => root.navigationMonth = date
-        canCreate: !!root.defaultCalendar && root.draftAvailable
-        onNewEventRequested: {
-            root.closeNavigation()
-            if (root.hasRetainedDraft) root.resumeDraft()
-            else root.createOnDate(root.viewDate)
+        tabsAvailable: root.tabsAvailable
+        onNewWorkspaceTabRequested: kind => root.newWorkspaceTabRequested(kind)
+        mailAccounts: root.mailAccounts
+        mailScope: root.accountScope
+        onMailAccountRequested: account => {
+            root.closeNavigation(root.activationReason())
+            root.chooseScope(account < 0 ? "" : "a:" + account)
         }
+        onAddAccountRequested: root.addAccountRequested()
+        canCreate: root.createEnabled
+        newEventText: root.createText
+        onNewEventRequested: root.create()
         onDateRequested: date => { root.closeNavigation(root.activationReason()); root.selectDate(date) }
         onScopeRequested: key => { root.closeNavigation(root.activationReason()); root.chooseScope(key) }
         onCalendarToggled: key => root.toggleCalendar(key)
@@ -1013,11 +1053,16 @@ FocusScope {
         onCalendarColorChosen: (key, choice) => root.weekModel.setCalendarColor(key, choice)
         bookingView: root.bookingView
         onBookingRequested: view => root.openBooking(view)
+        buttonsRoom: root.buttonsRoom
+        moreNote: root.moreNote
+        onMailRequested: reason => root.mailRequested(reason)
+        onSettingsRequested: reason => root.settingsRequested(reason)
+        onMoreRequested: anchor => root.moreRequested(anchor)
     }
     Item {
         id: content
         objectName: "calendarWorkspaceContent"
-        anchors { fill: parent; leftMargin: root.contentLeft; topMargin: root.islandGap; rightMargin: root.islandGap; bottomMargin: root.islandGap }
+        anchors { fill: parent; leftMargin: root.contentLeft + root.islandGap; topMargin: root.islandGap; rightMargin: root.islandGap; bottomMargin: root.islandGap }
         enabled: root.activePage && !root.navCover
         clip: true
         Rectangle { visible: root.islands; anchors.fill: parent; color: Theme.island }

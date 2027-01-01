@@ -34,11 +34,11 @@ Item {
                   AiBackends.searchPath = test.folder("mixed")
                   app.main.openSettingsSection(qsTr("AI"))
               } },
-            { what: "AI in Hyperbox is off", until: () => !!app.named("useAiSwitch") && app.settled(app.named("useAiSwitch")),
+            { what: "AI in Email is off", until: () => !!app.named("useAiSwitch") && app.settled(app.named("useAiSwitch")),
               then: () => {
                   pages().openUrl = url => test.opened = url
                   check(!pages().ai.enabled && !app.named("useAiSwitch").checked, "off by default")
-                  check(text(qsTr("Off: Hyperbox sends nothing to an AI tool.")), "the off line")
+                  check(text(qsTr("Off: Email sends nothing to an AI tool.")), "the off line")
                   check(!app.named("aiBackendRow") && !app.named("aiMissingRow"), "no backend rows while off")
                   check(!AiBackends.looking && !AiBackends.looked, "no look while off")
                   app.click(app.named("useAiSwitch"))
@@ -54,7 +54,7 @@ Item {
                   const backend = app.named("aiBackendSelect")
                   check(backend.value === "claude", "the signed-in backend shows: " + backend.value)
                   check(backend.items.map(o => o.hint).join(",") === "Signed in,Not signed in", "the hints: " + backend.items.map(o => o.hint))
-                  check(app.named("aiBackendRow").description === qsTr("It uses your own sign-in. Hyperbox has no AI account of its own."), "the ready line")
+                  check(app.named("aiBackendRow").description === qsTr("It uses your own sign-in. Email has no AI account of its own."), "the ready line")
                   const model = app.named("aiModelSelect")
                   check(model.value === "" && model.items[0].label === "Default" && model.items.length === 4, "Claude Code's models, Default first")
                   app.click(backend)
@@ -88,7 +88,7 @@ Item {
             { what: "no backend on this computer", until: () => !!app.named("aiMissingRow") && app.settled(app.named("aiMissingRow")),
               then: () => {
                   check(!app.named("aiBackendRow") && !app.named("aiModelSelect"), "no backend or model rows")
-                  check(text(qsTr("Install Claude Code or Codex and sign in to it. Hyperbox finds it on its own.")), "what to do")
+                  check(text(qsTr("Install Claude Code or Codex and sign in to it. Email finds it on its own.")), "what to do")
                   app.click(app.named("aiInstallButton"))
               } },
             { what: "the install page opens", until: () => test.opened !== "",

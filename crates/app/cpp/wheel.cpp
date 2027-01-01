@@ -2,6 +2,7 @@
 
 #include <QtCore/QElapsedTimer>
 #include <QtCore/QLoggingCategory>
+#include <QtCore/QVariant>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QPointingDevice>
 #include <QtGui/QWheelEvent>
@@ -14,6 +15,16 @@
 using namespace Qt::StringLiterals;
 
 Q_STATIC_LOGGING_CATEGORY(lcWheel, "hyperbox.wheel")
+
+bool hyperbox_app_focus_test_window(const QVariant &target)
+{
+    auto *window = qobject_cast<QWindow *>(target.value<QObject *>());
+    if (!window || !window->isVisible())
+        return false;
+    QWindowSystemInterface::handleFocusWindowChanged<QWindowSystemInterface::SynchronousDelivery>(
+            window, Qt::ActiveWindowFocusReason);
+    return QGuiApplication::focusWindow() == window;
+}
 
 namespace {
 

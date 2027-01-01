@@ -551,7 +551,7 @@ T.Popup {
     Dialog {
         id: designAgainDialog
         title: qsTr("Use a design again?")
-        body: qsTr("Hyperbox removes your HTML changes and makes the signature from the last design again.")
+        body: qsTr("Email removes your HTML changes and makes the signature from the last design again.")
         cancelText: qsTr("Keep my HTML")
         confirmText: qsTr("Use the design")
         danger: true
@@ -560,7 +560,7 @@ T.Popup {
     Dialog {
         id: noLogoDialog
         title: qsTr("Save without the logo?")
-        body: qsTr("Hyperbox could not upload the logo. You can save the signature now and add the logo later.")
+        body: qsTr("Email could not upload the logo. You can save the signature now and add the logo later.")
         cancelText: qsTr("Keep editing")
         confirmText: qsTr("Save without logo")
         onAccepted: win.save(true)

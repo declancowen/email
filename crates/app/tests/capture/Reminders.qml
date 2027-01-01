@@ -7,7 +7,7 @@ import "../../../ui/tests/support"
 import "../../../ui/tests/support/reveal.js" as Scroll
 
 // Replies to sent mail and addresses outside my domains in the demo mail, one state per run:
-//   hyperbox-capture file://$PWD/crates/app/tests/capture/Reminders.qml <dir>/<state>-dark-1440x900.png 1440 900
+//   email-capture file://$PWD/crates/app/tests/capture/Reminders.qml <dir>/<state>-dark-1440x900.png 1440 900
 // state: menu (a reply's send menu with "Cancel if someone replies" and "In 3 days" on) |
 // button (the "Remind in 3 days" button before Send) | noreply (a fired reminder: the thread on
 // top of the Inbox and its reader) | chips (a new message to an address outside my domains) |

@@ -107,7 +107,23 @@ fn matches_the_reference_on_every_sample_and_theme() {
     let reference: Value = serde_json::from_str(include_str!("reference.json")).unwrap();
     let (mut compared, mut exact) = (0, 0);
     for theme in themes() {
-        let g = grounds(&theme);
+        // The design reference is an independent oracle with fixed input grounds. Keep those
+        // inputs with its output, while every_color_meets_its_contrast checks the live palette.
+        let get = |name: &str| {
+            Oklch::parse(
+                reference["grounds"][&theme][name]
+                    .as_str()
+                    .expect("reference ground"),
+            )
+            .expect("oklch")
+            .srgb()
+        };
+        let g = Grounds {
+            canvas: get("canvas"),
+            surface: get("surface"),
+            surface_hover: get("surface-hover"),
+            off_hours: get("cal-off-hours"),
+        };
         assert_eq!(g.dark(), theme.contains("dark"), "{theme}: theme family");
         for (label, values) in SAMPLES {
             let want = reference[&theme][label].as_array().expect("sample set");

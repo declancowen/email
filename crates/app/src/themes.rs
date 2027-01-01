@@ -162,7 +162,7 @@ pub(crate) fn summaries() -> Vec<Value> {
     let known = names(&tokens);
     let known: Vec<&str> = known.iter().map(String::as_str).collect();
     let mut out = vec![
-        json!({"id": "hyperbox", "kind": "builtin", "name": "Hyperbox"}),
+        json!({"id": "hyperbox", "kind": "builtin", "name": "Email"}),
         json!({"id": "desktop", "kind": "desktop", "name": "Desktop",
                "about": "Made from the desktop's accent color"}),
     ];

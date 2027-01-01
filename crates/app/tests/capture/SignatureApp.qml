@@ -9,7 +9,7 @@ import "../../../ui/tests/support"
 // Captures of the signature window (Hyperbox Screens, page Signatures) on the real app in the
 // demo, with fake AI tools only (`tests/qml/fake-ai/signature*`) and no network (`uploadMode`,
 // `sentFixture`). Run it with a new scratch TMPDIR each time (the capture keeps its home there):
-//   TMPDIR=<scratch> hyperbox-capture file://$PWD/crates/app/tests/capture/SignatureApp.qml <dir>/editor-dark-1040x700.png
+//   TMPDIR=<scratch> email-capture file://$PWD/crates/app/tests/capture/SignatureApp.qml <dir>/editor-dark-1040x700.png
 // The view names are the artboard's (`out/r7`): editor, dirty, hover, focus, part, back-focus,
 // links, links-new, links-words, logo, logo-up, logo-failed, save-upload, save-failed,
 // colour-custom, colour-light, preview-flip, phone, html, custom, relayout, discard, first-auto,

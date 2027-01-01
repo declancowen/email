@@ -230,6 +230,70 @@ async fn folders_come_with_their_roles() {
 }
 
 #[tokio::test]
+async fn full_folder_paths_follow_parents_from_later_pages() {
+    let fake = FakeJmap::start().await;
+    fake.set_limit("maxObjectsInGet", json!(2));
+    let mut nested = mailbox("mb-child", "Finance", None);
+    nested["parentId"] = json!("mb-input");
+    let mut year = mailbox("mb-year", "2026", None);
+    year["parentId"] = json!("mb-child");
+    fake.state().mailboxes = vec![
+        year,
+        nested,
+        mailbox("mb-finance", "Finance", None),
+        mailbox("mb-input", "Input", None),
+        mailbox("mb-inbox", "Inbox", Some("inbox")),
+    ];
+    let folders = client(&fake).folders().await.unwrap();
+    let got: Vec<_> = folders
+        .iter()
+        .map(|f| (f.remote_id.as_str(), f.name.as_str(), f.role))
+        .collect();
+    assert_eq!(
+        got,
+        [
+            ("mb-year", "Input/Finance/2026", None),
+            ("mb-child", "Input/Finance", None),
+            ("mb-finance", "Finance", None),
+            ("mb-input", "Input", None),
+            ("mb-inbox", "Inbox", Some(FolderRole::Inbox)),
+        ]
+    );
+    let calls = fake.calls();
+    for call in calls
+        .iter()
+        .flatten()
+        .filter(|call| call[0] == "Mailbox/get")
+    {
+        assert!(
+            call[1]["properties"]
+                .as_array()
+                .unwrap()
+                .contains(&json!("parentId"))
+        );
+    }
+}
+
+#[tokio::test]
+async fn unavailable_or_cyclic_parents_do_not_block_the_folder_list() {
+    let fake = FakeJmap::start().await;
+    let mut hidden_parent = mailbox("mb-hidden-parent", "Finance", None);
+    hidden_parent["parentId"] = json!("mb-unavailable");
+    let mut known_child = mailbox("mb-child", "2026", None);
+    known_child["parentId"] = json!("mb-hidden-parent");
+    let mut a = mailbox("mb-a", "A", None);
+    a["parentId"] = json!("mb-b");
+    let mut b = mailbox("mb-b", "B", None);
+    b["parentId"] = json!("mb-a");
+    let mut self_parent = mailbox("mb-self", "Self", None);
+    self_parent["parentId"] = json!("mb-self");
+    fake.state().mailboxes = vec![hidden_parent, known_child, a, b, self_parent];
+    let folders = client(&fake).folders().await.unwrap();
+    let got: Vec<_> = folders.iter().map(|f| f.name.as_str()).collect();
+    assert_eq!(got, ["Finance", "Finance/2026", "A", "B", "Self"]);
+}
+
+#[tokio::test]
 async fn a_second_folder_with_a_role_does_not_take_it() {
     let fake = FakeJmap::start().await;
     fake.state()

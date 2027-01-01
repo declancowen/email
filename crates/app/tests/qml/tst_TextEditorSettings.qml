@@ -64,20 +64,20 @@ Item {
                   click(named("textEditorSwitch"))
               } },
             { what: "on: the empty field uses $EDITOR", until: () => advanced.textEditor && status() !== "", then: () => {
-                  check(status() === "Empty: Hyperbox uses $EDITOR: sh.", "the status names $EDITOR: " + status())
+                  check(status() === "Empty: Email uses $EDITOR: sh.", "the status names $EDITOR: " + status())
                   check(field().placeholderText === "sh -c 'true', from $EDITOR", "the placeholder: " + field().placeholderText)
                   check(!!named("editorEverySwitch"), "the every-message switch shows")
                   check(testButton().enabled, "Test is on for a command that runs")
                   typeCommand("nvm-not-here")
               } },
-            { what: "a missing program", until: () => status().startsWith("Hyperbox could not find"), then: () => {
-                  check(status() === "Hyperbox could not find nvm-not-here on this computer. Type a command such as nvim or gedit.", status())
+            { what: "a missing program", until: () => status().startsWith("Email could not find"), then: () => {
+                  check(status() === "Email could not find nvm-not-here on this computer. Type a command such as nvim or gedit.", status())
                   check(field().invalid && !testButton().enabled, "the field shows its error, and Test waits")
                   check(advanced.editorCommand === "nvm-not-here", "the command is stored at once")
                   check(named("editorEverySwitch").text === "Write every message in your editor", named("editorEverySwitch").text)
                   typeCommand("sh 'open")
               } },
-            { what: "an open quote", until: () => status() === "Hyperbox could not read this command. Check its quotes.",
+            { what: "an open quote", until: () => status() === "Email could not read this command. Check its quotes.",
               then: () => typeCommand("sh -c 'sleep 0.3; printf ok > \"$0\"'") },
             { what: "a working command", until: () => status() === "sh", then: () => {
                   check(!field().invalid && testButton().enabled, "no error, Test is on")
@@ -92,7 +92,7 @@ Item {
             { what: "an editor that ends at once is checked", until: () => status() === "sh" && testButton().enabled,
               then: () => click(testButton()) },
             { what: "it closed at once", until: () => status().startsWith("sh closed at once"), then: () => {
-                  check(status() === "sh closed at once, so Hyperbox cannot tell when you are done. Add its wait flag.", status())
+                  check(status() === "sh closed at once, so Email cannot tell when you are done. Add its wait flag.", status())
                   typeCommand("sh -c 'exit 3'")
               } },
             { what: "a failing editor is checked", until: () => status() === "sh" && testButton().enabled, then: () => click(testButton()) },

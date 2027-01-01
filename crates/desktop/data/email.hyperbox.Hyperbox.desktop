@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Hyperbox
+Name=Email
 Exec=hyperbox %u
 Icon=email.hyperbox.Hyperbox
 Terminal=false

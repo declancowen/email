@@ -5,7 +5,7 @@ import Hyperbox.Ui
 
 // Capture driver for the account page's sending groups (your name, the aliases, Gmail's list,
 // the signatures) of a Google account with two aliases. The out file's name picks the state:
-//   hyperbox-capture file://$PWD/crates/app/tests/capture/AccountSending.qml /tmp/sending/<state>-dark.png 1280 1500 dark
+//   email-capture file://$PWD/crates/app/tests/capture/AccountSending.qml /tmp/sending/<state>-dark.png 1280 1500 dark
 // States: sending (the groups), alias (the "Add an address" dialog), empty (an IMAP account with
 // no name, alias or signature).
 Rectangle {

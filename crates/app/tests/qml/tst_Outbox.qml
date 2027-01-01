@@ -30,6 +30,14 @@ Item {
         check(item !== null, "a control to click")
         if (item) events.mouseClick(item, item.width / 2, item.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
     }
+    function messageCard(item) {
+        if (item instanceof MessageCard) return item
+        for (const child of item.children) {
+            const found = messageCard(child)
+            if (found) return found
+        }
+        return null
+    }
     TestEvent { id: events }
 
     AppShell {
@@ -64,15 +72,30 @@ Item {
               } },
             { what: "the Outbox shows in the sidebar", until: () => test.outboxId >= 0 && test.control(shell, "Outbox")?.count === 1,
               then: () => test.click(test.control(shell, "Outbox")) },
-            { what: "the Outbox list and reader", until: () => shell.outboxView && shell.listPane.listView.count === 1 && shell.outboxReader.body !== null,
+            { what: "the Outbox list", until: () => shell.outboxView && shell.listPane.listView.count === 1,
               then: () => {
                   const row = shell.listPane.listView.itemAtIndex(0)
                   check(row.from === "To Lina Haddad" && row.subject === "Car for Friday", "the row names the recipient, got " + row.from)
                   check(shell.listPane.title === "Outbox", "the title, got " + shell.listPane.title)
                   check(shell.listPane.footerEnd === "1 waiting", "the footer, got " + shell.listPane.footerEnd)
+                  test.click(row)
+              } },
+            { what: "an explicit click opens the Outbox reader", until: () => shell.outboxReader.visible && shell.outboxReader.body !== null,
+              then: () => {
                   check(shell.outboxReader.body.text.includes("Booked the car for 10."), "the reader shows the message")
                   check(test.control(shell.outboxReader, "Archive") === null, "no thread actions in the Outbox")
                   check(test.control(shell.outboxReader, "More actions") === null && test.control(shell.outboxReader, "Reply") === null, "the message has no actions of its own")
+                  test.messageCard(shell.outboxReader).collapsed = true
+              } },
+            { what: "the Outbox uses the shared compact message row", until: () => test.messageCard(shell.outboxReader).height === 48,
+              then: () => {
+                  const card = test.messageCard(shell.outboxReader)
+                  check(card.density === "compact" && card.snippet.includes("Booked the car for 10."), "the compact row has the saved message preview")
+                  shell.density = "comfortable"
+              } },
+            { what: "Comfortable also reaches the Outbox", until: () => test.messageCard(shell.outboxReader).density === "comfortable"
+                    && test.messageCard(shell.outboxReader).height > 48,
+              then: () => {
                   test.click(test.control(shell.outboxReader, "Delete draft"))
               } },
             { what: "Delete draft discards it, with Undo", until: () => shell.compose.toast.visible && shell.compose.toast.message === "Draft discarded",

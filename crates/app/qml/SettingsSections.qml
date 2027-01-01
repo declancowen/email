@@ -4,13 +4,14 @@ import QtQuick
 // in the nav; the command palette lists them and finds a section by its summary ("theme" finds
 // Appearance), also while Settings is closed. A plain object, made where it is used.
 QtObject {
-    readonly property var names: [qsTr("General"), qsTr("Appearance"), qsTr("Accounts"), qsTr("Notifications"),
+    readonly property var names: [qsTr("General"), qsTr("Appearance"), qsTr("Accounts"), qsTr("Labels"), qsTr("Notifications"),
         qsTr("Privacy"), qsTr("Booking"), qsTr("AI"), qsTr("Advanced"), qsTr("About")]
     readonly property var icons: ({ [qsTr("General")]: "sliders", [qsTr("Appearance")]: "droplet", [qsTr("Accounts")]: "people",
-        [qsTr("Notifications")]: "bell", [qsTr("Privacy")]: "shield", [qsTr("Booking")]: "link", [qsTr("AI")]: "bot", [qsTr("Advanced")]: "settings",
+        [qsTr("Labels")]: "tag", [qsTr("Notifications")]: "bell", [qsTr("Privacy")]: "shield", [qsTr("Booking")]: "link", [qsTr("AI")]: "bot", [qsTr("Advanced")]: "settings",
         [qsTr("About")]: "info" })
     readonly property var summaries: ({ [qsTr("General")]: qsTr("Startup, updates and usage data"),
         [qsTr("Appearance")]: qsTr("Theme, layout, mail list and messages"), [qsTr("Accounts")]: qsTr("Your accounts and sync"),
+        [qsTr("Labels")]: qsTr("Sidebar visibility, order and full label paths"),
         [qsTr("Notifications")]: qsTr("New mail and bookings"), [qsTr("Privacy")]: qsTr("Remote images and sender photos"),
         [qsTr("Booking")]: qsTr("Link, event types and hours"), [qsTr("AI")]: qsTr("Agents that use your mail and calendar"),
         [qsTr("Advanced")]: qsTr("Speed and memory"),

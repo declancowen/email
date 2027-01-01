@@ -137,7 +137,7 @@ fn ours(entry: &str, path: &str) -> bool {
 }
 
 /// The installed desktop entry, with each `Exec=hyperbox` naming the program, and the profile's
-/// icon. A dev profile's name says which profile it is ("Hyperbox (Devel)").
+/// icon. A dev profile's name says which profile it is ("Email (Devel)").
 ///
 /// A launcher that ignores `DBusActivatable` runs `Exec`. Starting the AppImage (mount, load,
 /// find the running Hyperbox, hand over) takes seconds, so `Exec` asks the running Hyperbox over
@@ -174,8 +174,8 @@ fn desktop_entry(path: &str) -> String {
                     None => format!("Exec=\"{path}\"{args}{link}"),
                 });
             }
-            None if line == "Name=Hyperbox" && !profile::RELEASE => {
-                out.push_str(&format!("Name=Hyperbox ({})", profile::NAME));
+            None if line == "Name=Email" && !profile::RELEASE => {
+                out.push_str(&format!("Name=Email ({})", profile::NAME));
             }
             None if line.starts_with("Icon=") => out.push_str(&format!("Icon={APP_ID}")),
             // A dev profile opens with its own scheme, so a sign-in page brings back the build
@@ -293,7 +293,7 @@ mod tests {
             )),
             "{entry}"
         );
-        // Mail links, and this profile's own scheme (the sign-in pages' "Open Hyperbox").
+        // Mail links, and this profile's own scheme (the sign-in pages' "Open Email").
         assert!(
             entry.contains(&format!(
                 "\nMimeType=x-scheme-handler/mailto;x-scheme-handler/{};\n",
@@ -421,7 +421,7 @@ mod tests {
     }
 
     /// Runs each `Exec` of the entry with a fake `gapplication` (or none) and a fake AppImage, in
-    /// an environment with only a private PATH: no session bus, so no real Hyperbox is reached.
+    /// an environment with only a private PATH: no session bus, so no real Email is reached.
     #[test]
     fn exec_asks_the_running_hyperbox_first_and_falls_back_to_the_appimage() {
         use std::os::unix::fs::PermissionsExt;

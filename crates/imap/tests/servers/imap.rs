@@ -119,7 +119,7 @@ async fn folders_have_roles_and_skip_noselect() {
             ("Archive", "Archive", Some(FolderRole::Archive)),
             ("Sent Items", "Sent Items", Some(FolderRole::Sent)),
             ("Junk", "Junk", Some(FolderRole::Spam)),
-            ("Parent/Entw&APw-rfe", "Entwürfe", None),
+            ("Parent/Entw&APw-rfe", "Parent/Entwürfe", None),
         ]
     );
 }

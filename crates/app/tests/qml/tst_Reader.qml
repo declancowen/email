@@ -195,7 +195,7 @@ Item {
                   check(JSON.stringify(test.opened) === '["https://taskline.example.com/hyperbox/digest"]',
                         "only web links open in the browser, got " + JSON.stringify(test.opened))
                   check(JSON.stringify(test.composed) === '["mailto:billing@flyrail.example.com"]',
-                        "a mail link opens Hyperbox's compose, got " + JSON.stringify(test.composed))
+                        "a mail link opens Email's compose, got " + JSON.stringify(test.composed))
                   test.opened = []
                   test.openThread("Photos from the weekend")
               } },

@@ -12,7 +12,7 @@ import Hyperbox.Ui
 Item {
     id: root
 
-    // Holds hyperbox-capture open until the eased colors are back at rest.
+    // Holds email-capture open until the eased colors are back at rest.
     property bool busy: true
 
     function check(ok, what) {

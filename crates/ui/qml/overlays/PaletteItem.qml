@@ -19,7 +19,7 @@ T.ItemDelegate {
     property string kbd
     property bool current: false
     property string query
-    // The palette's active item: the raised selected fill and the accent bar.
+    // The palette's active item: the raised selected fill.
     property bool active: false
     // Draws a state without input, for the gallery: hover | pressed.
     property string forceState: ""
@@ -38,12 +38,14 @@ T.ItemDelegate {
 
     implicitWidth: Math.round(Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding))
     implicitHeight: Math.round(Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding))
-    // .hb-palette__item: height 34px, padding 0 8px 0 12px, gap 10px.
     leftPadding: 12
-    rightPadding: 8
-    topPadding: 0
-    bottomPadding: 0
-    spacing: 10
+    rightPadding: 12
+    topPadding: 6
+    bottomPadding: 6
+    // Give adjacent active and hovered fills 4 px between them. The hit targets still meet.
+    topInset: 2
+    bottomInset: 2
+    spacing: 12
     hoverEnabled: true
     focusPolicy: Qt.NoFocus
     enabled: !current
@@ -55,10 +57,10 @@ T.ItemDelegate {
     contentItem: RowLayout {
         spacing: control.spacing
 
-        // .hb-palette__mark: a 16 px column, its mark centered; 0.6 opacity when disabled.
+        // The mark: a 20 px box, its mark centered; 0.6 opacity when disabled.
         Item {
-            implicitWidth: 16
-            implicitHeight: 18
+            implicitWidth: 20
+            implicitHeight: 20
             opacity: control.enabled ? 1 : 0.6
             AccountMark {
                 visible: control.account > 0
@@ -68,7 +70,7 @@ T.ItemDelegate {
             Avatar {
                 visible: control.account === 0 && control.person
                 anchors.centerIn: parent
-                size: 18
+                size: 20
                 name: control.text
                 // .hb-pop sets --surface-pressed to surface-raised-selected.
                 color: Theme.surfaceRaisedSelected
@@ -77,54 +79,59 @@ T.ItemDelegate {
                 visible: control.account === 0 && !control.person
                 anchors.centerIn: parent
                 name: control.iconName
-                size: 15
+                size: 16
             }
         }
 
-        // .hb-palette__label: one line, cut at the end; the hint follows 8 px after the label.
-        Item {
+        // The label on one line, cut at the end; the hint in muted caption text under it.
+        ColumnLayout {
             Layout.fillWidth: true
-            implicitWidth: labelRow.implicitWidth
-            implicitHeight: labelRow.implicitHeight
-            clip: labelRow.implicitWidth > width
+            spacing: 0
+            Item {
+                Layout.fillWidth: true
+                implicitWidth: labelRow.implicitWidth
+                implicitHeight: 20
+                clip: labelRow.implicitWidth > width
 
-            Row {
-                id: labelRow
-                anchors.verticalCenter: parent.verticalCenter
+                Row {
+                    id: labelRow
+                    anchors.verticalCenter: parent.verticalCenter
 
-                Repeater {
-                    model: control.parts(control.text, control.query)
-                    // mark.hb-mark: the highlight fill, radius 2px, padding 0 1px. A disabled item
-                    // shows no mark.
-                    delegate: T.Control {
-                        id: part
-                        required property var modelData
-                        readonly property bool marked: modelData.match && control.enabled
-                        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                        implicitWidth: implicitContentWidth + leftPadding + rightPadding
-                        implicitHeight: implicitContentHeight
-                        leftPadding: marked ? 1 : 0
-                        rightPadding: marked ? 1 : 0
-                        background: Rectangle {
-                            visible: part.marked
-                            radius: 2
-                            color: Theme.highlight
-                        }
-                        contentItem: Label {
-                            style: Theme.text.control
-                            color: control.enabled ? Theme.fg : Theme.fgSubtle
-                            text: part.modelData.text
+                    Repeater {
+                        model: control.parts(control.text, control.query)
+                        // mark.hb-mark: the highlight fill, radius 2px, padding 0 1px. A disabled item
+                        // shows no mark.
+                        delegate: T.Control {
+                            id: part
+                            required property var modelData
+                            readonly property bool marked: modelData.match && control.enabled
+                            anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+                            implicitWidth: implicitContentWidth + leftPadding + rightPadding
+                            implicitHeight: implicitContentHeight
+                            leftPadding: marked ? 1 : 0
+                            rightPadding: marked ? 1 : 0
+                            background: Rectangle {
+                                visible: part.marked
+                                radius: 2
+                                color: Theme.highlight
+                            }
+                            contentItem: Label {
+                                style: Theme.text.body
+                                font.weight: 500
+                                color: control.enabled ? Theme.fg : Theme.fgSubtle
+                                text: part.modelData.text
+                            }
                         }
                     }
                 }
-                Label {
-                    visible: control.hint !== ""
-                    anchors.verticalCenter: parent.verticalCenter
-                    leftPadding: 8
-                    style: Theme.text.control
-                    color: Theme.fgSubtle
-                    text: control.hint
-                }
+            }
+            Label {
+                visible: control.hint !== ""
+                Layout.fillWidth: true
+                style: Theme.text.caption
+                color: Theme.fgSubtle
+                elide: Text.ElideRight
+                text: control.hint
             }
         }
 
@@ -142,18 +149,9 @@ T.ItemDelegate {
     }
 
     background: Rectangle {
-        implicitHeight: 34
-        radius: Theme.radiusMd
+        implicitHeight: 32
+        radius: Theme.radiusSm
         color: control.active || control.showPressed ? Theme.surfaceRaisedSelected
              : control.showHover ? Theme.surfaceRaisedHover : "transparent"
-
-        // .hb-palette__item--active::before: a straight 2 px accent bar, 9 px from the top and bottom.
-        Rectangle {
-            visible: control.active
-            anchors { left: parent.left; top: parent.top; bottom: parent.bottom; topMargin: 9; bottomMargin: 9 }
-            width: 2
-            radius: 1
-            color: Theme.accentSolid
-        }
     }
 }

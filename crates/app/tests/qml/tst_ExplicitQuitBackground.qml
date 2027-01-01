@@ -23,7 +23,7 @@ Item {
     Timer {
         id: stillRunning
         interval: 1000
-        onTriggered: console.error("FAIL: the explicit quit did not end Hyperbox while it ran in the background")
+        onTriggered: console.error("FAIL: the explicit quit did not end Email while it ran in the background")
     }
 
     function shellOf(item) {
@@ -47,7 +47,7 @@ Item {
                   main.close()
               } },
             // The last step quits the app; the driver ends the test on that quit.
-            { what: "the close hides the window and Hyperbox runs on", until: () => !main.visible,
+            { what: "the close hides the window and Email runs on", until: () => !main.visible,
               then: () => {
                   check(!test.ended && !compose.quitting, "the window's close did not quit")
                   stillRunning.start()

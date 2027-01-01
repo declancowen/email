@@ -24,6 +24,8 @@ T.Button {
     property bool onCard: false
     // In the sidebar or the rail: hover, pressed and on use the navigation colors (islands chrome).
     property bool onNav: false
+    // A bordered square on the base color (cowen's secondary icon button: the sidebar's Compose).
+    property bool outlined: false
     // On an inverted card (a call-to-action toast): fg-on-primary, the pressed primary fill under the pointer.
     property bool onInverse: false
     // False when the part around it draws the focus ring (a collapsed MessageCard rings the card).
@@ -39,7 +41,7 @@ T.Button {
     padding: 0
     hoverEnabled: true
     display: T.AbstractButton.IconOnly
-    readonly property int iconSize: size === "sm" ? 14 : 16
+    property int iconSize: size === "sm" ? 14 : 16
     icon.width: iconSize
     icon.height: iconSize
     // Set here so the contract holds and is testable; Qt fills these only while a screen reader runs.
@@ -66,7 +68,10 @@ T.Button {
         implicitHeight: implicitWidth
         radius: control.size === "sm" ? Theme.radiusSm : Theme.radiusMd
         color: !control.enabled ? "transparent" : control.showActive ? control.pressedFill : control.showHover ? control.hoverFill
-             : control.active ? (control.onNav ? Theme.navSelected : Theme.surfaceSelected) : "transparent"
+             : control.active ? (control.onNav ? Theme.navSelected : Theme.surfaceSelected)
+             : control.outlined ? Theme.surfaceRaised : "transparent"
+        border.width: control.outlined ? 1 : 0
+        border.color: Theme.line
         StateFade on color { instant: () => control.showHover || control.showActive }
 
         FocusRing {

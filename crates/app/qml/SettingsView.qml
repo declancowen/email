@@ -16,6 +16,8 @@ AppFrame {
 
     // QtCore Settings in Main.qml: { theme, density, motion } and { blockRemoteImages }.
     required property QtObject appearance
+    property LabelPreferences labelPreferences: null
+    property var labelAccounts: []
     required property QtObject privacy
     required property QtObject notifications
     required property QtObject desktop
@@ -46,12 +48,14 @@ AppFrame {
     // For tst_Settings.qml.
     readonly property alias nav: nav
     readonly property alias themeControl: pages.themeControl
-    readonly property alias layoutControl: pages.layoutControl
+    readonly property alias invertedControl: pages.invertedControl
     readonly property alias densityControl: pages.densityControl
     readonly property alias accountList: pages.accountList
     readonly property alias removeDialog: pages.removeDialog
 
     signal closed()
+    // The macOS window buttons' room at the top of the section list.
+    property real buttonsRoom: 0
     signal themeEditRequested(var entry, bool copy)
     // The signature window for one address (artboard Signatures).
     signal signatureWindowRequested(real account, int tone, string address, string name)
@@ -78,7 +82,7 @@ AppFrame {
     // the hidden mail: a Shortcut does not follow its item's visibility, so Settings takes them.
     function opened() {
         root.system?.refresh()
-        if (!narrow) nav.focusCurrent()
+        if (panelShown) nav.focusCurrent()
     }
     onVisibleChanged: if (visible) opened()
     Component.onCompleted: if (visible) opened()
@@ -105,17 +109,43 @@ AppFrame {
         }
     }
 
-    SettingsNav {
-        id: nav
-        visible: !root.narrow
-        sections: pages.sections
-        icons: pages.icons
-        attention: BookingKit.paused ? { [qsTr("Booking")]: qsTr("Booking is paused") }
-            : BookingKit.brokenConnection ? { [qsTr("Booking")]: qsTr("A calendar needs you to sign in again") } : ({})
-        current: pages.section
-        // No mark for a new version: the rail's More dot is the one mark.
-        onSectionActivated: name => pages.openSection(name)
-        onBackClicked: root.closed()
+    // The section list hides and shows with the Mail and Calendar sidebars (the tab strip's toggle,
+    // Main.qml), sliding as they do.
+    property bool navCollapsed: false
+    property bool tabsAvailable: false
+    signal newSectionTabRequested(string section)
+    readonly property bool panelShown: !narrow && !navCollapsed
+    readonly property real navWidth: narrow ? 0 : navMotion.visualWidth
+    WorkspaceDockMotion {
+        id: navMotion
+        expanded: root.panelShown
+        animate: root.visible
+    }
+    Item {
+        visible: !root.narrow && navMotion.visualWidth > 0
+        clip: true
+        Layout.fillHeight: true
+        Layout.preferredWidth: navMotion.visualWidth
+        Layout.minimumWidth: navMotion.visualWidth
+        Layout.maximumWidth: navMotion.visualWidth
+        SettingsNav {
+            id: nav
+            width: Theme.sidebarWidth
+            height: parent.height
+            x: navMotion.panelShift
+            enabled: root.panelShown
+            buttonsRoom: root.buttonsRoom
+            tabsAvailable: root.tabsAvailable
+            onNewSectionTabRequested: section => root.newSectionTabRequested(section)
+            sections: pages.sections
+            icons: pages.icons
+            attention: BookingKit.paused ? { [qsTr("Booking")]: qsTr("Booking is paused") }
+                : BookingKit.brokenConnection ? { [qsTr("Booking")]: qsTr("A calendar needs you to sign in again") } : ({})
+            current: pages.section
+            // No mark for a new version: the rail's More dot is the one mark.
+            onSectionActivated: name => pages.openSection(name)
+            onBackClicked: root.closed()
+        }
     }
 
     SettingsPages {
@@ -125,11 +155,13 @@ AppFrame {
         Layout.topMargin: root.islandGap
         Layout.bottomMargin: root.islandGap
         Layout.rightMargin: root.islandGap
-        Layout.leftMargin: root.narrow ? root.islandGap : 0
+        Layout.leftMargin: root.islandGap
         island: root.islands
         narrow: root.narrow
         onClosed: root.closed()
         appearance: root.appearance
+        labelPreferences: root.labelPreferences
+        labelAccounts: root.labelAccounts
         privacy: root.privacy
         notifications: root.notifications
         desktop: root.desktop
