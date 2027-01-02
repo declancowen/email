@@ -86,7 +86,7 @@ Check these before you set `review`; reviewers found each of them once.
 - Ask the owner (stop and report) when a contract blocks you; do not build a workaround that a later round must undo.
 
 ## Design lives in artifacts (owner, 2026-11-20)
-The artifacts below document the upstream Hyperbox design. For this Email fork, the current name, inbox-stack mark and neutral colours live in `crates/ui/qml/foundation/Theme.qml`, `crates/desktop/data/icons/branding.py` and `packaging/macos/dmg/`. These repo files are the source of truth for Email's app icons and installer; the upstream lilac artwork is historical.
+The artifacts below document the upstream Hyperbox design. For this Email fork, the current name, inbox-stack mark and neutral colours live in `crates/tokens/data/tokens.json`, `crates/desktop/data/icons/branding.py` and `packaging/macos/dmg/`. `Theme.qml` is generated from the token data; do not edit it by hand. These repo files are the source of truth for Email's app icons and installer; the upstream lilac artwork is historical.
 
 | Artifact | URL | What |
 | --- | --- | --- |
