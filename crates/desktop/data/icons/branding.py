@@ -17,7 +17,7 @@ def palette(mode):
     block = THEME.read_text().split(f'"{mode}": {{', 1)[1].split('        },', 1)[0]
     def colour(name):
         return re.search(r'^\s*' + name + r': "(#[0-9a-fA-F]+)"', block, re.M)[1]
-    return {'tile': colour('chrome'), 'glyph': colour('fg')}
+    return {'tile': colour('chrome'), 'glyph': colour('fg'), 'island': colour('island')}
 
 
 def glyph(colour):

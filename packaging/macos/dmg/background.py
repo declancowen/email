@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The Email DMG background (background.png, background@2x.png): the app's neutral light
-chrome, two white wells for the app and Applications icons, a dark arrow and the Email wordmark.
+chrome, two light-theme islands for the app and Applications icons, a dark arrow and the Email wordmark.
 Finder draws the actual icons and labels. Its picture-background labels stay black in dark mode,
 so this static artwork uses the light theme; the app icon still has native light/dark variants.
 
@@ -29,15 +29,15 @@ APP_AT, APPLICATIONS_AT = (176, 200), (464, 200)
 # A well: width, height, corner radius, and how far its centre sits below the icon centre, so the
 # icon and its label are centred in it.
 WELL = (184, 196, 20, 18)
-# White islands on the app's light chrome, with a subtle foreground-coloured edge.
-WELL_FILL, WELL_EDGE = (255, 255, 255, 255), INK + (24,)
+# Theme islands on the app's light chrome, with a subtle foreground-coloured edge.
+WELL_FILL, WELL_EDGE = ImageColor.getrgb(COLOURS['island']) + (255,), INK + (24,)
 
 
 def draw(scale):
     K = 4 * scale
     w, h = WINDOW[0] * K, WINDOW[1] * K
     image = Image.new('RGBA', (w, h), CHROME + (255,))
-    # The wells: a white fill and a 1 pt edge.
+    # The wells: a theme island fill and a 1 pt edge.
     ww, wh, wr, dy = WELL
     for cx, cy in (APP_AT, APPLICATIONS_AT):
         box = ((cx - ww / 2) * K, (cy + dy - wh / 2) * K, (cx + ww / 2) * K, (cy + dy + wh / 2) * K)

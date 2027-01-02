@@ -86,13 +86,13 @@ Check these before you set `review`; reviewers found each of them once.
 - Ask the owner (stop and report) when a contract blocks you; do not build a workaround that a later round must undo.
 
 ## Design lives in artifacts (owner, 2026-11-20)
-The design is not in this repo. It lives in claude.ai artifacts on the owner's personal account:
+The artifacts below document the upstream Hyperbox design. For this Email fork, the current name, inbox-stack mark and neutral colours live in `crates/ui/qml/foundation/Theme.qml`, `crates/desktop/data/icons/branding.py` and `packaging/macos/dmg/`. These repo files are the source of truth for Email's app icons and installer; the upstream lilac artwork is historical.
 
 | Artifact | URL | What |
 | --- | --- | --- |
 | Hyperbox UI | https://claude.ai/artifact/HW2ko1JQ9r1dq69Ue3k1vf | The design system: tokens, components (README, preview, `components/bundle.js`, `bundle.css`), the brand book README. |
 | Hyperbox Screens | https://claude.ai/artifact/4Y1kPZ8vNh3LLCH2FPw7nL | Every screen and state as an artboard (`project/<Name>.dc.html`). The source of truth for UI. |
-| Hyperbox Brand | https://claude.ai/artifact/1eg3c19M1vYbHsxLLs1JNX | The brand. **Current: Hyperbox** (owner, 2026-11-28): page "Hyperbox brand (current)", artboard "Hyperbox brand · hand-off" (name, icon, glyphs, colour, type, rules), "The icon in use" and "Hyperbox on macOS" (the Mac icon on the lilac light, the DMG, the volume icon, the menu bar item; owner, 2026-12-05); the files are in the canvas under `project/hyperbox-brand/`. Every page marked "Deprecated" (the old envelope bird and brand book, the Hyperbox explorations) is a record only. |
+| Hyperbox Brand | https://claude.ai/artifact/1eg3c19M1vYbHsxLLs1JNX | Historical upstream brand hand-off and macOS artwork, including the lilac icon and DMG. Files are under `project/hyperbox-brand/`. Do not use these names, colours or icons for Email branding. |
 | Archive | https://claude.ai/artifact/MSf2DD5sCXK6A6wwRVooeU, https://claude.ai/artifact/W3mkVeKRNpUd1gYX2J9JKX, https://claude.ai/artifact/69KeN3hRSR1cVWWMv9bTgf | The first approved screens, the QML spike verdict, the early directions. Do not use for new work. |
 
 - **Read** an artifact with the Artifact tool (`read`; a file with `path`). Never guess a value: read the token, the component README or the artboard.
